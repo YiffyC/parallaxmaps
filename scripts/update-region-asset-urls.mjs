@@ -36,7 +36,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const DEFAULT_BASE = 'https://github.com/ghobs91/polaris-maps/releases/download';
+// The repository the workflow runs in (GitHub Actions sets GITHUB_REPOSITORY):
+// a fork publishes its packs on its own releases, so its catalog must point
+// there, not at upstream's.
+const DEFAULT_BASE = `https://github.com/${
+  process.env.GITHUB_REPOSITORY || 'ghobs91/polaris-maps'
+}/releases/download`;
 const DEFAULT_CATALOG = 'scripts/regions.json';
 
 function parseArgs(argv) {
