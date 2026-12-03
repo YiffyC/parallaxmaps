@@ -47,8 +47,13 @@ describe('generated pack catalog', () => {
 
   it('derives bounds from the region bbox', () => {
     const algeria = entries.find((entry) => entry.id === 'africa-algeria');
-    expect(algeria?.bbox).toBe('-8.7,19,12,37.2');
-    expect(algeria?.bounds).toEqual({ minLat: 19, maxLat: 37.2, minLng: -8.7, maxLng: 12 });
+    expect(algeria?.bbox).toBe('-8.71,18.92,12.04,37.78');
+    expect(algeria?.bounds).toEqual({
+      minLat: 18.92,
+      maxLat: 37.78,
+      minLng: -8.71,
+      maxLng: 12.04,
+    });
   });
 
   it('has unique ids, since each one becomes a CI job and an asset prefix', () => {

@@ -186,9 +186,7 @@ function main() {
     // started) emitting — `bounds`, say — leaves the ids identical while the
     // published catalog becomes unseedable.
     const normalise = (entries) =>
-      JSON.stringify(
-        [...entries].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
-      );
+      JSON.stringify([...entries].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)));
     if (normalise(current.include) !== normalise(next.include)) {
       console.error(
         `regions.json is stale: tree has ${next.include.length} regions, ` +
@@ -209,4 +207,7 @@ function main() {
   return 0;
 }
 
-process.exit(main());
+// Run only as a script: sync-geofabrik-bounds.mjs imports `geofabrikUrl`.
+if (import.meta.url === `file://${process.argv[1]}`) {
+  process.exit(main());
+}

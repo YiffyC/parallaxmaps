@@ -595,647 +595,647 @@
     {
       "id": "africa-algeria",
       "name": "Algeria",
-      "bbox": "-8.7,19,12,37.2",
+      "bbox": "-8.71,18.92,12.04,37.78",
       "bounds": {
-        "minLat": 19,
-        "maxLat": 37.2,
-        "minLng": -8.7,
-        "maxLng": 12
+        "minLat": 18.92,
+        "maxLat": 37.78,
+        "minLng": -8.71,
+        "maxLng": 12.04
       },
       "geofabrik": "https://download.geofabrik.de/africa/algeria/algeria-latest.osm.pbf"
     },
     {
       "id": "africa-angola",
       "name": "Angola",
-      "bbox": "11.7,-18.1,24.1,-4.4",
+      "bbox": "10.53,-18.07,24.11,-4.32",
       "bounds": {
-        "minLat": -18.1,
-        "maxLat": -4.4,
-        "minLng": 11.7,
-        "maxLng": 24.1
+        "minLat": -18.07,
+        "maxLat": -4.32,
+        "minLng": 10.53,
+        "maxLng": 24.11
       },
       "geofabrik": "https://download.geofabrik.de/africa/angola/angola-latest.osm.pbf"
     },
     {
       "id": "africa-benin",
       "name": "Benin",
-      "bbox": "0.8,6.1,3.9,12.4",
+      "bbox": "0.76,5.98,3.87,12.44",
       "bounds": {
-        "minLat": 6.1,
-        "maxLat": 12.4,
-        "minLng": 0.8,
-        "maxLng": 3.9
+        "minLat": 5.98,
+        "maxLat": 12.44,
+        "minLng": 0.76,
+        "maxLng": 3.87
       },
       "geofabrik": "https://download.geofabrik.de/africa/benin/benin-latest.osm.pbf"
     },
     {
       "id": "africa-botswana",
       "name": "Botswana",
-      "bbox": "19.9,-26.9,29.4,-17.8",
+      "bbox": "19.98,-26.92,29.39,-17.77",
       "bounds": {
-        "minLat": -26.9,
-        "maxLat": -17.8,
-        "minLng": 19.9,
-        "maxLng": 29.4
+        "minLat": -26.92,
+        "maxLat": -17.77,
+        "minLng": 19.98,
+        "maxLng": 29.39
       },
       "geofabrik": "https://download.geofabrik.de/africa/botswana/botswana-latest.osm.pbf"
     },
     {
       "id": "africa-burkina-faso",
       "name": "Burkina Faso",
-      "bbox": "-5.5,9.4,2.4,15.1",
+      "bbox": "-5.53,9.38,2.42,15.1",
       "bounds": {
-        "minLat": 9.4,
+        "minLat": 9.38,
         "maxLat": 15.1,
-        "minLng": -5.5,
-        "maxLng": 2.4
+        "minLng": -5.53,
+        "maxLng": 2.42
       },
       "geofabrik": "https://download.geofabrik.de/africa/burkina-faso/burkina-faso-latest.osm.pbf"
     },
     {
       "id": "africa-burundi",
       "name": "Burundi",
-      "bbox": "29,-4.5,30.9,-2.3",
+      "bbox": "29,-4.49,30.86,-2.3",
       "bounds": {
-        "minLat": -4.5,
+        "minLat": -4.49,
         "maxLat": -2.3,
         "minLng": 29,
-        "maxLng": 30.9
+        "maxLng": 30.86
       },
       "geofabrik": "https://download.geofabrik.de/africa/burundi/burundi-latest.osm.pbf"
     },
     {
       "id": "africa-cameroon",
       "name": "Cameroon",
-      "bbox": "8.5,1.7,16.2,13.1",
+      "bbox": "8.33,1.64,16.21,13.1",
       "bounds": {
-        "minLat": 1.7,
+        "minLat": 1.64,
         "maxLat": 13.1,
-        "minLng": 8.5,
-        "maxLng": 16.2
+        "minLng": 8.33,
+        "maxLng": 16.21
       },
       "geofabrik": "https://download.geofabrik.de/africa/cameroon/cameroon-latest.osm.pbf"
     },
     {
       "id": "africa-canary-islands",
       "name": "Canary Islands",
-      "bbox": "-18.2,27.6,-13.4,29.5",
+      "bbox": "-18.93,26.36,-12.47,30.26",
       "bounds": {
-        "minLat": 27.6,
-        "maxLat": 29.5,
-        "minLng": -18.2,
-        "maxLng": -13.4
+        "minLat": 26.36,
+        "maxLat": 30.26,
+        "minLng": -18.93,
+        "maxLng": -12.47
       },
       "geofabrik": "https://download.geofabrik.de/africa/canary-islands/canary-islands-latest.osm.pbf"
     },
     {
       "id": "africa-cape-verde",
       "name": "Cape Verde",
-      "bbox": "-25.4,14.8,-22.7,17.2",
+      "bbox": "-26.33,14,-21.39,18.01",
       "bounds": {
-        "minLat": 14.8,
-        "maxLat": 17.2,
-        "minLng": -25.4,
-        "maxLng": -22.7
+        "minLat": 14,
+        "maxLat": 18.01,
+        "minLng": -26.33,
+        "maxLng": -21.39
       },
       "geofabrik": "https://download.geofabrik.de/africa/cape-verde/cape-verde-latest.osm.pbf"
     },
     {
       "id": "africa-central-african-republic",
       "name": "Central African Republic",
-      "bbox": "14.4,2.2,27.5,11",
+      "bbox": "14.4,2.2,27.48,11.04",
       "bounds": {
         "minLat": 2.2,
-        "maxLat": 11,
+        "maxLat": 11.04,
         "minLng": 14.4,
-        "maxLng": 27.5
+        "maxLng": 27.48
       },
       "geofabrik": "https://download.geofabrik.de/africa/central-african-republic/central-african-republic-latest.osm.pbf"
     },
     {
       "id": "africa-chad",
       "name": "Chad",
-      "bbox": "13.5,7.5,24.1,23.5",
+      "bbox": "13.4,7.42,24.03,23.54",
       "bounds": {
-        "minLat": 7.5,
-        "maxLat": 23.5,
-        "minLng": 13.5,
-        "maxLng": 24.1
+        "minLat": 7.42,
+        "maxLat": 23.54,
+        "minLng": 13.4,
+        "maxLng": 24.03
       },
       "geofabrik": "https://download.geofabrik.de/africa/chad/chad-latest.osm.pbf"
     },
     {
       "id": "africa-congo-brazzaville",
       "name": "Congo (Republic of)",
-      "bbox": "11.2,-5.1,18.7,3.8",
+      "bbox": "10.94,-5.2,18.67,3.75",
       "bounds": {
-        "minLat": -5.1,
-        "maxLat": 3.8,
-        "minLng": 11.2,
-        "maxLng": 18.7
+        "minLat": -5.2,
+        "maxLat": 3.75,
+        "minLng": 10.94,
+        "maxLng": 18.67
       },
       "geofabrik": "https://download.geofabrik.de/africa/congo-brazzaville/congo-brazzaville-latest.osm.pbf"
     },
     {
       "id": "africa-congo-democratic-republic",
       "name": "Congo (Democratic Republic)",
-      "bbox": "12.2,-13.5,31.3,5.4",
+      "bbox": "11.88,-13.51,31.34,5.41",
       "bounds": {
-        "minLat": -13.5,
-        "maxLat": 5.4,
-        "minLng": 12.2,
-        "maxLng": 31.3
+        "minLat": -13.51,
+        "maxLat": 5.41,
+        "minLng": 11.88,
+        "maxLng": 31.34
       },
       "geofabrik": "https://download.geofabrik.de/africa/congo-democratic-republic/congo-democratic-republic-latest.osm.pbf"
     },
     {
       "id": "africa-djibouti",
       "name": "Djibouti",
-      "bbox": "41.8,10.9,43.4,12.7",
+      "bbox": "41.76,10.88,43.85,12.83",
       "bounds": {
-        "minLat": 10.9,
-        "maxLat": 12.7,
-        "minLng": 41.8,
-        "maxLng": 43.4
+        "minLat": 10.88,
+        "maxLat": 12.83,
+        "minLng": 41.76,
+        "maxLng": 43.85
       },
       "geofabrik": "https://download.geofabrik.de/africa/djibouti/djibouti-latest.osm.pbf"
     },
     {
       "id": "africa-egypt",
       "name": "Egypt",
-      "bbox": "24.7,21.9,37.1,31.7",
+      "bbox": "24.62,21.98,37.17,32.53",
       "bounds": {
-        "minLat": 21.9,
-        "maxLat": 31.7,
-        "minLng": 24.7,
-        "maxLng": 37.1
+        "minLat": 21.98,
+        "maxLat": 32.53,
+        "minLng": 24.62,
+        "maxLng": 37.17
       },
       "geofabrik": "https://download.geofabrik.de/africa/egypt/egypt-latest.osm.pbf"
     },
     {
       "id": "africa-equatorial-guinea",
       "name": "Equatorial Guinea",
-      "bbox": "8.4,0.9,11.4,3.8",
+      "bbox": "5.16,-1.8,11.43,4.15",
       "bounds": {
-        "minLat": 0.9,
-        "maxLat": 3.8,
-        "minLng": 8.4,
-        "maxLng": 11.4
+        "minLat": -1.8,
+        "maxLat": 4.15,
+        "minLng": 5.16,
+        "maxLng": 11.43
       },
       "geofabrik": "https://download.geofabrik.de/africa/equatorial-guinea/equatorial-guinea-latest.osm.pbf"
     },
     {
       "id": "africa-eritrea",
       "name": "Eritrea",
-      "bbox": "36.4,12.4,43.2,18",
+      "bbox": "36.42,12.34,43.34,18.33",
       "bounds": {
-        "minLat": 12.4,
-        "maxLat": 18,
-        "minLng": 36.4,
-        "maxLng": 43.2
+        "minLat": 12.34,
+        "maxLat": 18.33,
+        "minLng": 36.42,
+        "maxLng": 43.34
       },
       "geofabrik": "https://download.geofabrik.de/africa/eritrea/eritrea-latest.osm.pbf"
     },
     {
       "id": "africa-ethiopia",
       "name": "Ethiopia",
-      "bbox": "33,3.4,48,15",
+      "bbox": "32.96,3.38,48.01,14.92",
       "bounds": {
-        "minLat": 3.4,
-        "maxLat": 15,
-        "minLng": 33,
-        "maxLng": 48
+        "minLat": 3.38,
+        "maxLat": 14.92,
+        "minLng": 32.96,
+        "maxLng": 48.01
       },
       "geofabrik": "https://download.geofabrik.de/africa/ethiopia/ethiopia-latest.osm.pbf"
     },
     {
       "id": "africa-gabon",
       "name": "Gabon",
-      "bbox": "8.7,-3.9,14.6,2.3",
+      "bbox": "7.38,-6,14.56,2.33",
       "bounds": {
-        "minLat": -3.9,
-        "maxLat": 2.3,
-        "minLng": 8.7,
-        "maxLng": 14.6
+        "minLat": -6,
+        "maxLat": 2.33,
+        "minLng": 7.38,
+        "maxLng": 14.56
       },
       "geofabrik": "https://download.geofabrik.de/africa/gabon/gabon-latest.osm.pbf"
     },
     {
       "id": "africa-ghana",
       "name": "Ghana",
-      "bbox": "-3.3,4.7,1.2,11.2",
+      "bbox": "-3.81,3.7,1.4,11.18",
       "bounds": {
-        "minLat": 4.7,
-        "maxLat": 11.2,
-        "minLng": -3.3,
-        "maxLng": 1.2
+        "minLat": 3.7,
+        "maxLat": 11.18,
+        "minLng": -3.81,
+        "maxLng": 1.4
       },
       "geofabrik": "https://download.geofabrik.de/africa/ghana/ghana-latest.osm.pbf"
     },
     {
       "id": "africa-guinea",
       "name": "Guinea",
-      "bbox": "-15.1,7.2,-7.7,12.7",
+      "bbox": "-16.86,7.18,-7.62,12.69",
       "bounds": {
-        "minLat": 7.2,
-        "maxLat": 12.7,
-        "minLng": -15.1,
-        "maxLng": -7.7
+        "minLat": 7.18,
+        "maxLat": 12.69,
+        "minLng": -16.86,
+        "maxLng": -7.62
       },
       "geofabrik": "https://download.geofabrik.de/africa/guinea/guinea-latest.osm.pbf"
     },
     {
       "id": "africa-guinea-bissau",
       "name": "Guinea-Bissau",
-      "bbox": "-16.8,10.9,-13.7,12.7",
+      "bbox": "-16.97,10.14,-13.62,12.7",
       "bounds": {
-        "minLat": 10.9,
+        "minLat": 10.14,
         "maxLat": 12.7,
-        "minLng": -16.8,
-        "maxLng": -13.7
+        "minLng": -16.97,
+        "maxLng": -13.62
       },
       "geofabrik": "https://download.geofabrik.de/africa/guinea-bissau/guinea-bissau-latest.osm.pbf"
     },
     {
       "id": "africa-ivory-coast",
       "name": "Ivory Coast",
-      "bbox": "-8.6,4.3,-2.5,10.8",
+      "bbox": "-8.64,4.14,-2.47,10.76",
       "bounds": {
-        "minLat": 4.3,
-        "maxLat": 10.8,
-        "minLng": -8.6,
-        "maxLng": -2.5
+        "minLat": 4.14,
+        "maxLat": 10.76,
+        "minLng": -8.64,
+        "maxLng": -2.47
       },
       "geofabrik": "https://download.geofabrik.de/africa/ivory-coast/ivory-coast-latest.osm.pbf"
     },
     {
       "id": "africa-kenya",
       "name": "Kenya",
-      "bbox": "34,-4.7,42,4.6",
+      "bbox": "33.86,-4.82,41.98,4.63",
       "bounds": {
-        "minLat": -4.7,
-        "maxLat": 4.6,
-        "minLng": 34,
-        "maxLng": 42
+        "minLat": -4.82,
+        "maxLat": 4.63,
+        "minLng": 33.86,
+        "maxLng": 41.98
       },
       "geofabrik": "https://download.geofabrik.de/africa/kenya/kenya-latest.osm.pbf"
     },
     {
       "id": "africa-lesotho",
       "name": "Lesotho",
-      "bbox": "27,-30.7,29.5,-28.6",
+      "bbox": "27,-30.69,29.47,-28.56",
       "bounds": {
-        "minLat": -30.7,
-        "maxLat": -28.6,
+        "minLat": -30.69,
+        "maxLat": -28.56,
         "minLng": 27,
-        "maxLng": 29.5
+        "maxLng": 29.47
       },
       "geofabrik": "https://download.geofabrik.de/africa/lesotho/lesotho-latest.osm.pbf"
     },
     {
       "id": "africa-liberia",
       "name": "Liberia",
-      "bbox": "-11.5,4.3,-7.4,8.6",
+      "bbox": "-14.96,-0.69,-7.24,8.58",
       "bounds": {
-        "minLat": 4.3,
-        "maxLat": 8.6,
-        "minLng": -11.5,
-        "maxLng": -7.4
+        "minLat": -0.69,
+        "maxLat": 8.58,
+        "minLng": -14.96,
+        "maxLng": -7.24
       },
       "geofabrik": "https://download.geofabrik.de/africa/liberia/liberia-latest.osm.pbf"
     },
     {
       "id": "africa-libya",
       "name": "Libya",
-      "bbox": "9.4,19.5,25.2,33.2",
+      "bbox": "9.37,19.45,25.41,33.58",
       "bounds": {
-        "minLat": 19.5,
-        "maxLat": 33.2,
-        "minLng": 9.4,
-        "maxLng": 25.2
+        "minLat": 19.45,
+        "maxLat": 33.58,
+        "minLng": 9.37,
+        "maxLng": 25.41
       },
       "geofabrik": "https://download.geofabrik.de/africa/libya/libya-latest.osm.pbf"
     },
     {
       "id": "africa-madagascar",
       "name": "Madagascar",
-      "bbox": "43.2,-25.6,50.5,-12",
+      "bbox": "42.3,-26.59,51.15,-11.02",
       "bounds": {
-        "minLat": -25.6,
-        "maxLat": -12,
-        "minLng": 43.2,
-        "maxLng": 50.5
+        "minLat": -26.59,
+        "maxLat": -11.02,
+        "minLng": 42.3,
+        "maxLng": 51.15
       },
       "geofabrik": "https://download.geofabrik.de/africa/madagascar/madagascar-latest.osm.pbf"
     },
     {
       "id": "africa-malawi",
       "name": "Malawi",
-      "bbox": "32.7,-17.1,36,-9.4",
+      "bbox": "32.66,-17.14,35.93,-9.36",
       "bounds": {
-        "minLat": -17.1,
-        "maxLat": -9.4,
-        "minLng": 32.7,
-        "maxLng": 36
+        "minLat": -17.14,
+        "maxLat": -9.36,
+        "minLng": 32.66,
+        "maxLng": 35.93
       },
       "geofabrik": "https://download.geofabrik.de/africa/malawi/malawi-latest.osm.pbf"
     },
     {
       "id": "africa-mali",
       "name": "Mali",
-      "bbox": "-12.3,10.1,4.3,25",
+      "bbox": "-12.25,10.11,4.34,25.1",
       "bounds": {
-        "minLat": 10.1,
-        "maxLat": 25,
-        "minLng": -12.3,
-        "maxLng": 4.3
+        "minLat": 10.11,
+        "maxLat": 25.1,
+        "minLng": -12.25,
+        "maxLng": 4.34
       },
       "geofabrik": "https://download.geofabrik.de/africa/mali/mali-latest.osm.pbf"
     },
     {
       "id": "africa-mauritania",
       "name": "Mauritania",
-      "bbox": "-17.1,14.7,-4.8,27.3",
+      "bbox": "-17.36,14.71,-4.81,27.34",
       "bounds": {
-        "minLat": 14.7,
-        "maxLat": 27.3,
-        "minLng": -17.1,
-        "maxLng": -4.8
+        "minLat": 14.71,
+        "maxLat": 27.34,
+        "minLng": -17.36,
+        "maxLng": -4.81
       },
       "geofabrik": "https://download.geofabrik.de/africa/mauritania/mauritania-latest.osm.pbf"
     },
     {
       "id": "africa-mauritius",
       "name": "Mauritius",
-      "bbox": "57.3,-20.5,57.8,-20",
+      "bbox": "53.54,-22.25,64.67,-9.18",
       "bounds": {
-        "minLat": -20.5,
-        "maxLat": -20,
-        "minLng": 57.3,
-        "maxLng": 57.8
+        "minLat": -22.25,
+        "maxLat": -9.18,
+        "minLng": 53.54,
+        "maxLng": 64.67
       },
       "geofabrik": "https://download.geofabrik.de/africa/mauritius/mauritius-latest.osm.pbf"
     },
     {
       "id": "africa-morocco",
       "name": "Morocco",
-      "bbox": "-13.2,27.7,-1,35.9",
+      "bbox": "-18.19,20.4,-0.99,36.07",
       "bounds": {
-        "minLat": 27.7,
-        "maxLat": 35.9,
-        "minLng": -13.2,
-        "maxLng": -1
+        "minLat": 20.4,
+        "maxLat": 36.07,
+        "minLng": -18.19,
+        "maxLng": -0.99
       },
       "geofabrik": "https://download.geofabrik.de/africa/morocco/morocco-latest.osm.pbf"
     },
     {
       "id": "africa-mozambique",
       "name": "Mozambique",
-      "bbox": "30.2,-26.9,40.9,-10.5",
+      "bbox": "30.2,-26.94,42.54,-9.98",
       "bounds": {
-        "minLat": -26.9,
-        "maxLat": -10.5,
+        "minLat": -26.94,
+        "maxLat": -9.98,
         "minLng": 30.2,
-        "maxLng": 40.9
+        "maxLng": 42.54
       },
       "geofabrik": "https://download.geofabrik.de/africa/mozambique/mozambique-latest.osm.pbf"
     },
     {
       "id": "africa-namibia",
       "name": "Namibia",
-      "bbox": "11.7,-29.1,25.3,-17",
+      "bbox": "9.78,-30.21,25.27,-16.91",
       "bounds": {
-        "minLat": -29.1,
-        "maxLat": -17,
-        "minLng": 11.7,
-        "maxLng": 25.3
+        "minLat": -30.21,
+        "maxLat": -16.91,
+        "minLng": 9.78,
+        "maxLng": 25.27
       },
       "geofabrik": "https://download.geofabrik.de/africa/namibia/namibia-latest.osm.pbf"
     },
     {
       "id": "africa-niger",
       "name": "Niger",
-      "bbox": "0.2,11.7,16,23.5",
+      "bbox": "0.11,11.68,16.06,23.57",
       "bounds": {
-        "minLat": 11.7,
-        "maxLat": 23.5,
-        "minLng": 0.2,
-        "maxLng": 16
+        "minLat": 11.68,
+        "maxLat": 23.57,
+        "minLng": 0.11,
+        "maxLng": 16.06
       },
       "geofabrik": "https://download.geofabrik.de/africa/niger/niger-latest.osm.pbf"
     },
     {
       "id": "africa-nigeria",
       "name": "Nigeria",
-      "bbox": "2.7,4.3,14.7,13.9",
+      "bbox": "2.66,2.67,14.69,13.9",
       "bounds": {
-        "minLat": 4.3,
+        "minLat": 2.67,
         "maxLat": 13.9,
-        "minLng": 2.7,
-        "maxLng": 14.7
+        "minLng": 2.66,
+        "maxLng": 14.69
       },
       "geofabrik": "https://download.geofabrik.de/africa/nigeria/nigeria-latest.osm.pbf"
     },
     {
       "id": "africa-rwanda",
       "name": "Rwanda",
-      "bbox": "28.9,-2.8,30.9,-1",
+      "bbox": "28.85,-2.85,30.91,-1.03",
       "bounds": {
-        "minLat": -2.8,
-        "maxLat": -1,
-        "minLng": 28.9,
-        "maxLng": 30.9
+        "minLat": -2.85,
+        "maxLat": -1.03,
+        "minLng": 28.85,
+        "maxLng": 30.91
       },
       "geofabrik": "https://download.geofabrik.de/africa/rwanda/rwanda-latest.osm.pbf"
     },
     {
       "id": "africa-senegal-and-gambia",
       "name": "Senegal and Gambia",
-      "bbox": "-17.6,12.3,-11.4,16.7",
+      "bbox": "-19.86,12.01,-11.33,16.71",
       "bounds": {
-        "minLat": 12.3,
-        "maxLat": 16.7,
-        "minLng": -17.6,
-        "maxLng": -11.4
+        "minLat": 12.01,
+        "maxLat": 16.71,
+        "minLng": -19.86,
+        "maxLng": -11.33
       },
       "geofabrik": "https://download.geofabrik.de/africa/senegal-and-gambia/senegal-and-gambia-latest.osm.pbf"
     },
     {
       "id": "africa-sierra-leone",
       "name": "Sierra Leone",
-      "bbox": "-13.3,6.9,-10.3,10",
+      "bbox": "-14.77,5.39,-10.25,10.01",
       "bounds": {
-        "minLat": 6.9,
-        "maxLat": 10,
-        "minLng": -13.3,
-        "maxLng": -10.3
+        "minLat": 5.39,
+        "maxLat": 10.01,
+        "minLng": -14.77,
+        "maxLng": -10.25
       },
       "geofabrik": "https://download.geofabrik.de/africa/sierra-leone/sierra-leone-latest.osm.pbf"
     },
     {
       "id": "africa-somalia",
       "name": "Somalia",
-      "bbox": "40.9,-1.7,51.4,12",
+      "bbox": "40.97,-1.82,52.45,12.52",
       "bounds": {
-        "minLat": -1.7,
-        "maxLat": 12,
-        "minLng": 40.9,
-        "maxLng": 51.4
+        "minLat": -1.82,
+        "maxLat": 12.52,
+        "minLng": 40.97,
+        "maxLng": 52.45
       },
       "geofabrik": "https://download.geofabrik.de/africa/somalia/somalia-latest.osm.pbf"
     },
     {
       "id": "africa-south-africa",
       "name": "South Africa",
-      "bbox": "16.5,-34.9,33,-22.1",
+      "bbox": "15.99,-47.59,39.25,-22.11",
       "bounds": {
-        "minLat": -34.9,
-        "maxLat": -22.1,
-        "minLng": 16.5,
-        "maxLng": 33
+        "minLat": -47.59,
+        "maxLat": -22.11,
+        "minLng": 15.99,
+        "maxLng": 39.25
       },
       "geofabrik": "https://download.geofabrik.de/africa/south-africa/south-africa-latest.osm.pbf"
     },
     {
       "id": "africa-south-sudan",
       "name": "South Sudan",
-      "bbox": "24.1,3.5,35.5,12.2",
+      "bbox": "23.42,3.46,35.97,12.24",
       "bounds": {
-        "minLat": 3.5,
-        "maxLat": 12.2,
-        "minLng": 24.1,
-        "maxLng": 35.5
+        "minLat": 3.46,
+        "maxLat": 12.24,
+        "minLng": 23.42,
+        "maxLng": 35.97
       },
       "geofabrik": "https://download.geofabrik.de/africa/south-sudan/south-sudan-latest.osm.pbf"
     },
     {
       "id": "africa-sudan",
       "name": "Sudan",
-      "bbox": "21.8,8.7,38.7,23.1",
+      "bbox": "21.78,8.65,39.63,22.35",
       "bounds": {
-        "minLat": 8.7,
-        "maxLat": 23.1,
-        "minLng": 21.8,
-        "maxLng": 38.7
+        "minLat": 8.65,
+        "maxLat": 22.35,
+        "minLng": 21.78,
+        "maxLng": 39.63
       },
       "geofabrik": "https://download.geofabrik.de/africa/sudan/sudan-latest.osm.pbf"
     },
     {
       "id": "africa-tanzania",
       "name": "Tanzania",
-      "bbox": "29.3,-11.7,40.4,-1",
+      "bbox": "29.24,-11.78,40.7,-0.97",
       "bounds": {
-        "minLat": -11.7,
-        "maxLat": -1,
-        "minLng": 29.3,
-        "maxLng": 40.4
+        "minLat": -11.78,
+        "maxLat": -0.97,
+        "minLng": 29.24,
+        "maxLng": 40.7
       },
       "geofabrik": "https://download.geofabrik.de/africa/tanzania/tanzania-latest.osm.pbf"
     },
     {
       "id": "africa-togo",
       "name": "Togo",
-      "bbox": "0,6.1,1.9,11.1",
+      "bbox": "-0.15,5.89,1.82,11.15",
       "bounds": {
-        "minLat": 6.1,
-        "maxLat": 11.1,
-        "minLng": 0,
-        "maxLng": 1.9
+        "minLat": 5.89,
+        "maxLat": 11.15,
+        "minLng": -0.15,
+        "maxLng": 1.82
       },
       "geofabrik": "https://download.geofabrik.de/africa/togo/togo-latest.osm.pbf"
     },
     {
       "id": "africa-tunisia",
       "name": "Tunisia",
-      "bbox": "7.5,30.2,11.6,37.6",
+      "bbox": "7.51,30.2,12.07,37.78",
       "bounds": {
         "minLat": 30.2,
-        "maxLat": 37.6,
-        "minLng": 7.5,
-        "maxLng": 11.6
+        "maxLat": 37.78,
+        "minLng": 7.51,
+        "maxLng": 12.07
       },
       "geofabrik": "https://download.geofabrik.de/africa/tunisia/tunisia-latest.osm.pbf"
     },
     {
       "id": "africa-uganda",
       "name": "Uganda",
-      "bbox": "29.5,-1.5,35.1,4.3",
+      "bbox": "29.57,-1.49,35.02,4.26",
       "bounds": {
-        "minLat": -1.5,
-        "maxLat": 4.3,
-        "minLng": 29.5,
-        "maxLng": 35.1
+        "minLat": -1.49,
+        "maxLat": 4.26,
+        "minLng": 29.57,
+        "maxLng": 35.02
       },
       "geofabrik": "https://download.geofabrik.de/africa/uganda/uganda-latest.osm.pbf"
     },
     {
       "id": "africa-zambia",
       "name": "Zambia",
-      "bbox": "21.9,-18.1,33.7,-8.2",
+      "bbox": "21.98,-18.09,33.72,-8.23",
       "bounds": {
-        "minLat": -18.1,
-        "maxLat": -8.2,
-        "minLng": 21.9,
-        "maxLng": 33.7
+        "minLat": -18.09,
+        "maxLat": -8.23,
+        "minLng": 21.98,
+        "maxLng": 33.72
       },
       "geofabrik": "https://download.geofabrik.de/africa/zambia/zambia-latest.osm.pbf"
     },
     {
       "id": "africa-zimbabwe",
       "name": "Zimbabwe",
-      "bbox": "25.2,-22.4,33.1,-15.6",
+      "bbox": "25.22,-22.45,33.09,-15.58",
       "bounds": {
-        "minLat": -22.4,
-        "maxLat": -15.6,
-        "minLng": 25.2,
-        "maxLng": 33.1
+        "minLat": -22.45,
+        "maxLat": -15.58,
+        "minLng": 25.22,
+        "maxLng": 33.09
       },
       "geofabrik": "https://download.geofabrik.de/africa/zimbabwe/zimbabwe-latest.osm.pbf"
     },
     {
       "id": "asia-afghanistan",
       "name": "Afghanistan",
-      "bbox": "60.5,29.4,74.9,38.5",
+      "bbox": "60.48,29.36,74.91,38.51",
       "bounds": {
-        "minLat": 29.4,
-        "maxLat": 38.5,
-        "minLng": 60.5,
-        "maxLng": 74.9
+        "minLat": 29.36,
+        "maxLat": 38.51,
+        "minLng": 60.48,
+        "maxLng": 74.91
       },
       "geofabrik": "https://download.geofabrik.de/asia/afghanistan/afghanistan-latest.osm.pbf"
     },
     {
       "id": "asia-armenia",
       "name": "Armenia",
-      "bbox": "43.5,38.8,46.7,41.3",
+      "bbox": "43.43,38.83,46.65,41.32",
       "bounds": {
-        "minLat": 38.8,
-        "maxLat": 41.3,
-        "minLng": 43.5,
-        "maxLng": 46.7
+        "minLat": 38.83,
+        "maxLat": 41.32,
+        "minLng": 43.43,
+        "maxLng": 46.65
       },
       "geofabrik": "https://download.geofabrik.de/asia/armenia/armenia-latest.osm.pbf"
     },
     {
       "id": "asia-azerbaijan",
       "name": "Azerbaijan",
-      "bbox": "44.8,38.4,50.4,41.9",
+      "bbox": "44.75,38.38,51.36,42.19",
       "bounds": {
-        "minLat": 38.4,
-        "maxLat": 41.9,
-        "minLng": 44.8,
-        "maxLng": 50.4
+        "minLat": 38.38,
+        "maxLat": 42.19,
+        "minLng": 44.75,
+        "maxLng": 51.36
       },
       "geofabrik": "https://download.geofabrik.de/asia/azerbaijan/azerbaijan-latest.osm.pbf"
     },
     {
       "id": "asia-bangladesh",
       "name": "Bangladesh",
-      "bbox": "88,20.7,92.7,26.7",
+      "bbox": "87.99,18.58,92.7,26.65",
       "bounds": {
-        "minLat": 20.7,
-        "maxLat": 26.7,
-        "minLng": 88,
+        "minLat": 18.58,
+        "maxLat": 26.65,
+        "minLng": 87.99,
         "maxLng": 92.7
       },
       "geofabrik": "https://download.geofabrik.de/asia/bangladesh/bangladesh-latest.osm.pbf"
@@ -1243,179 +1243,179 @@
     {
       "id": "asia-bhutan",
       "name": "Bhutan",
-      "bbox": "88.8,26.7,92.1,28.3",
+      "bbox": "88.73,26.69,92.14,28.26",
       "bounds": {
-        "minLat": 26.7,
-        "maxLat": 28.3,
-        "minLng": 88.8,
-        "maxLng": 92.1
+        "minLat": 26.69,
+        "maxLat": 28.26,
+        "minLng": 88.73,
+        "maxLng": 92.14
       },
       "geofabrik": "https://download.geofabrik.de/asia/bhutan/bhutan-latest.osm.pbf"
     },
     {
       "id": "asia-cambodia",
       "name": "Cambodia",
-      "bbox": "102.3,10.4,107.7,14.7",
+      "bbox": "101.85,8.85,107.64,14.72",
       "bounds": {
-        "minLat": 10.4,
-        "maxLat": 14.7,
-        "minLng": 102.3,
-        "maxLng": 107.7
+        "minLat": 8.85,
+        "maxLat": 14.72,
+        "minLng": 101.85,
+        "maxLng": 107.64
       },
       "geofabrik": "https://download.geofabrik.de/asia/cambodia/cambodia-latest.osm.pbf"
     },
     {
       "id": "asia-gcc-states",
       "name": "GCC States",
-      "bbox": "50.8,14,56.4,26.2",
+      "bbox": "34.43,15.24,60.95,32.2",
       "bounds": {
-        "minLat": 14,
-        "maxLat": 26.2,
-        "minLng": 50.8,
-        "maxLng": 56.4
+        "minLat": 15.24,
+        "maxLat": 32.2,
+        "minLng": 34.43,
+        "maxLng": 60.95
       },
       "geofabrik": "https://download.geofabrik.de/asia/gcc-states/gcc-states-latest.osm.pbf"
     },
     {
       "id": "asia-iran",
       "name": "Iran",
-      "bbox": "44,25.1,63.3,39.8",
+      "bbox": "44.02,24.03,63.36,39.8",
       "bounds": {
-        "minLat": 25.1,
+        "minLat": 24.03,
         "maxLat": 39.8,
-        "minLng": 44,
-        "maxLng": 63.3
+        "minLng": 44.02,
+        "maxLng": 63.36
       },
       "geofabrik": "https://download.geofabrik.de/asia/iran/iran-latest.osm.pbf"
     },
     {
       "id": "asia-iraq",
       "name": "Iraq",
-      "bbox": "38.8,29.1,48.6,37.4",
+      "bbox": "38.78,29.01,49.56,37.4",
       "bounds": {
-        "minLat": 29.1,
+        "minLat": 29.01,
         "maxLat": 37.4,
-        "minLng": 38.8,
-        "maxLng": 48.6
+        "minLng": 38.78,
+        "maxLng": 49.56
       },
       "geofabrik": "https://download.geofabrik.de/asia/iraq/iraq-latest.osm.pbf"
     },
     {
       "id": "asia-israel-and-palestine",
       "name": "Israel and Palestine",
-      "bbox": "34.2,29.5,35.9,33.3",
+      "bbox": "33.99,29.43,35.92,33.46",
       "bounds": {
-        "minLat": 29.5,
-        "maxLat": 33.3,
-        "minLng": 34.2,
-        "maxLng": 35.9
+        "minLat": 29.43,
+        "maxLat": 33.46,
+        "minLng": 33.99,
+        "maxLng": 35.92
       },
       "geofabrik": "https://download.geofabrik.de/asia/israel-and-palestine/israel-and-palestine-latest.osm.pbf"
     },
     {
       "id": "asia-jordan",
       "name": "Jordan",
-      "bbox": "35,29.2,39.3,33.4",
+      "bbox": "34.86,29.18,39.32,33.38",
       "bounds": {
-        "minLat": 29.2,
-        "maxLat": 33.4,
-        "minLng": 35,
-        "maxLng": 39.3
+        "minLat": 29.18,
+        "maxLat": 33.38,
+        "minLng": 34.86,
+        "maxLng": 39.32
       },
       "geofabrik": "https://download.geofabrik.de/asia/jordan/jordan-latest.osm.pbf"
     },
     {
       "id": "asia-kazakhstan",
       "name": "Kazakhstan",
-      "bbox": "50.3,40.6,87.4,55.4",
+      "bbox": "46.42,40.55,87.36,55.51",
       "bounds": {
-        "minLat": 40.6,
-        "maxLat": 55.4,
-        "minLng": 50.3,
-        "maxLng": 87.4
+        "minLat": 40.55,
+        "maxLat": 55.51,
+        "minLng": 46.42,
+        "maxLng": 87.36
       },
       "geofabrik": "https://download.geofabrik.de/asia/kazakhstan/kazakhstan-latest.osm.pbf"
     },
     {
       "id": "asia-kyrgyzstan",
       "name": "Kyrgyzstan",
-      "bbox": "69.3,39.2,80.3,43.3",
+      "bbox": "69.25,39.15,80.28,43.29",
       "bounds": {
-        "minLat": 39.2,
-        "maxLat": 43.3,
-        "minLng": 69.3,
-        "maxLng": 80.3
+        "minLat": 39.15,
+        "maxLat": 43.29,
+        "minLng": 69.25,
+        "maxLng": 80.28
       },
       "geofabrik": "https://download.geofabrik.de/asia/kyrgyzstan/kyrgyzstan-latest.osm.pbf"
     },
     {
       "id": "asia-laos",
       "name": "Laos",
-      "bbox": "100.1,13.9,107.7,22.5",
+      "bbox": "100.08,13.9,107.66,22.53",
       "bounds": {
         "minLat": 13.9,
-        "maxLat": 22.5,
-        "minLng": 100.1,
-        "maxLng": 107.7
+        "maxLat": 22.53,
+        "minLng": 100.08,
+        "maxLng": 107.66
       },
       "geofabrik": "https://download.geofabrik.de/asia/laos/laos-latest.osm.pbf"
     },
     {
       "id": "asia-lebanon",
       "name": "Lebanon",
-      "bbox": "35.1,33.1,36.6,34.7",
+      "bbox": "34.76,33.05,36.64,34.81",
       "bounds": {
-        "minLat": 33.1,
-        "maxLat": 34.7,
-        "minLng": 35.1,
-        "maxLng": 36.6
+        "minLat": 33.05,
+        "maxLat": 34.81,
+        "minLng": 34.76,
+        "maxLng": 36.64
       },
       "geofabrik": "https://download.geofabrik.de/asia/lebanon/lebanon-latest.osm.pbf"
     },
     {
       "id": "asia-malaysia-singapore-brunei",
       "name": "Malaysia, Singapore, and Brunei",
-      "bbox": "99.6,0.9,119.3,7.4",
+      "bbox": "99.25,0.83,119.67,7.74",
       "bounds": {
-        "minLat": 0.9,
-        "maxLat": 7.4,
-        "minLng": 99.6,
-        "maxLng": 119.3
+        "minLat": 0.83,
+        "maxLat": 7.74,
+        "minLng": 99.25,
+        "maxLng": 119.67
       },
       "geofabrik": "https://download.geofabrik.de/asia/malaysia-singapore-brunei/malaysia-singapore-brunei-latest.osm.pbf"
     },
     {
       "id": "asia-maldives",
       "name": "Maldives",
-      "bbox": "72.7,-0.7,73.8,7.2",
+      "bbox": "71.7,-1.36,74.5,7.69",
       "bounds": {
-        "minLat": -0.7,
-        "maxLat": 7.2,
-        "minLng": 72.7,
-        "maxLng": 73.8
+        "minLat": -1.36,
+        "maxLat": 7.69,
+        "minLng": 71.7,
+        "maxLng": 74.5
       },
       "geofabrik": "https://download.geofabrik.de/asia/maldives/maldives-latest.osm.pbf"
     },
     {
       "id": "asia-mongolia",
       "name": "Mongolia",
-      "bbox": "87.6,41.6,120,52.2",
+      "bbox": "87.7,41.5,120.03,52.2",
       "bounds": {
-        "minLat": 41.6,
+        "minLat": 41.5,
         "maxLat": 52.2,
-        "minLng": 87.6,
-        "maxLng": 120
+        "minLng": 87.7,
+        "maxLng": 120.03
       },
       "geofabrik": "https://download.geofabrik.de/asia/mongolia/mongolia-latest.osm.pbf"
     },
     {
       "id": "asia-myanmar",
       "name": "Myanmar",
-      "bbox": "92.2,9.6,101.2,28.6",
+      "bbox": "90.65,9.51,101.2,28.58",
       "bounds": {
-        "minLat": 9.6,
-        "maxLat": 28.6,
-        "minLng": 92.2,
+        "minLat": 9.51,
+        "maxLat": 28.58,
+        "minLng": 90.65,
         "maxLng": 101.2
       },
       "geofabrik": "https://download.geofabrik.de/asia/myanmar/myanmar-latest.osm.pbf"
@@ -1423,180 +1423,180 @@
     {
       "id": "asia-nepal",
       "name": "Nepal",
-      "bbox": "80.1,26.4,88.2,30.5",
+      "bbox": "80.04,26.34,88.23,30.48",
       "bounds": {
-        "minLat": 26.4,
-        "maxLat": 30.5,
-        "minLng": 80.1,
-        "maxLng": 88.2
+        "minLat": 26.34,
+        "maxLat": 30.48,
+        "minLng": 80.04,
+        "maxLng": 88.23
       },
       "geofabrik": "https://download.geofabrik.de/asia/nepal/nepal-latest.osm.pbf"
     },
     {
       "id": "asia-north-korea",
       "name": "North Korea",
-      "bbox": "124.2,37.7,130.7,43",
+      "bbox": "123.69,37.61,131.65,43.03",
       "bounds": {
-        "minLat": 37.7,
-        "maxLat": 43,
-        "minLng": 124.2,
-        "maxLng": 130.7
+        "minLat": 37.61,
+        "maxLat": 43.03,
+        "minLng": 123.69,
+        "maxLng": 131.65
       },
       "geofabrik": "https://download.geofabrik.de/asia/north-korea/north-korea-latest.osm.pbf"
     },
     {
       "id": "asia-pakistan",
       "name": "Pakistan",
-      "bbox": "60.9,23.7,77.1,37.1",
+      "bbox": "60.82,23.37,77.23,37.11",
       "bounds": {
-        "minLat": 23.7,
-        "maxLat": 37.1,
-        "minLng": 60.9,
-        "maxLng": 77.1
+        "minLat": 23.37,
+        "maxLat": 37.11,
+        "minLng": 60.82,
+        "maxLng": 77.23
       },
       "geofabrik": "https://download.geofabrik.de/asia/pakistan/pakistan-latest.osm.pbf"
     },
     {
       "id": "asia-philippines",
       "name": "Philippines",
-      "bbox": "117.2,5,126.6,21.1",
+      "bbox": "112.16,4.38,127.08,21.54",
       "bounds": {
-        "minLat": 5,
-        "maxLat": 21.1,
-        "minLng": 117.2,
-        "maxLng": 126.6
+        "minLat": 4.38,
+        "maxLat": 21.54,
+        "minLng": 112.16,
+        "maxLng": 127.08
       },
       "geofabrik": "https://download.geofabrik.de/asia/philippines/philippines-latest.osm.pbf"
     },
     {
       "id": "asia-south-korea",
       "name": "South Korea",
-      "bbox": "125.9,33.1,129.6,38.6",
+      "bbox": "124.31,32.36,132.34,38.65",
       "bounds": {
-        "minLat": 33.1,
-        "maxLat": 38.6,
-        "minLng": 125.9,
-        "maxLng": 129.6
+        "minLat": 32.36,
+        "maxLat": 38.65,
+        "minLng": 124.31,
+        "maxLng": 132.34
       },
       "geofabrik": "https://download.geofabrik.de/asia/south-korea/south-korea-latest.osm.pbf"
     },
     {
       "id": "asia-sri-lanka",
       "name": "Sri Lanka",
-      "bbox": "79.7,5.9,81.9,9.8",
+      "bbox": "79.16,5.62,82.65,10.08",
       "bounds": {
-        "minLat": 5.9,
-        "maxLat": 9.8,
-        "minLng": 79.7,
-        "maxLng": 81.9
+        "minLat": 5.62,
+        "maxLat": 10.08,
+        "minLng": 79.16,
+        "maxLng": 82.65
       },
       "geofabrik": "https://download.geofabrik.de/asia/sri-lanka/sri-lanka-latest.osm.pbf"
     },
     {
       "id": "asia-syria",
       "name": "Syria",
-      "bbox": "35.7,32.3,42.4,37.3",
+      "bbox": "35.28,32.3,42.39,37.33",
       "bounds": {
         "minLat": 32.3,
-        "maxLat": 37.3,
-        "minLng": 35.7,
-        "maxLng": 42.4
+        "maxLat": 37.33,
+        "minLng": 35.28,
+        "maxLng": 42.39
       },
       "geofabrik": "https://download.geofabrik.de/asia/syria/syria-latest.osm.pbf"
     },
     {
       "id": "asia-taiwan",
       "name": "Taiwan",
-      "bbox": "120,21.9,122.1,25.3",
+      "bbox": "118.1,20.72,122.94,26.61",
       "bounds": {
-        "minLat": 21.9,
-        "maxLat": 25.3,
-        "minLng": 120,
-        "maxLng": 122.1
+        "minLat": 20.72,
+        "maxLat": 26.61,
+        "minLng": 118.1,
+        "maxLng": 122.94
       },
       "geofabrik": "https://download.geofabrik.de/asia/taiwan/taiwan-latest.osm.pbf"
     },
     {
       "id": "asia-tajikistan",
       "name": "Tajikistan",
-      "bbox": "67.4,36.7,75.2,41.1",
+      "bbox": "67.32,36.66,75.17,41.06",
       "bounds": {
-        "minLat": 36.7,
-        "maxLat": 41.1,
-        "minLng": 67.4,
-        "maxLng": 75.2
+        "minLat": 36.66,
+        "maxLat": 41.06,
+        "minLng": 67.32,
+        "maxLng": 75.17
       },
       "geofabrik": "https://download.geofabrik.de/asia/tajikistan/tajikistan-latest.osm.pbf"
     },
     {
       "id": "asia-thailand",
       "name": "Thailand",
-      "bbox": "97.3,5.6,105.7,20.5",
+      "bbox": "97.13,5.59,105.64,20.47",
       "bounds": {
-        "minLat": 5.6,
-        "maxLat": 20.5,
-        "minLng": 97.3,
-        "maxLng": 105.7
+        "minLat": 5.59,
+        "maxLat": 20.47,
+        "minLng": 97.13,
+        "maxLng": 105.64
       },
       "geofabrik": "https://download.geofabrik.de/asia/thailand/thailand-latest.osm.pbf"
     },
     {
       "id": "asia-east-timor",
       "name": "Timor-Leste",
-      "bbox": "124,-9.5,127.3,-8.1",
+      "bbox": "123.79,-9.7,127.6,-8.05",
       "bounds": {
-        "minLat": -9.5,
-        "maxLat": -8.1,
-        "minLng": 124,
-        "maxLng": 127.3
+        "minLat": -9.7,
+        "maxLat": -8.05,
+        "minLng": 123.79,
+        "maxLng": 127.6
       },
       "geofabrik": "https://download.geofabrik.de/asia/east-timor/east-timor-latest.osm.pbf"
     },
     {
       "id": "asia-turkmenistan",
       "name": "Turkmenistan",
-      "bbox": "52.5,35.1,66.7,42.8",
+      "bbox": "51.83,35.12,66.73,42.82",
       "bounds": {
-        "minLat": 35.1,
-        "maxLat": 42.8,
-        "minLng": 52.5,
-        "maxLng": 66.7
+        "minLat": 35.12,
+        "maxLat": 42.82,
+        "minLng": 51.83,
+        "maxLng": 66.73
       },
       "geofabrik": "https://download.geofabrik.de/asia/turkmenistan/turkmenistan-latest.osm.pbf"
     },
     {
       "id": "asia-uzbekistan",
       "name": "Uzbekistan",
-      "bbox": "56,37.2,73.1,45.6",
+      "bbox": "55.97,37.16,73.18,45.62",
       "bounds": {
-        "minLat": 37.2,
-        "maxLat": 45.6,
-        "minLng": 56,
-        "maxLng": 73.1
+        "minLat": 37.16,
+        "maxLat": 45.62,
+        "minLng": 55.97,
+        "maxLng": 73.18
       },
       "geofabrik": "https://download.geofabrik.de/asia/uzbekistan/uzbekistan-latest.osm.pbf"
     },
     {
       "id": "asia-vietnam",
       "name": "Vietnam",
-      "bbox": "102.1,8.5,109.5,23.3",
+      "bbox": "102.09,7.38,114.65,23.41",
       "bounds": {
-        "minLat": 8.5,
-        "maxLat": 23.3,
-        "minLng": 102.1,
-        "maxLng": 109.5
+        "minLat": 7.38,
+        "maxLat": 23.41,
+        "minLng": 102.09,
+        "maxLng": 114.65
       },
       "geofabrik": "https://download.geofabrik.de/asia/vietnam/vietnam-latest.osm.pbf"
     },
     {
       "id": "asia-yemen",
       "name": "Yemen",
-      "bbox": "42.7,12.6,54.9,19",
+      "bbox": "41.06,11.36,55.52,19.04",
       "bounds": {
-        "minLat": 12.6,
-        "maxLat": 19,
-        "minLng": 42.7,
-        "maxLng": 54.9
+        "minLat": 11.36,
+        "maxLat": 19.04,
+        "minLng": 41.06,
+        "maxLng": 55.52
       },
       "geofabrik": "https://download.geofabrik.de/asia/yemen/yemen-latest.osm.pbf"
     },
@@ -1615,12 +1615,12 @@
     {
       "id": "australia-oceania-cook-islands",
       "name": "Cook Islands",
-      "bbox": "-160,-21.9,-157.3,-18.8",
+      "bbox": "-168.47,-25.29,-154.8,-5.8",
       "bounds": {
-        "minLat": -21.9,
-        "maxLat": -18.8,
-        "minLng": -160,
-        "maxLng": -157.3
+        "minLat": -25.29,
+        "maxLat": -5.8,
+        "minLng": -168.47,
+        "maxLng": -154.8
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/cook-islands/cook-islands-latest.osm.pbf"
     },
@@ -1651,48 +1651,48 @@
     {
       "id": "australia-oceania-marshall-islands",
       "name": "Marshall Islands",
-      "bbox": "160.8,4.6,172,14.6",
+      "bbox": "156.84,1.77,175.52,17.95",
       "bounds": {
-        "minLat": 4.6,
-        "maxLat": 14.6,
-        "minLng": 160.8,
-        "maxLng": 172
+        "minLat": 1.77,
+        "maxLat": 17.95,
+        "minLng": 156.84,
+        "maxLng": 175.52
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/marshall-islands/marshall-islands-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-micronesia",
       "name": "Micronesia",
-      "bbox": "138,1,163,10",
+      "bbox": "135.31,-1.15,165.64,13.22",
       "bounds": {
-        "minLat": 1,
-        "maxLat": 10,
-        "minLng": 138,
-        "maxLng": 163
+        "minLat": -1.15,
+        "maxLat": 13.22,
+        "minLng": 135.31,
+        "maxLng": 165.64
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/micronesia/micronesia-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-nauru",
       "name": "Nauru",
-      "bbox": "166.8,-0.6,167,-0.3",
+      "bbox": "163.7,-3.78,168.56,2.7",
       "bounds": {
-        "minLat": -0.6,
-        "maxLat": -0.3,
-        "minLng": 166.8,
-        "maxLng": 167
+        "minLat": -3.78,
+        "maxLat": 2.7,
+        "minLng": 163.7,
+        "maxLng": 168.56
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/nauru/nauru-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-new-caledonia",
       "name": "New Caledonia",
-      "bbox": "163.6,-22.7,168.1,-19.6",
+      "bbox": "157.9,-25,174.1,-16.9",
       "bounds": {
-        "minLat": -22.7,
-        "maxLat": -19.6,
-        "minLng": 163.6,
-        "maxLng": 168.1
+        "minLat": -25,
+        "maxLat": -16.9,
+        "minLng": 157.9,
+        "maxLng": 174.1
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/new-caledonia/new-caledonia-latest.osm.pbf"
     },
@@ -1711,96 +1711,96 @@
     {
       "id": "australia-oceania-niue",
       "name": "Niue",
-      "bbox": "-170,-19.2,-169.8,-18.9",
+      "bbox": "-172.03,-22.48,-166.29,-16.63",
       "bounds": {
-        "minLat": -19.2,
-        "maxLat": -18.9,
-        "minLng": -170,
-        "maxLng": -169.8
+        "minLat": -22.48,
+        "maxLat": -16.63,
+        "minLng": -172.03,
+        "maxLng": -166.29
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/niue/niue-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-australia-norfolk-island",
       "name": "Norfolk Island",
-      "bbox": "167.9,-29.1,168,-28.9",
+      "bbox": "167.62,-29.47,168.35,-28.75",
       "bounds": {
-        "minLat": -29.1,
-        "maxLat": -28.9,
-        "minLng": 167.9,
-        "maxLng": 168
+        "minLat": -29.47,
+        "maxLat": -28.75,
+        "minLng": 167.62,
+        "maxLng": 168.35
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/australia/norfolk-island/norfolk-island-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-palau",
       "name": "Palau",
-      "bbox": "131.1,3,134.7,8.2",
+      "bbox": "130.1,1.62,136.96,11.49",
       "bounds": {
-        "minLat": 3,
-        "maxLat": 8.2,
-        "minLng": 131.1,
-        "maxLng": 134.7
+        "minLat": 1.62,
+        "maxLat": 11.49,
+        "minLng": 130.1,
+        "maxLng": 136.96
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/palau/palau-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-papua-new-guinea",
       "name": "Papua New Guinea",
-      "bbox": "140.8,-11.5,156,0",
+      "bbox": "139.2,-14.75,162.81,2.59",
       "bounds": {
-        "minLat": -11.5,
-        "maxLat": 0,
-        "minLng": 140.8,
-        "maxLng": 156
+        "minLat": -14.75,
+        "maxLat": 2.59,
+        "minLng": 139.2,
+        "maxLng": 162.81
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/papua-new-guinea/papua-new-guinea-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-samoa",
       "name": "Samoa",
-      "bbox": "-172.8,-14.1,-171.4,-13.4",
+      "bbox": "-174.52,-15.88,-170.54,-10.96",
       "bounds": {
-        "minLat": -14.1,
-        "maxLat": -13.4,
-        "minLng": -172.8,
-        "maxLng": -171.4
+        "minLat": -15.88,
+        "maxLat": -10.96,
+        "minLng": -174.52,
+        "maxLng": -170.54
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/samoa/samoa-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-solomon-islands",
       "name": "Solomon Islands",
-      "bbox": "155.5,-11.3,163.2,-6.6",
+      "bbox": "154.58,-16.13,173.6,-4.13",
       "bounds": {
-        "minLat": -11.3,
-        "maxLat": -6.6,
-        "minLng": 155.5,
-        "maxLng": 163.2
+        "minLat": -16.13,
+        "maxLat": -4.13,
+        "minLng": 154.58,
+        "maxLng": 173.6
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/solomon-islands/solomon-islands-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-tokelau",
       "name": "Tokelau",
-      "bbox": "-172.5,-9.5,-171.2,-8.5",
+      "bbox": "-176.86,-11.09,-167.4,-6.66",
       "bounds": {
-        "minLat": -9.5,
-        "maxLat": -8.5,
-        "minLng": -172.5,
-        "maxLng": -171.2
+        "minLat": -11.09,
+        "maxLat": -6.66,
+        "minLng": -176.86,
+        "maxLng": -167.4
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/tokelau/tokelau-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-tonga",
       "name": "Tonga",
-      "bbox": "-176.2,-22.3,-173.9,-15.6",
+      "bbox": "-178.65,-25.69,-171.3,-14.15",
       "bounds": {
-        "minLat": -22.3,
-        "maxLat": -15.6,
-        "minLng": -176.2,
-        "maxLng": -173.9
+        "minLat": -25.69,
+        "maxLat": -14.15,
+        "minLng": -178.65,
+        "maxLng": -171.3
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/tonga/tonga-latest.osm.pbf"
     },
@@ -1819,431 +1819,431 @@
     {
       "id": "australia-oceania-vanuatu",
       "name": "Vanuatu",
-      "bbox": "166.5,-20.3,170.3,-13.1",
+      "bbox": "163.3,-21.65,173.61,-12.29",
       "bounds": {
-        "minLat": -20.3,
-        "maxLat": -13.1,
-        "minLng": 166.5,
-        "maxLng": 170.3
+        "minLat": -21.65,
+        "maxLat": -12.29,
+        "minLng": 163.3,
+        "maxLng": 173.61
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/vanuatu/vanuatu-latest.osm.pbf"
     },
     {
       "id": "australia-oceania-wallis-et-futuna",
       "name": "Wallis et Futuna",
-      "bbox": "-178.2,-14.4,-176.1,-13.2",
+      "bbox": "-179.98,-16.26,-174.15,-9.05",
       "bounds": {
-        "minLat": -14.4,
-        "maxLat": -13.2,
-        "minLng": -178.2,
-        "maxLng": -176.1
+        "minLat": -16.26,
+        "maxLat": -9.05,
+        "minLng": -179.98,
+        "maxLng": -174.15
       },
       "geofabrik": "https://download.geofabrik.de/australia-oceania/wallis-et-futuna/wallis-et-futuna-latest.osm.pbf"
     },
     {
       "id": "central-america-bahamas",
       "name": "Bahamas",
-      "bbox": "-79.3,20.9,-72.7,27.3",
+      "bbox": "-81.52,20.27,-71.86,27.98",
       "bounds": {
-        "minLat": 20.9,
-        "maxLat": 27.3,
-        "minLng": -79.3,
-        "maxLng": -72.7
+        "minLat": 20.27,
+        "maxLat": 27.98,
+        "minLng": -81.52,
+        "maxLng": -71.86
       },
       "geofabrik": "https://download.geofabrik.de/central-america/bahamas/bahamas-latest.osm.pbf"
     },
     {
       "id": "central-america-belize",
       "name": "Belize",
-      "bbox": "-89.2,15.9,-87.8,18.5",
+      "bbox": "-89.23,15.88,-86.85,18.5",
       "bounds": {
-        "minLat": 15.9,
+        "minLat": 15.88,
         "maxLat": 18.5,
-        "minLng": -89.2,
-        "maxLng": -87.8
+        "minLng": -89.23,
+        "maxLng": -86.85
       },
       "geofabrik": "https://download.geofabrik.de/central-america/belize/belize-latest.osm.pbf"
     },
     {
       "id": "central-america-costa-rica",
       "name": "Costa Rica",
-      "bbox": "-85.9,8,-82.6,11.2",
+      "bbox": "-87.83,4.93,-82.34,11.23",
       "bounds": {
-        "minLat": 8,
-        "maxLat": 11.2,
-        "minLng": -85.9,
-        "maxLng": -82.6
+        "minLat": 4.93,
+        "maxLat": 11.23,
+        "minLng": -87.83,
+        "maxLng": -82.34
       },
       "geofabrik": "https://download.geofabrik.de/central-america/costa-rica/costa-rica-latest.osm.pbf"
     },
     {
       "id": "central-america-cuba",
       "name": "Cuba",
-      "bbox": "-85,19.8,-74.1,23.2",
+      "bbox": "-85.43,19.25,-73.7,23.61",
       "bounds": {
-        "minLat": 19.8,
-        "maxLat": 23.2,
-        "minLng": -85,
-        "maxLng": -74.1
+        "minLat": 19.25,
+        "maxLat": 23.61,
+        "minLng": -85.43,
+        "maxLng": -73.7
       },
       "geofabrik": "https://download.geofabrik.de/central-america/cuba/cuba-latest.osm.pbf"
     },
     {
       "id": "central-america-el-salvador",
       "name": "El Salvador",
-      "bbox": "-90.2,13.1,-87.7,14.5",
+      "bbox": "-90.51,12.03,-87.58,14.46",
       "bounds": {
-        "minLat": 13.1,
-        "maxLat": 14.5,
-        "minLng": -90.2,
-        "maxLng": -87.7
+        "minLat": 12.03,
+        "maxLat": 14.46,
+        "minLng": -90.51,
+        "maxLng": -87.58
       },
       "geofabrik": "https://download.geofabrik.de/central-america/el-salvador/el-salvador-latest.osm.pbf"
     },
     {
       "id": "central-america-guatemala",
       "name": "Guatemala",
-      "bbox": "-92.2,13.7,-88.2,18",
+      "bbox": "-92.74,12.74,-87.95,17.84",
       "bounds": {
-        "minLat": 13.7,
-        "maxLat": 18,
-        "minLng": -92.2,
-        "maxLng": -88.2
+        "minLat": 12.74,
+        "maxLat": 17.84,
+        "minLng": -92.74,
+        "maxLng": -87.95
       },
       "geofabrik": "https://download.geofabrik.de/central-america/guatemala/guatemala-latest.osm.pbf"
     },
     {
       "id": "central-america-haiti-and-domrep",
       "name": "Haiti and Dominican Republic",
-      "bbox": "-74.5,17.5,-68.3,20.2",
+      "bbox": "-74.83,16.99,-68.05,21.46",
       "bounds": {
-        "minLat": 17.5,
-        "maxLat": 20.2,
-        "minLng": -74.5,
-        "maxLng": -68.3
+        "minLat": 16.99,
+        "maxLat": 21.46,
+        "minLng": -74.83,
+        "maxLng": -68.05
       },
       "geofabrik": "https://download.geofabrik.de/central-america/haiti-and-domrep/haiti-and-domrep-latest.osm.pbf"
     },
     {
       "id": "central-america-honduras",
       "name": "Honduras",
-      "bbox": "-89.4,12.9,-83.2,16",
+      "bbox": "-89.37,12.96,-81.66,17.94",
       "bounds": {
-        "minLat": 12.9,
-        "maxLat": 16,
-        "minLng": -89.4,
-        "maxLng": -83.2
+        "minLat": 12.96,
+        "maxLat": 17.94,
+        "minLng": -89.37,
+        "maxLng": -81.66
       },
       "geofabrik": "https://download.geofabrik.de/central-america/honduras/honduras-latest.osm.pbf"
     },
     {
       "id": "central-america-jamaica",
       "name": "Jamaica",
-      "bbox": "-78.4,17.7,-76.2,18.5",
+      "bbox": "-78.85,16.35,-75.51,19.16",
       "bounds": {
-        "minLat": 17.7,
-        "maxLat": 18.5,
-        "minLng": -78.4,
-        "maxLng": -76.2
+        "minLat": 16.35,
+        "maxLat": 19.16,
+        "minLng": -78.85,
+        "maxLng": -75.51
       },
       "geofabrik": "https://download.geofabrik.de/central-america/jamaica/jamaica-latest.osm.pbf"
     },
     {
       "id": "central-america-nicaragua",
       "name": "Nicaragua",
-      "bbox": "-87.7,11,-83.2,15",
+      "bbox": "-87.98,10.7,-82.37,15.12",
       "bounds": {
-        "minLat": 11,
-        "maxLat": 15,
-        "minLng": -87.7,
-        "maxLng": -83.2
+        "minLat": 10.7,
+        "maxLat": 15.12,
+        "minLng": -87.98,
+        "maxLng": -82.37
       },
       "geofabrik": "https://download.geofabrik.de/central-america/nicaragua/nicaragua-latest.osm.pbf"
     },
     {
       "id": "central-america-panama",
       "name": "Panama",
-      "bbox": "-83,7.2,-77.2,9.7",
+      "bbox": "-83.47,6.64,-77.08,11.21",
       "bounds": {
-        "minLat": 7.2,
-        "maxLat": 9.7,
-        "minLng": -83,
-        "maxLng": -77.2
+        "minLat": 6.64,
+        "maxLat": 11.21,
+        "minLng": -83.47,
+        "maxLng": -77.08
       },
       "geofabrik": "https://download.geofabrik.de/central-america/panama/panama-latest.osm.pbf"
     },
     {
       "id": "europe-albania",
       "name": "Albania",
-      "bbox": "19.3,39.6,21.1,42.7",
+      "bbox": "18.89,39.62,21.07,42.67",
       "bounds": {
-        "minLat": 39.6,
-        "maxLat": 42.7,
-        "minLng": 19.3,
-        "maxLng": 21.1
+        "minLat": 39.62,
+        "maxLat": 42.67,
+        "minLng": 18.89,
+        "maxLng": 21.07
       },
       "geofabrik": "https://download.geofabrik.de/europe/albania/albania-latest.osm.pbf"
     },
     {
       "id": "europe-andorra",
       "name": "Andorra",
-      "bbox": "1.4,42.4,1.8,42.7",
+      "bbox": "1.41,42.42,1.79,42.66",
       "bounds": {
-        "minLat": 42.4,
-        "maxLat": 42.7,
-        "minLng": 1.4,
-        "maxLng": 1.8
+        "minLat": 42.42,
+        "maxLat": 42.66,
+        "minLng": 1.41,
+        "maxLng": 1.79
       },
       "geofabrik": "https://download.geofabrik.de/europe/andorra/andorra-latest.osm.pbf"
     },
     {
       "id": "europe-austria",
       "name": "Austria",
-      "bbox": "9.5,46.4,17.2,49",
+      "bbox": "9.52,46.36,17.17,49.03",
       "bounds": {
-        "minLat": 46.4,
-        "maxLat": 49,
-        "minLng": 9.5,
-        "maxLng": 17.2
+        "minLat": 46.36,
+        "maxLat": 49.03,
+        "minLng": 9.52,
+        "maxLng": 17.17
       },
       "geofabrik": "https://download.geofabrik.de/europe/austria/austria-latest.osm.pbf"
     },
     {
       "id": "europe-azores",
       "name": "Azores",
-      "bbox": "-31.3,36.9,-25,39.8",
+      "bbox": "-31.58,35.67,-23.71,40.08",
       "bounds": {
-        "minLat": 36.9,
-        "maxLat": 39.8,
-        "minLng": -31.3,
-        "maxLng": -25
+        "minLat": 35.67,
+        "maxLat": 40.08,
+        "minLng": -31.58,
+        "maxLng": -23.71
       },
       "geofabrik": "https://download.geofabrik.de/europe/azores/azores-latest.osm.pbf"
     },
     {
       "id": "europe-belarus",
       "name": "Belarus",
-      "bbox": "23.2,51.3,32.8,56.2",
+      "bbox": "23.17,51.23,32.77,56.18",
       "bounds": {
-        "minLat": 51.3,
-        "maxLat": 56.2,
-        "minLng": 23.2,
-        "maxLng": 32.8
+        "minLat": 51.23,
+        "maxLat": 56.18,
+        "minLng": 23.17,
+        "maxLng": 32.77
       },
       "geofabrik": "https://download.geofabrik.de/europe/belarus/belarus-latest.osm.pbf"
     },
     {
       "id": "europe-belgium",
       "name": "Belgium",
-      "bbox": "2.5,49.5,6.4,51.5",
+      "bbox": "2.34,49.49,6.42,51.6",
       "bounds": {
-        "minLat": 49.5,
-        "maxLat": 51.5,
-        "minLng": 2.5,
-        "maxLng": 6.4
+        "minLat": 49.49,
+        "maxLat": 51.6,
+        "minLng": 2.34,
+        "maxLng": 6.42
       },
       "geofabrik": "https://download.geofabrik.de/europe/belgium/belgium-latest.osm.pbf"
     },
     {
       "id": "europe-bosnia-herzegovina",
       "name": "Bosnia-Herzegovina",
-      "bbox": "15.7,42.6,19.7,45.3",
+      "bbox": "15.71,42.55,19.63,45.28",
       "bounds": {
-        "minLat": 42.6,
-        "maxLat": 45.3,
-        "minLng": 15.7,
-        "maxLng": 19.7
+        "minLat": 42.55,
+        "maxLat": 45.28,
+        "minLng": 15.71,
+        "maxLng": 19.63
       },
       "geofabrik": "https://download.geofabrik.de/europe/bosnia-herzegovina/bosnia-herzegovina-latest.osm.pbf"
     },
     {
       "id": "europe-bulgaria",
       "name": "Bulgaria",
-      "bbox": "22.4,41.2,28.6,44.2",
+      "bbox": "22.34,41.22,29.19,44.22",
       "bounds": {
-        "minLat": 41.2,
-        "maxLat": 44.2,
-        "minLng": 22.4,
-        "maxLng": 28.6
+        "minLat": 41.22,
+        "maxLat": 44.22,
+        "minLng": 22.34,
+        "maxLng": 29.19
       },
       "geofabrik": "https://download.geofabrik.de/europe/bulgaria/bulgaria-latest.osm.pbf"
     },
     {
       "id": "europe-croatia",
       "name": "Croatia",
-      "bbox": "13.5,42.4,19.5,46.6",
+      "bbox": "13.08,42.16,19.46,46.56",
       "bounds": {
-        "minLat": 42.4,
-        "maxLat": 46.6,
-        "minLng": 13.5,
-        "maxLng": 19.5
+        "minLat": 42.16,
+        "maxLat": 46.56,
+        "minLng": 13.08,
+        "maxLng": 19.46
       },
       "geofabrik": "https://download.geofabrik.de/europe/croatia/croatia-latest.osm.pbf"
     },
     {
       "id": "europe-cyprus",
       "name": "Cyprus",
-      "bbox": "32.3,34.6,34.6,35.7",
+      "bbox": "31.95,34.23,34.97,36.01",
       "bounds": {
-        "minLat": 34.6,
-        "maxLat": 35.7,
-        "minLng": 32.3,
-        "maxLng": 34.6
+        "minLat": 34.23,
+        "maxLat": 36.01,
+        "minLng": 31.95,
+        "maxLng": 34.97
       },
       "geofabrik": "https://download.geofabrik.de/europe/cyprus/cyprus-latest.osm.pbf"
     },
     {
       "id": "europe-czech-republic",
       "name": "Czech Republic",
-      "bbox": "12.1,48.6,18.9,51.1",
+      "bbox": "12.08,48.54,18.87,51.07",
       "bounds": {
-        "minLat": 48.6,
-        "maxLat": 51.1,
-        "minLng": 12.1,
-        "maxLng": 18.9
+        "minLat": 48.54,
+        "maxLat": 51.07,
+        "minLng": 12.08,
+        "maxLng": 18.87
       },
       "geofabrik": "https://download.geofabrik.de/europe/czech-republic/czech-republic-latest.osm.pbf"
     },
     {
       "id": "europe-denmark",
       "name": "Denmark",
-      "bbox": "8.1,54.6,15.2,57.8",
+      "bbox": "7.7,54.44,15.66,58.07",
       "bounds": {
-        "minLat": 54.6,
-        "maxLat": 57.8,
-        "minLng": 8.1,
-        "maxLng": 15.2
+        "minLat": 54.44,
+        "maxLat": 58.07,
+        "minLng": 7.7,
+        "maxLng": 15.66
       },
       "geofabrik": "https://download.geofabrik.de/europe/denmark/denmark-latest.osm.pbf"
     },
     {
       "id": "europe-estonia",
       "name": "Estonia",
-      "bbox": "21.8,57.5,28.2,59.7",
+      "bbox": "20.85,57.49,28.22,60",
       "bounds": {
-        "minLat": 57.5,
-        "maxLat": 59.7,
-        "minLng": 21.8,
-        "maxLng": 28.2
+        "minLat": 57.49,
+        "maxLat": 60,
+        "minLng": 20.85,
+        "maxLng": 28.22
       },
       "geofabrik": "https://download.geofabrik.de/europe/estonia/estonia-latest.osm.pbf"
     },
     {
       "id": "europe-faroe-islands",
       "name": "Faroe Islands",
-      "bbox": "-7.7,61.3,-6.2,62.4",
+      "bbox": "-8.7,60.86,-5.51,62.91",
       "bounds": {
-        "minLat": 61.3,
-        "maxLat": 62.4,
-        "minLng": -7.7,
-        "maxLng": -6.2
+        "minLat": 60.86,
+        "maxLat": 62.91,
+        "minLng": -8.7,
+        "maxLng": -5.51
       },
       "geofabrik": "https://download.geofabrik.de/europe/faroe-islands/faroe-islands-latest.osm.pbf"
     },
     {
       "id": "europe-finland",
       "name": "Finland",
-      "bbox": "20,59.8,31.6,70.1",
+      "bbox": "19.02,59.28,31.62,70.1",
       "bounds": {
-        "minLat": 59.8,
+        "minLat": 59.28,
         "maxLat": 70.1,
-        "minLng": 20,
-        "maxLng": 31.6
+        "minLng": 19.02,
+        "maxLng": 31.62
       },
       "geofabrik": "https://download.geofabrik.de/europe/finland/finland-latest.osm.pbf"
     },
     {
       "id": "europe-france-alsace",
       "name": "Alsace",
-      "bbox": "7.1,47.4,8.3,48.9",
+      "bbox": "6.83,47.41,8.24,49.08",
       "bounds": {
-        "minLat": 47.4,
-        "maxLat": 48.9,
-        "minLng": 7.1,
-        "maxLng": 8.3
+        "minLat": 47.41,
+        "maxLat": 49.08,
+        "minLng": 6.83,
+        "maxLng": 8.24
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/alsace/alsace-latest.osm.pbf"
     },
     {
       "id": "europe-france-aquitaine",
       "name": "Aquitaine",
-      "bbox": "-1.8,43.3,1.1,45.7",
+      "bbox": "-1.85,42.77,1.46,45.72",
       "bounds": {
-        "minLat": 43.3,
-        "maxLat": 45.7,
-        "minLng": -1.8,
-        "maxLng": 1.1
+        "minLat": 42.77,
+        "maxLat": 45.72,
+        "minLng": -1.85,
+        "maxLng": 1.46
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/aquitaine/aquitaine-latest.osm.pbf"
     },
     {
       "id": "europe-france-auvergne",
       "name": "Auvergne",
-      "bbox": "2.1,44.7,4.1,46.8",
+      "bbox": "2.06,44.61,4.5,46.81",
       "bounds": {
-        "minLat": 44.7,
-        "maxLat": 46.8,
-        "minLng": 2.1,
-        "maxLng": 4.1
+        "minLat": 44.61,
+        "maxLat": 46.81,
+        "minLng": 2.06,
+        "maxLng": 4.5
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/auvergne/auvergne-latest.osm.pbf"
     },
     {
       "id": "europe-france-basse-normandie",
       "name": "Basse-Normandie",
-      "bbox": "-1.8,48.3,0.8,49.7",
+      "bbox": "-2.09,48.17,0.98,49.89",
       "bounds": {
-        "minLat": 48.3,
-        "maxLat": 49.7,
-        "minLng": -1.8,
-        "maxLng": 0.8
+        "minLat": 48.17,
+        "maxLat": 49.89,
+        "minLng": -2.09,
+        "maxLng": 0.98
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/basse-normandie/basse-normandie-latest.osm.pbf"
     },
     {
       "id": "europe-france-bourgogne",
       "name": "Bourgogne",
-      "bbox": "3.4,46.2,5.5,48.2",
+      "bbox": "2.84,46.15,5.52,48.41",
       "bounds": {
-        "minLat": 46.2,
-        "maxLat": 48.2,
-        "minLng": 3.4,
-        "maxLng": 5.5
+        "minLat": 46.15,
+        "maxLat": 48.41,
+        "minLng": 2.84,
+        "maxLng": 5.52
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/bourgogne/bourgogne-latest.osm.pbf"
     },
     {
       "id": "europe-france-bretagne",
       "name": "Bretagne",
-      "bbox": "-5.2,47.3,-1.1,48.9",
+      "bbox": "-5.85,47.07,-1.01,49.41",
       "bounds": {
-        "minLat": 47.3,
-        "maxLat": 48.9,
-        "minLng": -5.2,
-        "maxLng": -1.1
+        "minLat": 47.07,
+        "maxLat": 49.41,
+        "minLng": -5.85,
+        "maxLng": -1.01
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/bretagne/bretagne-latest.osm.pbf"
     },
     {
       "id": "europe-france-centre",
       "name": "Centre",
-      "bbox": "0.1,46.4,3.2,48.5",
+      "bbox": "0.05,46.34,3.13,48.95",
       "bounds": {
-        "minLat": 46.4,
-        "maxLat": 48.5,
-        "minLng": 0.1,
-        "maxLng": 3.2
+        "minLat": 46.34,
+        "maxLat": 48.95,
+        "minLng": 0.05,
+        "maxLng": 3.13
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/centre/centre-latest.osm.pbf"
     },
     {
       "id": "europe-france-champagne-ardenne",
       "name": "Champagne Ardenne",
-      "bbox": "3,47.6,5.9,50.2",
+      "bbox": "3.38,47.57,5.9,50.18",
       "bounds": {
-        "minLat": 47.6,
-        "maxLat": 50.2,
-        "minLng": 3,
+        "minLat": 47.57,
+        "maxLat": 50.18,
+        "minLng": 3.38,
         "maxLng": 5.9
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/champagne-ardenne/champagne-ardenne-latest.osm.pbf"
@@ -2251,299 +2251,299 @@
     {
       "id": "europe-france-corse",
       "name": "Corse",
-      "bbox": "8.5,41.3,9.6,43",
+      "bbox": "8.31,41.31,9.76,43.17",
       "bounds": {
-        "minLat": 41.3,
-        "maxLat": 43,
-        "minLng": 8.5,
-        "maxLng": 9.6
+        "minLat": 41.31,
+        "maxLat": 43.17,
+        "minLng": 8.31,
+        "maxLng": 9.76
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/corse/corse-latest.osm.pbf"
     },
     {
       "id": "europe-france-franche-comte",
       "name": "Franche Comte",
-      "bbox": "5.8,46.3,7.1,48",
+      "bbox": "5.25,46.25,7.15,48.03",
       "bounds": {
-        "minLat": 46.3,
-        "maxLat": 48,
-        "minLng": 5.8,
-        "maxLng": 7.1
+        "minLat": 46.25,
+        "maxLat": 48.03,
+        "minLng": 5.25,
+        "maxLng": 7.15
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/franche-comte/franche-comte-latest.osm.pbf"
     },
     {
       "id": "europe-france-guadeloupe",
       "name": "Guadeloupe",
-      "bbox": "-61.9,15.8,-61,16.5",
+      "bbox": "-62.16,15.49,-60.6,16.83",
       "bounds": {
-        "minLat": 15.8,
-        "maxLat": 16.5,
-        "minLng": -61.9,
-        "maxLng": -61
+        "minLat": 15.49,
+        "maxLat": 16.83,
+        "minLng": -62.16,
+        "maxLng": -60.6
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/guadeloupe/guadeloupe-latest.osm.pbf"
     },
     {
       "id": "europe-france-guyane",
       "name": "Guyane",
-      "bbox": "-54.6,2.1,-51.7,5.8",
+      "bbox": "-54.63,2.09,-50.86,6.38",
       "bounds": {
-        "minLat": 2.1,
-        "maxLat": 5.8,
-        "minLng": -54.6,
-        "maxLng": -51.7
+        "minLat": 2.09,
+        "maxLat": 6.38,
+        "minLng": -54.63,
+        "maxLng": -50.86
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/guyane/guyane-latest.osm.pbf"
     },
     {
       "id": "europe-france-haute-normandie",
       "name": "Haute-Normandie",
-      "bbox": "0.1,48.7,1.9,50",
+      "bbox": "0,48.66,1.81,50.09",
       "bounds": {
-        "minLat": 48.7,
-        "maxLat": 50,
-        "minLng": 0.1,
-        "maxLng": 1.9
+        "minLat": 48.66,
+        "maxLat": 50.09,
+        "minLng": 0,
+        "maxLng": 1.81
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/haute-normandie/haute-normandie-latest.osm.pbf"
     },
     {
       "id": "europe-france-ile-de-france",
       "name": "Ile-de-France",
-      "bbox": "1.4,48.1,3.2,49.2",
+      "bbox": "1.44,48.11,3.57,49.25",
       "bounds": {
-        "minLat": 48.1,
-        "maxLat": 49.2,
-        "minLng": 1.4,
-        "maxLng": 3.2
+        "minLat": 48.11,
+        "maxLat": 49.25,
+        "minLng": 1.44,
+        "maxLng": 3.57
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/ile-de-france/ile-de-france-latest.osm.pbf"
     },
     {
       "id": "europe-france-languedoc-roussillon",
       "name": "Languedoc-Roussillon",
-      "bbox": "2,42.3,4.9,44.8",
+      "bbox": "1.68,42.32,4.85,44.98",
       "bounds": {
-        "minLat": 42.3,
-        "maxLat": 44.8,
-        "minLng": 2,
-        "maxLng": 4.9
+        "minLat": 42.32,
+        "maxLat": 44.98,
+        "minLng": 1.68,
+        "maxLng": 4.85
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/languedoc-roussillon/languedoc-roussillon-latest.osm.pbf"
     },
     {
       "id": "europe-france-limousin",
       "name": "Limousin",
-      "bbox": "0.8,44.9,2.5,46.4",
+      "bbox": "0.62,44.91,2.62,46.46",
       "bounds": {
-        "minLat": 44.9,
-        "maxLat": 46.4,
-        "minLng": 0.8,
-        "maxLng": 2.5
+        "minLat": 44.91,
+        "maxLat": 46.46,
+        "minLng": 0.62,
+        "maxLng": 2.62
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/limousin/limousin-latest.osm.pbf"
     },
     {
       "id": "europe-france-lorraine",
       "name": "Lorraine",
-      "bbox": "5.7,48,7.7,50",
+      "bbox": "4.88,47.81,7.65,49.62",
       "bounds": {
-        "minLat": 48,
-        "maxLat": 50,
-        "minLng": 5.7,
-        "maxLng": 7.7
+        "minLat": 47.81,
+        "maxLat": 49.62,
+        "minLng": 4.88,
+        "maxLng": 7.65
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/lorraine/lorraine-latest.osm.pbf"
     },
     {
       "id": "europe-france-martinique",
       "name": "Martinique",
-      "bbox": "-61.3,14.4,-60.9,14.9",
+      "bbox": "-61.64,14.13,-60.42,15.16",
       "bounds": {
-        "minLat": 14.4,
-        "maxLat": 14.9,
-        "minLng": -61.3,
-        "maxLng": -60.9
+        "minLat": 14.13,
+        "maxLat": 15.16,
+        "minLng": -61.64,
+        "maxLng": -60.42
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/martinique/martinique-latest.osm.pbf"
     },
     {
       "id": "europe-france-mayotte",
       "name": "Mayotte",
-      "bbox": "44.9,-13.1,45.3,-12.6",
+      "bbox": "44.62,-13.48,45.68,-12.14",
       "bounds": {
-        "minLat": -13.1,
-        "maxLat": -12.6,
-        "minLng": 44.9,
-        "maxLng": 45.3
+        "minLat": -13.48,
+        "maxLat": -12.14,
+        "minLng": 44.62,
+        "maxLng": 45.68
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/mayotte/mayotte-latest.osm.pbf"
     },
     {
       "id": "europe-france-midi-pyrenees",
       "name": "Midi-Pyrenees",
-      "bbox": "0.2,42.6,3.3,45.1",
+      "bbox": "-0.33,42.56,3.46,45.05",
       "bounds": {
-        "minLat": 42.6,
-        "maxLat": 45.1,
-        "minLng": 0.2,
-        "maxLng": 3.3
+        "minLat": 42.56,
+        "maxLat": 45.05,
+        "minLng": -0.33,
+        "maxLng": 3.46
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/midi-pyrenees/midi-pyrenees-latest.osm.pbf"
     },
     {
       "id": "europe-france-nord-pas-de-calais",
       "name": "Nord-Pas-de-Calais",
-      "bbox": "1.7,50,4.3,51.1",
+      "bbox": "1.27,49.96,4.24,51.29",
       "bounds": {
-        "minLat": 50,
-        "maxLat": 51.1,
-        "minLng": 1.7,
-        "maxLng": 4.3
+        "minLat": 49.96,
+        "maxLat": 51.29,
+        "minLng": 1.27,
+        "maxLng": 4.24
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/nord-pas-de-calais/nord-pas-de-calais-latest.osm.pbf"
     },
     {
       "id": "europe-france-pays-de-la-loire",
       "name": "Pays de la Loire",
-      "bbox": "-2.6,46.5,0.2,48.5",
+      "bbox": "-2.68,46.21,0.92,48.58",
       "bounds": {
-        "minLat": 46.5,
-        "maxLat": 48.5,
-        "minLng": -2.6,
-        "maxLng": 0.2
+        "minLat": 46.21,
+        "maxLat": 48.58,
+        "minLng": -2.68,
+        "maxLng": 0.92
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/pays-de-la-loire/pays-de-la-loire-latest.osm.pbf"
     },
     {
       "id": "europe-france-picardie",
       "name": "Picardie",
-      "bbox": "1.6,48.9,4.2,50.5",
+      "bbox": "1.36,48.83,4.26,50.38",
       "bounds": {
-        "minLat": 48.9,
-        "maxLat": 50.5,
-        "minLng": 1.6,
-        "maxLng": 4.2
+        "minLat": 48.83,
+        "maxLat": 50.38,
+        "minLng": 1.36,
+        "maxLng": 4.26
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/picardie/picardie-latest.osm.pbf"
     },
     {
       "id": "europe-france-poitou-charentes",
       "name": "Poitou-Charentes",
-      "bbox": "-1.5,45,0.6,47.3",
+      "bbox": "-1.9,45.08,1.22,47.18",
       "bounds": {
-        "minLat": 45,
-        "maxLat": 47.3,
-        "minLng": -1.5,
-        "maxLng": 0.6
+        "minLat": 45.08,
+        "maxLat": 47.18,
+        "minLng": -1.9,
+        "maxLng": 1.22
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/poitou-charentes/poitou-charentes-latest.osm.pbf"
     },
     {
       "id": "europe-france-provence-alpes-cote-d-azur",
       "name": "Provence Alpes-Cote-d'Azur",
-      "bbox": "4.2,43.3,7.8,45.1",
+      "bbox": "4.14,42.31,7.75,45.13",
       "bounds": {
-        "minLat": 43.3,
-        "maxLat": 45.1,
-        "minLng": 4.2,
-        "maxLng": 7.8
+        "minLat": 42.31,
+        "maxLat": 45.13,
+        "minLng": 4.14,
+        "maxLng": 7.75
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/provence-alpes-cote-d-azur/provence-alpes-cote-d-azur-latest.osm.pbf"
     },
     {
       "id": "europe-france-reunion",
       "name": "Reunion",
-      "bbox": "55.2,-21.4,55.8,-20.9",
+      "bbox": "54.94,-21.73,56.12,-20.58",
       "bounds": {
-        "minLat": -21.4,
-        "maxLat": -20.9,
-        "minLng": 55.2,
-        "maxLng": 55.8
+        "minLat": -21.73,
+        "maxLat": -20.58,
+        "minLng": 54.94,
+        "maxLng": 56.12
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/reunion/reunion-latest.osm.pbf"
     },
     {
       "id": "europe-france-rhone-alpes",
       "name": "Rhone-Alpes",
-      "bbox": "4.3,44.1,7.3,46.8",
+      "bbox": "3.68,44.11,7.2,46.53",
       "bounds": {
-        "minLat": 44.1,
-        "maxLat": 46.8,
-        "minLng": 4.3,
-        "maxLng": 7.3
+        "minLat": 44.11,
+        "maxLat": 46.53,
+        "minLng": 3.68,
+        "maxLng": 7.2
       },
       "geofabrik": "https://download.geofabrik.de/europe/france/rhone-alpes/rhone-alpes-latest.osm.pbf"
     },
     {
       "id": "europe-georgia",
       "name": "Georgia",
-      "bbox": "40,41,46.7,43.6",
+      "bbox": "39.88,41.05,46.74,43.59",
       "bounds": {
-        "minLat": 41,
-        "maxLat": 43.6,
-        "minLng": 40,
-        "maxLng": 46.7
+        "minLat": 41.05,
+        "maxLat": 43.59,
+        "minLng": 39.88,
+        "maxLng": 46.74
       },
       "geofabrik": "https://download.geofabrik.de/europe/georgia/georgia-latest.osm.pbf"
     },
     {
       "id": "europe-germany-baden-wuerttemberg",
       "name": "Baden-Württemberg",
-      "bbox": "7.5,47.5,10.5,49.8",
+      "bbox": "7.5,47.53,10.52,49.8",
       "bounds": {
-        "minLat": 47.5,
+        "minLat": 47.53,
         "maxLat": 49.8,
         "minLng": 7.5,
-        "maxLng": 10.5
+        "maxLng": 10.52
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/baden-wuerttemberg/baden-wuerttemberg-latest.osm.pbf"
     },
     {
       "id": "europe-germany-bayern",
       "name": "Bayern",
-      "bbox": "9,47.3,13.9,50.6",
+      "bbox": "8.97,47.26,13.85,50.57",
       "bounds": {
-        "minLat": 47.3,
-        "maxLat": 50.6,
-        "minLng": 9,
-        "maxLng": 13.9
+        "minLat": 47.26,
+        "maxLat": 50.57,
+        "minLng": 8.97,
+        "maxLng": 13.85
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/bayern/bayern-latest.osm.pbf"
     },
     {
       "id": "europe-germany-berlin",
       "name": "Berlin",
-      "bbox": "13.1,52.3,13.8,52.7",
+      "bbox": "13.08,52.33,13.77,52.68",
       "bounds": {
-        "minLat": 52.3,
-        "maxLat": 52.7,
-        "minLng": 13.1,
-        "maxLng": 13.8
+        "minLat": 52.33,
+        "maxLat": 52.68,
+        "minLng": 13.08,
+        "maxLng": 13.77
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/berlin/berlin-latest.osm.pbf"
     },
     {
       "id": "europe-germany-brandenburg",
       "name": "Brandenburg",
-      "bbox": "11.3,51.4,15,53.6",
+      "bbox": "11.26,51.35,14.78,53.57",
       "bounds": {
-        "minLat": 51.4,
-        "maxLat": 53.6,
-        "minLng": 11.3,
-        "maxLng": 15
+        "minLat": 51.35,
+        "maxLat": 53.57,
+        "minLng": 11.26,
+        "maxLng": 14.78
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/brandenburg/brandenburg-latest.osm.pbf"
     },
     {
       "id": "europe-germany-bremen",
       "name": "Bremen",
-      "bbox": "8.5,53,9,53.6",
+      "bbox": "8.48,53.01,9,53.62",
       "bounds": {
-        "minLat": 53,
-        "maxLat": 53.6,
-        "minLng": 8.5,
+        "minLat": 53.01,
+        "maxLat": 53.62,
+        "minLng": 8.48,
         "maxLng": 9
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/bremen/bremen-latest.osm.pbf"
@@ -2551,263 +2551,263 @@
     {
       "id": "europe-germany-hamburg",
       "name": "Hamburg",
-      "bbox": "9.7,53.3,10.4,53.7",
+      "bbox": "7.96,53.39,10.34,54.07",
       "bounds": {
-        "minLat": 53.3,
-        "maxLat": 53.7,
-        "minLng": 9.7,
-        "maxLng": 10.4
+        "minLat": 53.39,
+        "maxLat": 54.07,
+        "minLng": 7.96,
+        "maxLng": 10.34
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/hamburg/hamburg-latest.osm.pbf"
     },
     {
       "id": "europe-germany-hessen",
       "name": "Hessen",
-      "bbox": "7.8,49.4,10.2,51.7",
+      "bbox": "7.76,49.39,10.25,51.66",
       "bounds": {
-        "minLat": 49.4,
-        "maxLat": 51.7,
-        "minLng": 7.8,
-        "maxLng": 10.2
+        "minLat": 49.39,
+        "maxLat": 51.66,
+        "minLng": 7.76,
+        "maxLng": 10.25
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/hessen/hessen-latest.osm.pbf"
     },
     {
       "id": "europe-germany-mecklenburg-vorpommern",
       "name": "Mecklenburg-Vorpommern",
-      "bbox": "10.6,53.1,14.5,54.7",
+      "bbox": "10.58,53.1,14.43,54.99",
       "bounds": {
         "minLat": 53.1,
-        "maxLat": 54.7,
-        "minLng": 10.6,
-        "maxLng": 14.5
+        "maxLat": 54.99,
+        "minLng": 10.58,
+        "maxLng": 14.43
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/mecklenburg-vorpommern/mecklenburg-vorpommern-latest.osm.pbf"
     },
     {
       "id": "europe-germany-niedersachsen",
       "name": "Niedersachsen",
-      "bbox": "6.7,51.3,11.6,53.9",
+      "bbox": "6.29,51.29,11.61,54.24",
       "bounds": {
-        "minLat": 51.3,
-        "maxLat": 53.9,
-        "minLng": 6.7,
-        "maxLng": 11.6
+        "minLat": 51.29,
+        "maxLat": 54.24,
+        "minLng": 6.29,
+        "maxLng": 11.61
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/niedersachsen/niedersachsen-latest.osm.pbf"
     },
     {
       "id": "europe-germany-nordrhein-westfalen",
       "name": "Nordrhein-Westfalen",
-      "bbox": "5.9,50.3,9.5,52.5",
+      "bbox": "5.86,50.32,9.47,52.54",
       "bounds": {
-        "minLat": 50.3,
-        "maxLat": 52.5,
-        "minLng": 5.9,
-        "maxLng": 9.5
+        "minLat": 50.32,
+        "maxLat": 52.54,
+        "minLng": 5.86,
+        "maxLng": 9.47
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/nordrhein-westfalen/nordrhein-westfalen-latest.osm.pbf"
     },
     {
       "id": "europe-germany-rheinland-pfalz",
       "name": "Rheinland-Pfalz",
-      "bbox": "6.1,49.1,8.5,51",
+      "bbox": "6.1,48.96,8.52,50.95",
       "bounds": {
-        "minLat": 49.1,
-        "maxLat": 51,
+        "minLat": 48.96,
+        "maxLat": 50.95,
         "minLng": 6.1,
-        "maxLng": 8.5
+        "maxLng": 8.52
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/rheinland-pfalz/rheinland-pfalz-latest.osm.pbf"
     },
     {
       "id": "europe-germany-saarland",
       "name": "Saarland",
-      "bbox": "6.4,49.1,7.4,49.6",
+      "bbox": "6.35,49.1,7.41,49.65",
       "bounds": {
         "minLat": 49.1,
-        "maxLat": 49.6,
-        "minLng": 6.4,
-        "maxLng": 7.4
+        "maxLat": 49.65,
+        "minLng": 6.35,
+        "maxLng": 7.41
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/saarland/saarland-latest.osm.pbf"
     },
     {
       "id": "europe-germany-sachsen",
       "name": "Sachsen",
-      "bbox": "11.9,50.2,15.1,51.7",
+      "bbox": "11.86,50.16,15.06,51.69",
       "bounds": {
-        "minLat": 50.2,
-        "maxLat": 51.7,
-        "minLng": 11.9,
-        "maxLng": 15.1
+        "minLat": 50.16,
+        "maxLat": 51.69,
+        "minLng": 11.86,
+        "maxLng": 15.06
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/sachsen/sachsen-latest.osm.pbf"
     },
     {
       "id": "europe-germany-sachsen-anhalt",
       "name": "Sachsen-Anhalt",
-      "bbox": "10.6,51,13.2,53.1",
+      "bbox": "10.54,50.92,13.22,53.06",
       "bounds": {
-        "minLat": 51,
-        "maxLat": 53.1,
-        "minLng": 10.6,
-        "maxLng": 13.2
+        "minLat": 50.92,
+        "maxLat": 53.06,
+        "minLng": 10.54,
+        "maxLng": 13.22
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/sachsen-anhalt/sachsen-anhalt-latest.osm.pbf"
     },
     {
       "id": "europe-germany-schleswig-holstein",
       "name": "Schleswig-Holstein",
-      "bbox": "8,53.4,11,55.1",
+      "bbox": "7.46,53.35,11.8,55.15",
       "bounds": {
-        "minLat": 53.4,
-        "maxLat": 55.1,
-        "minLng": 8,
-        "maxLng": 11
+        "minLat": 53.35,
+        "maxLat": 55.15,
+        "minLng": 7.46,
+        "maxLng": 11.8
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/schleswig-holstein/schleswig-holstein-latest.osm.pbf"
     },
     {
       "id": "europe-germany-thueringen",
       "name": "Thüringen",
-      "bbox": "9.9,50.2,12.7,51.7",
+      "bbox": "9.86,50.19,12.67,51.66",
       "bounds": {
-        "minLat": 50.2,
-        "maxLat": 51.7,
-        "minLng": 9.9,
-        "maxLng": 12.7
+        "minLat": 50.19,
+        "maxLat": 51.66,
+        "minLng": 9.86,
+        "maxLng": 12.67
       },
       "geofabrik": "https://download.geofabrik.de/europe/germany/thueringen/thueringen-latest.osm.pbf"
     },
     {
       "id": "europe-greece",
       "name": "Greece",
-      "bbox": "20,34.8,26.6,42",
+      "bbox": "18.97,34.59,29.66,41.75",
       "bounds": {
-        "minLat": 34.8,
-        "maxLat": 42,
-        "minLng": 20,
-        "maxLng": 26.6
+        "minLat": 34.59,
+        "maxLat": 41.75,
+        "minLng": 18.97,
+        "maxLng": 29.66
       },
       "geofabrik": "https://download.geofabrik.de/europe/greece/greece-latest.osm.pbf"
     },
     {
       "id": "europe-hungary",
       "name": "Hungary",
-      "bbox": "16.1,45.7,22.9,48.6",
+      "bbox": "16.1,45.73,22.91,48.59",
       "bounds": {
-        "minLat": 45.7,
-        "maxLat": 48.6,
+        "minLat": 45.73,
+        "maxLat": 48.59,
         "minLng": 16.1,
-        "maxLng": 22.9
+        "maxLng": 22.91
       },
       "geofabrik": "https://download.geofabrik.de/europe/hungary/hungary-latest.osm.pbf"
     },
     {
       "id": "europe-iceland",
       "name": "Iceland",
-      "bbox": "-24.6,63.3,-13.5,66.6",
+      "bbox": "-25.7,62.84,-12.41,67.51",
       "bounds": {
-        "minLat": 63.3,
-        "maxLat": 66.6,
-        "minLng": -24.6,
-        "maxLng": -13.5
+        "minLat": 62.84,
+        "maxLat": 67.51,
+        "minLng": -25.7,
+        "maxLng": -12.41
       },
       "geofabrik": "https://download.geofabrik.de/europe/iceland/iceland-latest.osm.pbf"
     },
     {
       "id": "europe-ireland-and-northern-ireland",
       "name": "Ireland and Northern Ireland",
-      "bbox": "-10.5,51.4,-6,55.4",
+      "bbox": "-14.41,49.6,-5.05,56.87",
       "bounds": {
-        "minLat": 51.4,
-        "maxLat": 55.4,
-        "minLng": -10.5,
-        "maxLng": -6
+        "minLat": 49.6,
+        "maxLat": 56.87,
+        "minLng": -14.41,
+        "maxLng": -5.05
       },
       "geofabrik": "https://download.geofabrik.de/europe/ireland-and-northern-ireland/ireland-and-northern-ireland-latest.osm.pbf"
     },
     {
       "id": "europe-isle-of-man",
       "name": "Isle of Man",
-      "bbox": "-4.8,54,-4.3,54.5",
+      "bbox": "-5.44,53.73,-3.68,54.68",
       "bounds": {
-        "minLat": 54,
-        "maxLat": 54.5,
-        "minLng": -4.8,
-        "maxLng": -4.3
+        "minLat": 53.73,
+        "maxLat": 54.68,
+        "minLng": -5.44,
+        "maxLng": -3.68
       },
       "geofabrik": "https://download.geofabrik.de/europe/isle-of-man/isle-of-man-latest.osm.pbf"
     },
     {
       "id": "europe-italy-centro",
       "name": "Centro",
-      "bbox": "10.8,41.2,15,44.2",
+      "bbox": "9.3,40.21,14.67,44.48",
       "bounds": {
-        "minLat": 41.2,
-        "maxLat": 44.2,
-        "minLng": 10.8,
-        "maxLng": 15
+        "minLat": 40.21,
+        "maxLat": 44.48,
+        "minLng": 9.3,
+        "maxLng": 14.67
       },
       "geofabrik": "https://download.geofabrik.de/europe/italy/centro/centro-latest.osm.pbf"
     },
     {
       "id": "europe-italy-isole",
       "name": "Isole",
-      "bbox": "8.2,36.6,15.7,41.7",
+      "bbox": "7.71,35.07,15.71,41.52",
       "bounds": {
-        "minLat": 36.6,
-        "maxLat": 41.7,
-        "minLng": 8.2,
-        "maxLng": 15.7
+        "minLat": 35.07,
+        "maxLat": 41.52,
+        "minLng": 7.71,
+        "maxLng": 15.71
       },
       "geofabrik": "https://download.geofabrik.de/europe/italy/isole/isole-latest.osm.pbf"
     },
     {
       "id": "europe-italy-nord-est",
       "name": "Nord-Est",
-      "bbox": "10.6,44.8,13.9,47.1",
+      "bbox": "9.19,43.72,13.93,47.11",
       "bounds": {
-        "minLat": 44.8,
-        "maxLat": 47.1,
-        "minLng": 10.6,
-        "maxLng": 13.9
+        "minLat": 43.72,
+        "maxLat": 47.11,
+        "minLng": 9.19,
+        "maxLng": 13.93
       },
       "geofabrik": "https://download.geofabrik.de/europe/italy/nord-est/nord-est-latest.osm.pbf"
     },
     {
       "id": "europe-italy-nord-ovest",
       "name": "Nord-Ovest",
-      "bbox": "6.6,43.8,10.4,46.2",
+      "bbox": "6.6,43.48,11.44,46.65",
       "bounds": {
-        "minLat": 43.8,
-        "maxLat": 46.2,
+        "minLat": 43.48,
+        "maxLat": 46.65,
         "minLng": 6.6,
-        "maxLng": 10.4
+        "maxLng": 11.44
       },
       "geofabrik": "https://download.geofabrik.de/europe/italy/nord-ovest/nord-ovest-latest.osm.pbf"
     },
     {
       "id": "europe-italy-sud",
       "name": "Sud",
-      "bbox": "14.1,37.9,18.5,41.6",
+      "bbox": "13,37.8,19.13,42.92",
       "bounds": {
-        "minLat": 37.9,
-        "maxLat": 41.6,
-        "minLng": 14.1,
-        "maxLng": 18.5
+        "minLat": 37.8,
+        "maxLat": 42.92,
+        "minLng": 13,
+        "maxLng": 19.13
       },
       "geofabrik": "https://download.geofabrik.de/europe/italy/sud/sud-latest.osm.pbf"
     },
     {
       "id": "europe-kosovo",
       "name": "Kosovo",
-      "bbox": "20,41.9,21.8,43.3",
+      "bbox": "20.01,41.85,21.8,43.28",
       "bounds": {
-        "minLat": 41.9,
-        "maxLat": 43.3,
-        "minLng": 20,
+        "minLat": 41.85,
+        "maxLat": 43.28,
+        "minLng": 20.01,
         "maxLng": 21.8
       },
       "geofabrik": "https://download.geofabrik.de/europe/kosovo/kosovo-latest.osm.pbf"
@@ -2815,83 +2815,83 @@
     {
       "id": "europe-latvia",
       "name": "Latvia",
-      "bbox": "20.9,55.7,28.2,58.1",
+      "bbox": "19.73,55.66,28.26,58.1",
       "bounds": {
-        "minLat": 55.7,
+        "minLat": 55.66,
         "maxLat": 58.1,
-        "minLng": 20.9,
-        "maxLng": 28.2
+        "minLng": 19.73,
+        "maxLng": 28.26
       },
       "geofabrik": "https://download.geofabrik.de/europe/latvia/latvia-latest.osm.pbf"
     },
     {
       "id": "europe-liechtenstein",
       "name": "Liechtenstein",
-      "bbox": "9.5,47.1,9.6,47.3",
+      "bbox": "9.47,47.04,9.64,47.28",
       "bounds": {
-        "minLat": 47.1,
-        "maxLat": 47.3,
-        "minLng": 9.5,
-        "maxLng": 9.6
+        "minLat": 47.04,
+        "maxLat": 47.28,
+        "minLng": 9.47,
+        "maxLng": 9.64
       },
       "geofabrik": "https://download.geofabrik.de/europe/liechtenstein/liechtenstein-latest.osm.pbf"
     },
     {
       "id": "europe-lithuania",
       "name": "Lithuania",
-      "bbox": "21,53.9,26.8,56.5",
+      "bbox": "20.61,53.89,26.84,56.46",
       "bounds": {
-        "minLat": 53.9,
-        "maxLat": 56.5,
-        "minLng": 21,
-        "maxLng": 26.8
+        "minLat": 53.89,
+        "maxLat": 56.46,
+        "minLng": 20.61,
+        "maxLng": 26.84
       },
       "geofabrik": "https://download.geofabrik.de/europe/lithuania/lithuania-latest.osm.pbf"
     },
     {
       "id": "europe-luxembourg",
       "name": "Luxembourg",
-      "bbox": "5.7,49.4,6.5,50.2",
+      "bbox": "5.73,49.44,6.54,50.19",
       "bounds": {
-        "minLat": 49.4,
-        "maxLat": 50.2,
-        "minLng": 5.7,
-        "maxLng": 6.5
+        "minLat": 49.44,
+        "maxLat": 50.19,
+        "minLng": 5.73,
+        "maxLng": 6.54
       },
       "geofabrik": "https://download.geofabrik.de/europe/luxembourg/luxembourg-latest.osm.pbf"
     },
     {
       "id": "europe-macedonia",
       "name": "Macedonia",
-      "bbox": "20.5,40.9,23,42.4",
+      "bbox": "20.44,40.84,23.05,42.38",
       "bounds": {
-        "minLat": 40.9,
-        "maxLat": 42.4,
-        "minLng": 20.5,
-        "maxLng": 23
+        "minLat": 40.84,
+        "maxLat": 42.38,
+        "minLng": 20.44,
+        "maxLng": 23.05
       },
       "geofabrik": "https://download.geofabrik.de/europe/macedonia/macedonia-latest.osm.pbf"
     },
     {
       "id": "europe-malta",
       "name": "Malta",
-      "bbox": "14.2,35.8,14.6,36.1",
+      "bbox": "14,35.51,14.86,36.34",
       "bounds": {
-        "minLat": 35.8,
-        "maxLat": 36.1,
-        "minLng": 14.2,
-        "maxLng": 14.6
+        "minLat": 35.51,
+        "maxLat": 36.34,
+        "minLng": 14,
+        "maxLng": 14.86
       },
       "geofabrik": "https://download.geofabrik.de/europe/malta/malta-latest.osm.pbf"
     },
     {
       "id": "europe-moldova",
       "name": "Moldova",
-      "bbox": "26.6,45.5,30.2,48.2",
+      "bbox": "26.61,45.46,30.2,48.5",
       "bounds": {
-        "minLat": 45.5,
-        "maxLat": 48.2,
-        "minLng": 26.6,
+        "minLat": 45.46,
+        "maxLat": 48.5,
+        "minLng": 26.61,
         "maxLng": 30.2
       },
       "geofabrik": "https://download.geofabrik.de/europe/moldova/moldova-latest.osm.pbf"
@@ -2899,108 +2899,108 @@
     {
       "id": "europe-monaco",
       "name": "Monaco",
-      "bbox": "7.4,43.7,7.5,43.8",
+      "bbox": "7.4,43.48,7.6,43.76",
       "bounds": {
-        "minLat": 43.7,
-        "maxLat": 43.8,
+        "minLat": 43.48,
+        "maxLat": 43.76,
         "minLng": 7.4,
-        "maxLng": 7.5
+        "maxLng": 7.6
       },
       "geofabrik": "https://download.geofabrik.de/europe/monaco/monaco-latest.osm.pbf"
     },
     {
       "id": "europe-montenegro",
       "name": "Montenegro",
-      "bbox": "18.4,41.9,20.4,43.6",
+      "bbox": "18.17,41.61,20.36,43.57",
       "bounds": {
-        "minLat": 41.9,
-        "maxLat": 43.6,
-        "minLng": 18.4,
-        "maxLng": 20.4
+        "minLat": 41.61,
+        "maxLat": 43.57,
+        "minLng": 18.17,
+        "maxLng": 20.36
       },
       "geofabrik": "https://download.geofabrik.de/europe/montenegro/montenegro-latest.osm.pbf"
     },
     {
       "id": "europe-netherlands",
       "name": "Netherlands",
-      "bbox": "3.4,50.8,7.2,53.6",
+      "bbox": "2.93,50.74,7.24,54.02",
       "bounds": {
-        "minLat": 50.8,
-        "maxLat": 53.6,
-        "minLng": 3.4,
-        "maxLng": 7.2
+        "minLat": 50.74,
+        "maxLat": 54.02,
+        "minLng": 2.93,
+        "maxLng": 7.24
       },
       "geofabrik": "https://download.geofabrik.de/europe/netherlands/netherlands-latest.osm.pbf"
     },
     {
       "id": "europe-norway",
       "name": "Norway",
-      "bbox": "4.1,57.9,31.1,71.2",
+      "bbox": "-11.37,57.55,35.53,81.06",
       "bounds": {
-        "minLat": 57.9,
-        "maxLat": 71.2,
-        "minLng": 4.1,
-        "maxLng": 31.1
+        "minLat": 57.55,
+        "maxLat": 81.06,
+        "minLng": -11.37,
+        "maxLng": 35.53
       },
       "geofabrik": "https://download.geofabrik.de/europe/norway/norway-latest.osm.pbf"
     },
     {
       "id": "europe-poland",
       "name": "Poland",
-      "bbox": "14.1,49,24.2,54.9",
+      "bbox": "13.99,48.98,24.17,55.23",
       "bounds": {
-        "minLat": 49,
-        "maxLat": 54.9,
-        "minLng": 14.1,
-        "maxLng": 24.2
+        "minLat": 48.98,
+        "maxLat": 55.23,
+        "minLng": 13.99,
+        "maxLng": 24.17
       },
       "geofabrik": "https://download.geofabrik.de/europe/poland/poland-latest.osm.pbf"
     },
     {
       "id": "europe-portugal",
       "name": "Portugal",
-      "bbox": "-9.5,36.9,-6.2,42.2",
+      "bbox": "-31.6,29.7,-6.17,42.17",
       "bounds": {
-        "minLat": 36.9,
-        "maxLat": 42.2,
-        "minLng": -9.5,
-        "maxLng": -6.2
+        "minLat": 29.7,
+        "maxLat": 42.17,
+        "minLng": -31.6,
+        "maxLng": -6.17
       },
       "geofabrik": "https://download.geofabrik.de/europe/portugal/portugal-latest.osm.pbf"
     },
     {
       "id": "europe-romania",
       "name": "Romania",
-      "bbox": "20.3,43.6,30,48.3",
+      "bbox": "20.24,43.61,30.28,48.27",
       "bounds": {
-        "minLat": 43.6,
-        "maxLat": 48.3,
-        "minLng": 20.3,
-        "maxLng": 30
+        "minLat": 43.61,
+        "maxLat": 48.27,
+        "minLng": 20.24,
+        "maxLng": 30.28
       },
       "geofabrik": "https://download.geofabrik.de/europe/romania/romania-latest.osm.pbf"
     },
     {
       "id": "russia-central-fed-district",
       "name": "Central Federal District",
-      "bbox": "32,53.5,41,58.5",
+      "bbox": "30.69,49.5,47.68,59.66",
       "bounds": {
-        "minLat": 53.5,
-        "maxLat": 58.5,
-        "minLng": 32,
-        "maxLng": 41
+        "minLat": 49.5,
+        "maxLat": 59.66,
+        "minLng": 30.69,
+        "maxLng": 47.68
       },
       "geofabrik": "https://download.geofabrik.de/russia/central-fed-district/central-fed-district-latest.osm.pbf"
     },
     {
       "id": "russia-crimean-fed-district",
       "name": "Crimean Federal District",
-      "bbox": "32.5,44.4,36.7,46.2",
+      "bbox": "32.15,44.13,36.69,46.29",
       "bounds": {
-        "minLat": 44.4,
-        "maxLat": 46.2,
-        "minLng": 32.5,
-        "maxLng": 36.7
+        "minLat": 44.13,
+        "maxLat": 46.29,
+        "minLng": 32.15,
+        "maxLng": 36.69
       },
       "geofabrik": "https://download.geofabrik.de/russia/crimean-fed-district/crimean-fed-district-latest.osm.pbf"
     },
@@ -3019,287 +3019,287 @@
     {
       "id": "russia-north-caucasus-fed-district",
       "name": "North Caucasus Federal District",
-      "bbox": "40,41,48,46",
+      "bbox": "40.67,41.13,48.87,46.24",
       "bounds": {
-        "minLat": 41,
-        "maxLat": 46,
-        "minLng": 40,
-        "maxLng": 48
+        "minLat": 41.13,
+        "maxLat": 46.24,
+        "minLng": 40.67,
+        "maxLng": 48.87
       },
       "geofabrik": "https://download.geofabrik.de/russia/north-caucasus-fed-district/north-caucasus-fed-district-latest.osm.pbf"
     },
     {
       "id": "russia-northwestern-fed-district",
       "name": "Northwestern Federal District",
-      "bbox": "26,58,62,70",
+      "bbox": "19.4,54.31,72.63,82.55",
       "bounds": {
-        "minLat": 58,
-        "maxLat": 70,
-        "minLng": 26,
-        "maxLng": 62
+        "minLat": 54.31,
+        "maxLat": 82.55,
+        "minLng": 19.4,
+        "maxLng": 72.63
       },
       "geofabrik": "https://download.geofabrik.de/russia/northwestern-fed-district/northwestern-fed-district-latest.osm.pbf"
     },
     {
       "id": "russia-siberian-fed-district",
       "name": "Siberian Federal District",
-      "bbox": "60,50,111,72",
+      "bbox": "70.27,49.02,147.72,81.89",
       "bounds": {
-        "minLat": 50,
-        "maxLat": 72,
-        "minLng": 60,
-        "maxLng": 111
+        "minLat": 49.02,
+        "maxLat": 81.89,
+        "minLng": 70.27,
+        "maxLng": 147.72
       },
       "geofabrik": "https://download.geofabrik.de/russia/siberian-fed-district/siberian-fed-district-latest.osm.pbf"
     },
     {
       "id": "russia-south-fed-district",
       "name": "South Federal District",
-      "bbox": "36,44,50,51",
+      "bbox": "36.52,43.18,49.94,51.26",
       "bounds": {
-        "minLat": 44,
-        "maxLat": 51,
-        "minLng": 36,
-        "maxLng": 50
+        "minLat": 43.18,
+        "maxLat": 51.26,
+        "minLng": 36.52,
+        "maxLng": 49.94
       },
       "geofabrik": "https://download.geofabrik.de/russia/south-fed-district/south-fed-district-latest.osm.pbf"
     },
     {
       "id": "russia-ural-fed-district",
       "name": "Ural Federal District",
-      "bbox": "58,54.5,68,70",
+      "bbox": "57.04,51.82,86.1,75.02",
       "bounds": {
-        "minLat": 54.5,
-        "maxLat": 70,
-        "minLng": 58,
-        "maxLng": 68
+        "minLat": 51.82,
+        "maxLat": 75.02,
+        "minLng": 57.04,
+        "maxLng": 86.1
       },
       "geofabrik": "https://download.geofabrik.de/russia/ural-fed-district/ural-fed-district-latest.osm.pbf"
     },
     {
       "id": "russia-volga-fed-district",
       "name": "Volga Federal District",
-      "bbox": "44,51,57,59.5",
+      "bbox": "41.72,49.75,61.74,61.72",
       "bounds": {
-        "minLat": 51,
-        "maxLat": 59.5,
-        "minLng": 44,
-        "maxLng": 57
+        "minLat": 49.75,
+        "maxLat": 61.72,
+        "minLng": 41.72,
+        "maxLng": 61.74
       },
       "geofabrik": "https://download.geofabrik.de/russia/volga-fed-district/volga-fed-district-latest.osm.pbf"
     },
     {
       "id": "russia-kaliningrad",
       "name": "Kaliningrad",
-      "bbox": "19.6,54.3,22.9,55.3",
+      "bbox": "19.4,54.31,22.89,55.39",
       "bounds": {
-        "minLat": 54.3,
-        "maxLat": 55.3,
-        "minLng": 19.6,
-        "maxLng": 22.9
+        "minLat": 54.31,
+        "maxLat": 55.39,
+        "minLng": 19.4,
+        "maxLng": 22.89
       },
       "geofabrik": "https://download.geofabrik.de/russia/kaliningrad/kaliningrad-latest.osm.pbf"
     },
     {
       "id": "europe-serbia",
       "name": "Serbia",
-      "bbox": "18.8,42.2,23,46.2",
+      "bbox": "18.8,42.22,23.02,46.2",
       "bounds": {
-        "minLat": 42.2,
+        "minLat": 42.22,
         "maxLat": 46.2,
         "minLng": 18.8,
-        "maxLng": 23
+        "maxLng": 23.02
       },
       "geofabrik": "https://download.geofabrik.de/europe/serbia/serbia-latest.osm.pbf"
     },
     {
       "id": "europe-slovakia",
       "name": "Slovakia",
-      "bbox": "16.8,47.7,22.6,49.6",
+      "bbox": "16.83,47.72,22.58,49.62",
       "bounds": {
-        "minLat": 47.7,
-        "maxLat": 49.6,
-        "minLng": 16.8,
-        "maxLng": 22.6
+        "minLat": 47.72,
+        "maxLat": 49.62,
+        "minLng": 16.83,
+        "maxLng": 22.58
       },
       "geofabrik": "https://download.geofabrik.de/europe/slovakia/slovakia-latest.osm.pbf"
     },
     {
       "id": "europe-slovenia",
       "name": "Slovenia",
-      "bbox": "13.4,45.4,16.6,46.9",
+      "bbox": "13.3,45.42,16.61,46.88",
       "bounds": {
-        "minLat": 45.4,
-        "maxLat": 46.9,
-        "minLng": 13.4,
-        "maxLng": 16.6
+        "minLat": 45.42,
+        "maxLat": 46.88,
+        "minLng": 13.3,
+        "maxLng": 16.61
       },
       "geofabrik": "https://download.geofabrik.de/europe/slovenia/slovenia-latest.osm.pbf"
     },
     {
       "id": "europe-spain-andalucia",
       "name": "Andalucía",
-      "bbox": "-7.5,36,-1.6,38.7",
+      "bbox": "-7.53,35.7,-1.33,38.74",
       "bounds": {
-        "minLat": 36,
-        "maxLat": 38.7,
-        "minLng": -7.5,
-        "maxLng": -1.6
+        "minLat": 35.7,
+        "maxLat": 38.74,
+        "minLng": -7.53,
+        "maxLng": -1.33
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/andalucia/andalucia-latest.osm.pbf"
     },
     {
       "id": "europe-spain-aragon",
       "name": "Aragón",
-      "bbox": "-1.9,40,0.7,42.9",
+      "bbox": "-2.18,39.83,0.78,42.93",
       "bounds": {
-        "minLat": 40,
-        "maxLat": 42.9,
-        "minLng": -1.9,
-        "maxLng": 0.7
+        "minLat": 39.83,
+        "maxLat": 42.93,
+        "minLng": -2.18,
+        "maxLng": 0.78
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/aragon/aragon-latest.osm.pbf"
     },
     {
       "id": "europe-spain-asturias",
       "name": "Asturias",
-      "bbox": "-7.1,42.9,-4.6,43.7",
+      "bbox": "-7.19,42.87,-4.39,44.02",
       "bounds": {
-        "minLat": 42.9,
-        "maxLat": 43.7,
-        "minLng": -7.1,
-        "maxLng": -4.6
+        "minLat": 42.87,
+        "maxLat": 44.02,
+        "minLng": -7.19,
+        "maxLng": -4.39
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/asturias/asturias-latest.osm.pbf"
     },
     {
       "id": "europe-spain-cantabria",
       "name": "Cantabria",
-      "bbox": "-4.9,42.8,-3.6,43.6",
+      "bbox": "-4.87,42.75,-3.14,43.87",
       "bounds": {
-        "minLat": 42.8,
-        "maxLat": 43.6,
-        "minLng": -4.9,
-        "maxLng": -3.6
+        "minLat": 42.75,
+        "maxLat": 43.87,
+        "minLng": -4.87,
+        "maxLng": -3.14
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/cantabria/cantabria-latest.osm.pbf"
     },
     {
       "id": "europe-spain-castilla-la-mancha",
       "name": "Castilla-La Mancha",
-      "bbox": "-5.4,37.9,-0.9,41.4",
+      "bbox": "-5.42,38.02,-0.91,41.34",
       "bounds": {
-        "minLat": 37.9,
-        "maxLat": 41.4,
-        "minLng": -5.4,
-        "maxLng": -0.9
+        "minLat": 38.02,
+        "maxLat": 41.34,
+        "minLng": -5.42,
+        "maxLng": -0.91
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/castilla-la-mancha/castilla-la-mancha-latest.osm.pbf"
     },
     {
       "id": "europe-spain-castilla-y-leon",
       "name": "Castilla y León",
-      "bbox": "-7,40.5,-2,43.1",
+      "bbox": "-7.09,40.08,-1.76,43.25",
       "bounds": {
-        "minLat": 40.5,
-        "maxLat": 43.1,
-        "minLng": -7,
-        "maxLng": -2
+        "minLat": 40.08,
+        "maxLat": 43.25,
+        "minLng": -7.09,
+        "maxLng": -1.76
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/castilla-y-leon/castilla-y-leon-latest.osm.pbf"
     },
     {
       "id": "europe-spain-cataluna",
       "name": "Cataluña",
-      "bbox": "0.2,40.5,3.3,42.9",
+      "bbox": "0.15,40.21,4.18,42.87",
       "bounds": {
-        "minLat": 40.5,
-        "maxLat": 42.9,
-        "minLng": 0.2,
-        "maxLng": 3.3
+        "minLat": 40.21,
+        "maxLat": 42.87,
+        "minLng": 0.15,
+        "maxLng": 4.18
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/cataluna/cataluna-latest.osm.pbf"
     },
     {
       "id": "europe-spain-ceuta",
       "name": "Ceuta",
-      "bbox": "-5.4,35.8,-5.3,35.9",
+      "bbox": "-5.4,35.86,-5.25,35.96",
       "bounds": {
-        "minLat": 35.8,
-        "maxLat": 35.9,
+        "minLat": 35.86,
+        "maxLat": 35.96,
         "minLng": -5.4,
-        "maxLng": -5.3
+        "maxLng": -5.25
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/ceuta/ceuta-latest.osm.pbf"
     },
     {
       "id": "europe-spain-extremadura",
       "name": "Extremadura",
-      "bbox": "-7.6,37.9,-4.6,40.5",
+      "bbox": "-7.55,37.93,-4.64,40.49",
       "bounds": {
-        "minLat": 37.9,
-        "maxLat": 40.5,
-        "minLng": -7.6,
-        "maxLng": -4.6
+        "minLat": 37.93,
+        "maxLat": 40.49,
+        "minLng": -7.55,
+        "maxLng": -4.64
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/extremadura/extremadura-latest.osm.pbf"
     },
     {
       "id": "europe-spain-galicia",
       "name": "Galicia",
-      "bbox": "-9.3,41.8,-6.7,43.8",
+      "bbox": "-9.78,41.8,-6.72,44.15",
       "bounds": {
         "minLat": 41.8,
-        "maxLat": 43.8,
-        "minLng": -9.3,
-        "maxLng": -6.7
+        "maxLat": 44.15,
+        "minLng": -9.78,
+        "maxLng": -6.72
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/galicia/galicia-latest.osm.pbf"
     },
     {
       "id": "europe-spain-islas-baleares",
       "name": "Islas Baleares",
-      "bbox": "1.2,38.7,4.4,40.1",
+      "bbox": "0.61,38.05,4.94,40.71",
       "bounds": {
-        "minLat": 38.7,
-        "maxLat": 40.1,
-        "minLng": 1.2,
-        "maxLng": 4.4
+        "minLat": 38.05,
+        "maxLat": 40.71,
+        "minLng": 0.61,
+        "maxLng": 4.94
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/islas-baleares/islas-baleares-latest.osm.pbf"
     },
     {
       "id": "europe-spain-la-rioja",
       "name": "La Rioja",
-      "bbox": "-3.2,41.9,-1.8,42.7",
+      "bbox": "-3.15,41.91,-1.67,42.65",
       "bounds": {
-        "minLat": 41.9,
-        "maxLat": 42.7,
-        "minLng": -3.2,
-        "maxLng": -1.8
+        "minLat": 41.91,
+        "maxLat": 42.65,
+        "minLng": -3.15,
+        "maxLng": -1.67
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/la-rioja/la-rioja-latest.osm.pbf"
     },
     {
       "id": "europe-spain-madrid",
       "name": "Madrid",
-      "bbox": "-4.6,39.9,-3,41.2",
+      "bbox": "-4.59,39.88,-3.05,41.17",
       "bounds": {
-        "minLat": 39.9,
-        "maxLat": 41.2,
-        "minLng": -4.6,
-        "maxLng": -3
+        "minLat": 39.88,
+        "maxLat": 41.17,
+        "minLng": -4.59,
+        "maxLng": -3.05
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/madrid/madrid-latest.osm.pbf"
     },
     {
       "id": "europe-spain-melilla",
       "name": "Melilla",
-      "bbox": "-3,35.3,-2.9,35.4",
+      "bbox": "-2.98,35.26,-2.9,35.33",
       "bounds": {
-        "minLat": 35.3,
-        "maxLat": 35.4,
-        "minLng": -3,
+        "minLat": 35.26,
+        "maxLat": 35.33,
+        "minLng": -2.98,
         "maxLng": -2.9
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/melilla/melilla-latest.osm.pbf"
@@ -3307,71 +3307,71 @@
     {
       "id": "europe-spain-murcia",
       "name": "Murcia",
-      "bbox": "-2.2,37.4,-0.7,38.8",
+      "bbox": "-2.36,37.11,-0.24,38.77",
       "bounds": {
-        "minLat": 37.4,
-        "maxLat": 38.8,
-        "minLng": -2.2,
-        "maxLng": -0.7
+        "minLat": 37.11,
+        "maxLat": 38.77,
+        "minLng": -2.36,
+        "maxLng": -0.24
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/murcia/murcia-latest.osm.pbf"
     },
     {
       "id": "europe-spain-navarra",
       "name": "Navarra",
-      "bbox": "-2.5,41.9,-0.5,43.3",
+      "bbox": "-2.51,41.9,-0.71,43.32",
       "bounds": {
         "minLat": 41.9,
-        "maxLat": 43.3,
-        "minLng": -2.5,
-        "maxLng": -0.5
+        "maxLat": 43.32,
+        "minLng": -2.51,
+        "maxLng": -0.71
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/navarra/navarra-latest.osm.pbf"
     },
     {
       "id": "europe-spain-pais-vasco",
       "name": "País Vasco",
-      "bbox": "-3.5,42.4,-1.8,43.5",
+      "bbox": "-3.46,42.46,-1.66,43.75",
       "bounds": {
-        "minLat": 42.4,
-        "maxLat": 43.5,
-        "minLng": -3.5,
-        "maxLng": -1.8
+        "minLat": 42.46,
+        "maxLat": 43.75,
+        "minLng": -3.46,
+        "maxLng": -1.66
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/pais-vasco/pais-vasco-latest.osm.pbf"
     },
     {
       "id": "europe-spain-valencia",
       "name": "Valencia",
-      "bbox": "-1.5,37.8,0.5,40.8",
+      "bbox": "-1.54,37.84,1.69,40.8",
       "bounds": {
-        "minLat": 37.8,
+        "minLat": 37.84,
         "maxLat": 40.8,
-        "minLng": -1.5,
-        "maxLng": 0.5
+        "minLng": -1.54,
+        "maxLng": 1.69
       },
       "geofabrik": "https://download.geofabrik.de/europe/spain/valencia/valencia-latest.osm.pbf"
     },
     {
       "id": "europe-sweden",
       "name": "Sweden",
-      "bbox": "11.1,55.3,24.2,69.1",
+      "bbox": "10.54,55.02,24.23,69.07",
       "bounds": {
-        "minLat": 55.3,
-        "maxLat": 69.1,
-        "minLng": 11.1,
-        "maxLng": 24.2
+        "minLat": 55.02,
+        "maxLat": 69.07,
+        "minLng": 10.54,
+        "maxLng": 24.23
       },
       "geofabrik": "https://download.geofabrik.de/europe/sweden/sweden-latest.osm.pbf"
     },
     {
       "id": "europe-switzerland",
       "name": "Switzerland",
-      "bbox": "5.9,45.8,10.5,47.9",
+      "bbox": "5.95,45.81,10.5,47.82",
       "bounds": {
-        "minLat": 45.8,
-        "maxLat": 47.9,
-        "minLng": 5.9,
+        "minLat": 45.81,
+        "maxLat": 47.82,
+        "minLng": 5.95,
         "maxLng": 10.5
       },
       "geofabrik": "https://download.geofabrik.de/europe/switzerland/switzerland-latest.osm.pbf"
@@ -3379,95 +3379,95 @@
     {
       "id": "europe-turkey",
       "name": "Turkey",
-      "bbox": "26,35.8,44.8,42.2",
+      "bbox": "25.52,35.71,44.86,43.08",
       "bounds": {
-        "minLat": 35.8,
-        "maxLat": 42.2,
-        "minLng": 26,
-        "maxLng": 44.8
+        "minLat": 35.71,
+        "maxLat": 43.08,
+        "minLng": 25.52,
+        "maxLng": 44.86
       },
       "geofabrik": "https://download.geofabrik.de/europe/turkey/turkey-latest.osm.pbf"
     },
     {
       "id": "europe-ukraine",
       "name": "Ukraine",
-      "bbox": "22.1,44.4,40.2,52.4",
+      "bbox": "22.13,44,40.24,52.39",
       "bounds": {
-        "minLat": 44.4,
-        "maxLat": 52.4,
-        "minLng": 22.1,
-        "maxLng": 40.2
+        "minLat": 44,
+        "maxLat": 52.39,
+        "minLng": 22.13,
+        "maxLng": 40.24
       },
       "geofabrik": "https://download.geofabrik.de/europe/ukraine/ukraine-latest.osm.pbf"
     },
     {
       "id": "europe-united-kingdom-bermuda",
       "name": "Bermuda",
-      "bbox": "-64.9,32.3,-64.6,32.4",
+      "bbox": "-65.21,32.02,-64.39,32.63",
       "bounds": {
-        "minLat": 32.3,
-        "maxLat": 32.4,
-        "minLng": -64.9,
-        "maxLng": -64.6
+        "minLat": 32.02,
+        "maxLat": 32.63,
+        "minLng": -65.21,
+        "maxLng": -64.39
       },
       "geofabrik": "https://download.geofabrik.de/europe/united-kingdom/bermuda/bermuda-latest.osm.pbf"
     },
     {
       "id": "europe-united-kingdom-england",
       "name": "England",
-      "bbox": "-5.7,49.9,1.8,55.8",
+      "bbox": "-7.11,49.57,2.25,56.07",
       "bounds": {
-        "minLat": 49.9,
-        "maxLat": 55.8,
-        "minLng": -5.7,
-        "maxLng": 1.8
+        "minLat": 49.57,
+        "maxLat": 56.07,
+        "minLng": -7.11,
+        "maxLng": 2.25
       },
       "geofabrik": "https://download.geofabrik.de/europe/united-kingdom/england/england-latest.osm.pbf"
     },
     {
       "id": "europe-united-kingdom-falklands",
       "name": "Falkland Islands",
-      "bbox": "-61.4,-53.2,-57.7,-51",
+      "bbox": "-62.21,-53.41,-56.44,-50.67",
       "bounds": {
-        "minLat": -53.2,
-        "maxLat": -51,
-        "minLng": -61.4,
-        "maxLng": -57.7
+        "minLat": -53.41,
+        "maxLat": -50.67,
+        "minLng": -62.21,
+        "maxLng": -56.44
       },
       "geofabrik": "https://download.geofabrik.de/europe/united-kingdom/falklands/falklands-latest.osm.pbf"
     },
     {
       "id": "europe-united-kingdom-scotland",
       "name": "Scotland",
-      "bbox": "-7.7,54.6,-0.7,60.9",
+      "bbox": "-14.87,54.54,0.22,61.14",
       "bounds": {
-        "minLat": 54.6,
-        "maxLat": 60.9,
-        "minLng": -7.7,
-        "maxLng": -0.7
+        "minLat": 54.54,
+        "maxLat": 61.14,
+        "minLng": -14.87,
+        "maxLng": 0.22
       },
       "geofabrik": "https://download.geofabrik.de/europe/united-kingdom/scotland/scotland-latest.osm.pbf"
     },
     {
       "id": "europe-united-kingdom-wales",
       "name": "Wales",
-      "bbox": "-5.4,51.3,-2.7,53.4",
+      "bbox": "-6.19,51.03,-2.64,53.77",
       "bounds": {
-        "minLat": 51.3,
-        "maxLat": 53.4,
-        "minLng": -5.4,
-        "maxLng": -2.7
+        "minLat": 51.03,
+        "maxLat": 53.77,
+        "minLng": -6.19,
+        "maxLng": -2.64
       },
       "geofabrik": "https://download.geofabrik.de/europe/united-kingdom/wales/wales-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-alberta",
       "name": "Alberta",
-      "bbox": "-120,49,-110,60",
+      "bbox": "-120.01,48.99,-110,60.01",
       "bounds": {
-        "minLat": 49,
-        "maxLat": 60,
-        "minLng": -120,
+        "minLat": 48.99,
+        "maxLat": 60.01,
+        "minLng": -120.01,
         "maxLng": -110
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/alberta/alberta-latest.osm.pbf"
@@ -3475,95 +3475,95 @@
     {
       "id": "north-america-canada-british-columbia",
       "name": "British Columbia",
-      "bbox": "-139.1,48.3,-114.1,60",
+      "bbox": "-141.78,46.41,-114.04,60.01",
       "bounds": {
-        "minLat": 48.3,
-        "maxLat": 60,
-        "minLng": -139.1,
-        "maxLng": -114.1
+        "minLat": 46.41,
+        "maxLat": 60.01,
+        "minLng": -141.78,
+        "maxLng": -114.04
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/british-columbia/british-columbia-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-manitoba",
       "name": "Manitoba",
-      "bbox": "-102,49,-88.9,60",
+      "bbox": "-102.02,48.99,-88.12,60.01",
       "bounds": {
-        "minLat": 49,
-        "maxLat": 60,
-        "minLng": -102,
-        "maxLng": -88.9
+        "minLat": 48.99,
+        "maxLat": 60.01,
+        "minLng": -102.02,
+        "maxLng": -88.12
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/manitoba/manitoba-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-new-brunswick",
       "name": "New Brunswick",
-      "bbox": "-69,44.6,-63.8,48.1",
+      "bbox": "-69.06,44.19,-62.88,48.39",
       "bounds": {
-        "minLat": 44.6,
-        "maxLat": 48.1,
-        "minLng": -69,
-        "maxLng": -63.8
+        "minLat": 44.19,
+        "maxLat": 48.39,
+        "minLng": -69.06,
+        "maxLng": -62.88
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/new-brunswick/new-brunswick-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-newfoundland-and-labrador",
       "name": "Newfoundland and Labrador",
-      "bbox": "-67.8,46.6,-52.6,60.4",
+      "bbox": "-67.88,44.45,-44.17,60.51",
       "bounds": {
-        "minLat": 46.6,
-        "maxLat": 60.4,
-        "minLng": -67.8,
-        "maxLng": -52.6
+        "minLat": 44.45,
+        "maxLat": 60.51,
+        "minLng": -67.88,
+        "maxLng": -44.17
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/newfoundland-and-labrador/newfoundland-and-labrador-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-northwest-territories",
       "name": "Northwest Territories",
-      "bbox": "-136.5,60,-101.9,78.8",
+      "bbox": "-136.7,59.98,-101.97,81.66",
       "bounds": {
-        "minLat": 60,
-        "maxLat": 78.8,
-        "minLng": -136.5,
-        "maxLng": -101.9
+        "minLat": 59.98,
+        "maxLat": 81.66,
+        "minLng": -136.7,
+        "maxLng": -101.97
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/northwest-territories/northwest-territories-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-nova-scotia",
       "name": "Nova Scotia",
-      "bbox": "-66.3,43.4,-59.7,47",
+      "bbox": "-67.25,42.1,-58.22,47.9",
       "bounds": {
-        "minLat": 43.4,
-        "maxLat": 47,
-        "minLng": -66.3,
-        "maxLng": -59.7
+        "minLat": 42.1,
+        "maxLat": 47.9,
+        "minLng": -67.25,
+        "maxLng": -58.22
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/nova-scotia/nova-scotia-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-nunavut",
       "name": "Nunavut",
-      "bbox": "-120,60,-61.1,83.1",
+      "bbox": "-120.74,51.12,-53.26,84.96",
       "bounds": {
-        "minLat": 60,
-        "maxLat": 83.1,
-        "minLng": -120,
-        "maxLng": -61.1
+        "minLat": 51.12,
+        "maxLat": 84.96,
+        "minLng": -120.74,
+        "maxLng": -53.26
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/nunavut/nunavut-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-ontario",
       "name": "Ontario",
-      "bbox": "-95.2,41.7,-74.3,56.9",
+      "bbox": "-95.16,41.66,-74.3,57.51",
       "bounds": {
-        "minLat": 41.7,
-        "maxLat": 56.9,
-        "minLng": -95.2,
+        "minLat": 41.66,
+        "maxLat": 57.51,
+        "minLng": -95.16,
         "maxLng": -74.3
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/ontario/ontario-latest.osm.pbf"
@@ -3571,84 +3571,84 @@
     {
       "id": "north-america-canada-prince-edward-island",
       "name": "Prince Edward Island",
-      "bbox": "-64.5,45.9,-62,47.1",
+      "bbox": "-64.61,45.82,-61.24,47.69",
       "bounds": {
-        "minLat": 45.9,
-        "maxLat": 47.1,
-        "minLng": -64.5,
-        "maxLng": -62
+        "minLat": 45.82,
+        "maxLat": 47.69,
+        "minLng": -64.61,
+        "maxLng": -61.24
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/prince-edward-island/prince-edward-island-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-quebec",
       "name": "Quebec",
-      "bbox": "-79.8,44.9,-57.1,62.6",
+      "bbox": "-79.85,44.98,-57.08,62.63",
       "bounds": {
-        "minLat": 44.9,
-        "maxLat": 62.6,
-        "minLng": -79.8,
-        "maxLng": -57.1
+        "minLat": 44.98,
+        "maxLat": 62.63,
+        "minLng": -79.85,
+        "maxLng": -57.08
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/quebec/quebec-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-saskatchewan",
       "name": "Saskatchewan",
-      "bbox": "-110,49,-101.4,60",
+      "bbox": "-110.01,48.98,-101.36,60.01",
       "bounds": {
-        "minLat": 49,
-        "maxLat": 60,
-        "minLng": -110,
-        "maxLng": -101.4
+        "minLat": 48.98,
+        "maxLat": 60.01,
+        "minLng": -110.01,
+        "maxLng": -101.36
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/saskatchewan/saskatchewan-latest.osm.pbf"
     },
     {
       "id": "north-america-canada-yukon",
       "name": "Yukon",
-      "bbox": "-141,60,-124,69.7",
+      "bbox": "-141.24,59.99,-123.8,70.17",
       "bounds": {
-        "minLat": 60,
-        "maxLat": 69.7,
-        "minLng": -141,
-        "maxLng": -124
+        "minLat": 59.99,
+        "maxLat": 70.17,
+        "minLng": -141.24,
+        "maxLng": -123.8
       },
       "geofabrik": "https://download.geofabrik.de/north-america/canada/yukon/yukon-latest.osm.pbf"
     },
     {
       "id": "north-america-greenland",
       "name": "Greenland",
-      "bbox": "-73.1,59.8,-12.1,83.7",
+      "bbox": "-75.39,58.67,-9.45,84.45",
       "bounds": {
-        "minLat": 59.8,
-        "maxLat": 83.7,
-        "minLng": -73.1,
-        "maxLng": -12.1
+        "minLat": 58.67,
+        "maxLat": 84.45,
+        "minLng": -75.39,
+        "maxLng": -9.45
       },
       "geofabrik": "https://download.geofabrik.de/north-america/greenland/greenland-latest.osm.pbf"
     },
     {
       "id": "north-america-mexico",
       "name": "Mexico",
-      "bbox": "-117.1,14.5,-86.7,32.7",
+      "bbox": "-132.5,9.45,-85.49,32.73",
       "bounds": {
-        "minLat": 14.5,
-        "maxLat": 32.7,
-        "minLng": -117.1,
-        "maxLng": -86.7
+        "minLat": 9.45,
+        "maxLat": 32.73,
+        "minLng": -132.5,
+        "maxLng": -85.49
       },
       "geofabrik": "https://download.geofabrik.de/north-america/mexico/mexico-latest.osm.pbf"
     },
     {
       "id": "north-america-us-alabama",
       "name": "Alabama",
-      "bbox": "-88.5,30.1,-84.9,35",
+      "bbox": "-88.49,29.95,-84.88,35.01",
       "bounds": {
-        "minLat": 30.1,
-        "maxLat": 35,
-        "minLng": -88.5,
-        "maxLng": -84.9
+        "minLat": 29.95,
+        "maxLat": 35.01,
+        "minLng": -88.49,
+        "maxLng": -84.88
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/alabama/alabama-latest.osm.pbf"
     },
@@ -3667,83 +3667,83 @@
     {
       "id": "north-america-us-arizona",
       "name": "Arizona",
-      "bbox": "-114.8,31.3,-109,37",
+      "bbox": "-114.83,31.32,-109.04,37.01",
       "bounds": {
-        "minLat": 31.3,
-        "maxLat": 37,
-        "minLng": -114.8,
-        "maxLng": -109
+        "minLat": 31.32,
+        "maxLat": 37.01,
+        "minLng": -114.83,
+        "maxLng": -109.04
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/arizona/arizona-latest.osm.pbf"
     },
     {
       "id": "north-america-us-arkansas",
       "name": "Arkansas",
-      "bbox": "-94.6,33,-89.6,36.5",
+      "bbox": "-94.63,33,-89.63,36.52",
       "bounds": {
         "minLat": 33,
-        "maxLat": 36.5,
-        "minLng": -94.6,
-        "maxLng": -89.6
+        "maxLat": 36.52,
+        "minLng": -94.63,
+        "maxLng": -89.63
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/arkansas/arkansas-latest.osm.pbf"
     },
     {
       "id": "north-america-us-california",
       "name": "California",
-      "bbox": "-124.5,32.5,-114.1,42",
+      "bbox": "-125.9,32.48,-114.12,42.02",
       "bounds": {
-        "minLat": 32.5,
-        "maxLat": 42,
-        "minLng": -124.5,
-        "maxLng": -114.1
+        "minLat": 32.48,
+        "maxLat": 42.02,
+        "minLng": -125.9,
+        "maxLng": -114.12
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/california/california-latest.osm.pbf"
     },
     {
       "id": "north-america-us-colorado",
       "name": "Colorado",
-      "bbox": "-109.1,37,-102,41.1",
+      "bbox": "-109.07,36.98,-102.03,41.01",
       "bounds": {
-        "minLat": 37,
-        "maxLat": 41.1,
-        "minLng": -109.1,
-        "maxLng": -102
+        "minLat": 36.98,
+        "maxLat": 41.01,
+        "minLng": -109.07,
+        "maxLng": -102.03
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/colorado/colorado-latest.osm.pbf"
     },
     {
       "id": "north-america-us-connecticut",
       "name": "Connecticut",
-      "bbox": "-73.7,40.9,-71.8,42.1",
+      "bbox": "-73.73,40.96,-71.78,42.06",
       "bounds": {
-        "minLat": 40.9,
-        "maxLat": 42.1,
-        "minLng": -73.7,
-        "maxLng": -71.8
+        "minLat": 40.96,
+        "maxLat": 42.06,
+        "minLng": -73.73,
+        "maxLng": -71.78
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/connecticut/connecticut-latest.osm.pbf"
     },
     {
       "id": "north-america-us-delaware",
       "name": "Delaware",
-      "bbox": "-75.8,38.4,-75,39.8",
+      "bbox": "-75.79,38.45,-74.98,39.85",
       "bounds": {
-        "minLat": 38.4,
-        "maxLat": 39.8,
-        "minLng": -75.8,
-        "maxLng": -75
+        "minLat": 38.45,
+        "maxLat": 39.85,
+        "minLng": -75.79,
+        "maxLng": -74.98
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/delaware/delaware-latest.osm.pbf"
     },
     {
       "id": "north-america-us-district-of-columbia",
       "name": "District of Columbia",
-      "bbox": "-77.1,38.8,-76.9,39",
+      "bbox": "-77.13,38.79,-76.9,39",
       "bounds": {
-        "minLat": 38.8,
+        "minLat": 38.79,
         "maxLat": 39,
-        "minLng": -77.1,
+        "minLng": -77.13,
         "maxLng": -76.9
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/district-of-columbia/district-of-columbia-latest.osm.pbf"
@@ -3751,227 +3751,227 @@
     {
       "id": "north-america-us-florida",
       "name": "Florida",
-      "bbox": "-87.6,24.4,-80,31",
+      "bbox": "-88.47,24.2,-79.43,31.01",
       "bounds": {
-        "minLat": 24.4,
-        "maxLat": 31,
-        "minLng": -87.6,
-        "maxLng": -80
+        "minLat": 24.2,
+        "maxLat": 31.01,
+        "minLng": -88.47,
+        "maxLng": -79.43
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/florida/florida-latest.osm.pbf"
     },
     {
       "id": "north-america-us-georgia",
       "name": "Georgia",
-      "bbox": "-85.6,30.4,-81,35",
+      "bbox": "-85.61,30.35,-80.74,35.01",
       "bounds": {
-        "minLat": 30.4,
-        "maxLat": 35,
-        "minLng": -85.6,
-        "maxLng": -81
+        "minLat": 30.35,
+        "maxLat": 35.01,
+        "minLng": -85.61,
+        "maxLng": -80.74
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/georgia/georgia-latest.osm.pbf"
     },
     {
       "id": "north-america-us-hawaii",
       "name": "Hawaii",
-      "bbox": "-160.3,18.9,-154.8,22.2",
+      "bbox": "-179.6,15.92,-142.65,29.03",
       "bounds": {
-        "minLat": 18.9,
-        "maxLat": 22.2,
-        "minLng": -160.3,
-        "maxLng": -154.8
+        "minLat": 15.92,
+        "maxLat": 29.03,
+        "minLng": -179.6,
+        "maxLng": -142.65
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/hawaii/hawaii-latest.osm.pbf"
     },
     {
       "id": "north-america-us-idaho",
       "name": "Idaho",
-      "bbox": "-117.2,41.9,-111,49",
+      "bbox": "-117.25,41.98,-111.04,49.01",
       "bounds": {
-        "minLat": 41.9,
-        "maxLat": 49,
-        "minLng": -117.2,
-        "maxLng": -111
+        "minLat": 41.98,
+        "maxLat": 49.01,
+        "minLng": -117.25,
+        "maxLng": -111.04
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/idaho/idaho-latest.osm.pbf"
     },
     {
       "id": "north-america-us-illinois",
       "name": "Illinois",
-      "bbox": "-91.5,36.9,-87,42.5",
+      "bbox": "-91.52,36.96,-87.49,42.51",
       "bounds": {
-        "minLat": 36.9,
-        "maxLat": 42.5,
-        "minLng": -91.5,
-        "maxLng": -87
+        "minLat": 36.96,
+        "maxLat": 42.51,
+        "minLng": -91.52,
+        "maxLng": -87.49
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/illinois/illinois-latest.osm.pbf"
     },
     {
       "id": "north-america-us-indiana",
       "name": "Indiana",
-      "bbox": "-88.1,37.8,-84.8,41.8",
+      "bbox": "-88.11,37.76,-84.78,41.77",
       "bounds": {
-        "minLat": 37.8,
-        "maxLat": 41.8,
-        "minLng": -88.1,
-        "maxLng": -84.8
+        "minLat": 37.76,
+        "maxLat": 41.77,
+        "minLng": -88.11,
+        "maxLng": -84.78
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/indiana/indiana-latest.osm.pbf"
     },
     {
       "id": "north-america-us-iowa",
       "name": "Iowa",
-      "bbox": "-96.6,40.4,-90.1,43.5",
+      "bbox": "-96.65,40.37,-90.13,43.51",
       "bounds": {
-        "minLat": 40.4,
-        "maxLat": 43.5,
-        "minLng": -96.6,
-        "maxLng": -90.1
+        "minLat": 40.37,
+        "maxLat": 43.51,
+        "minLng": -96.65,
+        "maxLng": -90.13
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/iowa/iowa-latest.osm.pbf"
     },
     {
       "id": "north-america-us-kansas",
       "name": "Kansas",
-      "bbox": "-102.1,36.9,-94.6,40.1",
+      "bbox": "-102.06,36.99,-94.58,40.01",
       "bounds": {
-        "minLat": 36.9,
-        "maxLat": 40.1,
-        "minLng": -102.1,
-        "maxLng": -94.6
+        "minLat": 36.99,
+        "maxLat": 40.01,
+        "minLng": -102.06,
+        "maxLng": -94.58
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/kansas/kansas-latest.osm.pbf"
     },
     {
       "id": "north-america-us-kentucky",
       "name": "Kentucky",
-      "bbox": "-89.6,36.5,-82,39.1",
+      "bbox": "-89.59,36.49,-81.95,39.15",
       "bounds": {
-        "minLat": 36.5,
-        "maxLat": 39.1,
-        "minLng": -89.6,
-        "maxLng": -82
+        "minLat": 36.49,
+        "maxLat": 39.15,
+        "minLng": -89.59,
+        "maxLng": -81.95
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/kentucky/kentucky-latest.osm.pbf"
     },
     {
       "id": "north-america-us-louisiana",
       "name": "Louisiana",
-      "bbox": "-94.1,28.9,-89,33",
+      "bbox": "-94.05,28.14,-88.66,33.03",
       "bounds": {
-        "minLat": 28.9,
-        "maxLat": 33,
-        "minLng": -94.1,
-        "maxLng": -89
+        "minLat": 28.14,
+        "maxLat": 33.03,
+        "minLng": -94.05,
+        "maxLng": -88.66
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/louisiana/louisiana-latest.osm.pbf"
     },
     {
       "id": "north-america-us-maine",
       "name": "Maine",
-      "bbox": "-71.1,43.1,-67,47.5",
+      "bbox": "-71.09,42.85,-66.87,47.47",
       "bounds": {
-        "minLat": 43.1,
-        "maxLat": 47.5,
-        "minLng": -71.1,
-        "maxLng": -67
+        "minLat": 42.85,
+        "maxLat": 47.47,
+        "minLng": -71.09,
+        "maxLng": -66.87
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/maine/maine-latest.osm.pbf"
     },
     {
       "id": "north-america-us-maryland",
       "name": "Maryland",
-      "bbox": "-79.5,37.9,-75,39.7",
+      "bbox": "-79.49,37.88,-74.95,39.73",
       "bounds": {
-        "minLat": 37.9,
-        "maxLat": 39.7,
-        "minLng": -79.5,
-        "maxLng": -75
+        "minLat": 37.88,
+        "maxLat": 39.73,
+        "minLng": -79.49,
+        "maxLng": -74.95
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/maryland/maryland-latest.osm.pbf"
     },
     {
       "id": "north-america-us-massachusetts",
       "name": "Massachusetts",
-      "bbox": "-73.5,41.2,-69.9,42.9",
+      "bbox": "-73.52,40.88,-68.73,42.89",
       "bounds": {
-        "minLat": 41.2,
-        "maxLat": 42.9,
-        "minLng": -73.5,
-        "maxLng": -69.9
+        "minLat": 40.88,
+        "maxLat": 42.89,
+        "minLng": -73.52,
+        "maxLng": -68.73
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/massachusetts/massachusetts-latest.osm.pbf"
     },
     {
       "id": "north-america-us-michigan",
       "name": "Michigan",
-      "bbox": "-90.4,41.7,-82.4,47.5",
+      "bbox": "-90.42,41.69,-82.06,48.36",
       "bounds": {
-        "minLat": 41.7,
-        "maxLat": 47.5,
-        "minLng": -90.4,
-        "maxLng": -82.4
+        "minLat": 41.69,
+        "maxLat": 48.36,
+        "minLng": -90.42,
+        "maxLng": -82.06
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/michigan/michigan-latest.osm.pbf"
     },
     {
       "id": "north-america-us-minnesota",
       "name": "Minnesota",
-      "bbox": "-97.2,43.5,-89.5,49.4",
+      "bbox": "-97.25,43.49,-89.48,49.41",
       "bounds": {
-        "minLat": 43.5,
-        "maxLat": 49.4,
-        "minLng": -97.2,
-        "maxLng": -89.5
+        "minLat": 43.49,
+        "maxLat": 49.41,
+        "minLng": -97.25,
+        "maxLng": -89.48
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/minnesota/minnesota-latest.osm.pbf"
     },
     {
       "id": "north-america-us-mississippi",
       "name": "Mississippi",
-      "bbox": "-91.7,30.2,-88.1,35",
+      "bbox": "-91.66,30.04,-88.09,35.01",
       "bounds": {
-        "minLat": 30.2,
-        "maxLat": 35,
-        "minLng": -91.7,
-        "maxLng": -88.1
+        "minLat": 30.04,
+        "maxLat": 35.01,
+        "minLng": -91.66,
+        "maxLng": -88.09
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/mississippi/mississippi-latest.osm.pbf"
     },
     {
       "id": "north-america-us-missouri",
       "name": "Missouri",
-      "bbox": "-95.8,36,-89.1,40.6",
+      "bbox": "-95.78,35.99,-89.08,40.62",
       "bounds": {
-        "minLat": 36,
-        "maxLat": 40.6,
-        "minLng": -95.8,
-        "maxLng": -89.1
+        "minLat": 35.99,
+        "maxLat": 40.62,
+        "minLng": -95.78,
+        "maxLng": -89.08
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/missouri/missouri-latest.osm.pbf"
     },
     {
       "id": "north-america-us-montana",
       "name": "Montana",
-      "bbox": "-116.1,44.4,-104,49",
+      "bbox": "-116.06,44.35,-104.03,49.01",
       "bounds": {
-        "minLat": 44.4,
-        "maxLat": 49,
-        "minLng": -116.1,
-        "maxLng": -104
+        "minLat": 44.35,
+        "maxLat": 49.01,
+        "minLng": -116.06,
+        "maxLng": -104.03
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/montana/montana-latest.osm.pbf"
     },
     {
       "id": "north-america-us-nebraska",
       "name": "Nebraska",
-      "bbox": "-104.1,40,-95.3,43",
+      "bbox": "-104.06,40,-95.3,43.01",
       "bounds": {
         "minLat": 40,
-        "maxLat": 43,
-        "minLng": -104.1,
+        "maxLat": 43.01,
+        "minLng": -104.06,
         "maxLng": -95.3
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/nebraska/nebraska-latest.osm.pbf"
@@ -3979,95 +3979,95 @@
     {
       "id": "north-america-us-nevada",
       "name": "Nevada",
-      "bbox": "-120,35,-114,42",
+      "bbox": "-120.01,35,-114.03,42.01",
       "bounds": {
         "minLat": 35,
-        "maxLat": 42,
-        "minLng": -120,
-        "maxLng": -114
+        "maxLat": 42.01,
+        "minLng": -120.01,
+        "maxLng": -114.03
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/nevada/nevada-latest.osm.pbf"
     },
     {
       "id": "north-america-us-new-hampshire",
       "name": "New Hampshire",
-      "bbox": "-72.6,42.7,-70.6,45.3",
+      "bbox": "-72.56,42.69,-70.48,45.32",
       "bounds": {
-        "minLat": 42.7,
-        "maxLat": 45.3,
-        "minLng": -72.6,
-        "maxLng": -70.6
+        "minLat": 42.69,
+        "maxLat": 45.32,
+        "minLng": -72.56,
+        "maxLng": -70.48
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/new-hampshire/new-hampshire-latest.osm.pbf"
     },
     {
       "id": "north-america-us-new-jersey",
       "name": "New Jersey",
-      "bbox": "-75.6,38.9,-73.9,41.4",
+      "bbox": "-75.58,38.75,-73.67,41.36",
       "bounds": {
-        "minLat": 38.9,
-        "maxLat": 41.4,
-        "minLng": -75.6,
-        "maxLng": -73.9
+        "minLat": 38.75,
+        "maxLat": 41.36,
+        "minLng": -75.58,
+        "maxLng": -73.67
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/new-jersey/new-jersey-latest.osm.pbf"
     },
     {
       "id": "north-america-us-new-mexico",
       "name": "New Mexico",
-      "bbox": "-109.1,31.3,-103,37",
+      "bbox": "-109.06,31.33,-102.99,37.01",
       "bounds": {
-        "minLat": 31.3,
-        "maxLat": 37,
-        "minLng": -109.1,
-        "maxLng": -103
+        "minLat": 31.33,
+        "maxLat": 37.01,
+        "minLng": -109.06,
+        "maxLng": -102.99
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/new-mexico/new-mexico-latest.osm.pbf"
     },
     {
       "id": "north-america-us-new-york",
       "name": "New York",
-      "bbox": "-79.8,40.5,-71.8,45",
+      "bbox": "-79.77,40.43,-71.66,45.02",
       "bounds": {
-        "minLat": 40.5,
-        "maxLat": 45,
-        "minLng": -79.8,
-        "maxLng": -71.8
+        "minLat": 40.43,
+        "maxLat": 45.02,
+        "minLng": -79.77,
+        "maxLng": -71.66
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/new-york/new-york-latest.osm.pbf"
     },
     {
       "id": "north-america-us-north-carolina",
       "name": "North Carolina",
-      "bbox": "-84.3,33.8,-75.5,36.6",
+      "bbox": "-84.33,33.12,-73.73,36.59",
       "bounds": {
-        "minLat": 33.8,
-        "maxLat": 36.6,
-        "minLng": -84.3,
-        "maxLng": -75.5
+        "minLat": 33.12,
+        "maxLat": 36.59,
+        "minLng": -84.33,
+        "maxLng": -73.73
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/north-carolina/north-carolina-latest.osm.pbf"
     },
     {
       "id": "north-america-us-north-dakota",
       "name": "North Dakota",
-      "bbox": "-104.1,45.9,-96.6,49",
+      "bbox": "-104.06,45.93,-96.55,49.02",
       "bounds": {
-        "minLat": 45.9,
-        "maxLat": 49,
-        "minLng": -104.1,
-        "maxLng": -96.6
+        "minLat": 45.93,
+        "maxLat": 49.02,
+        "minLng": -104.06,
+        "maxLng": -96.55
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/north-dakota/north-dakota-latest.osm.pbf"
     },
     {
       "id": "north-america-us-ohio",
       "name": "Ohio",
-      "bbox": "-84.8,38.4,-80.5,42.3",
+      "bbox": "-84.83,38.4,-80.5,42.34",
       "bounds": {
         "minLat": 38.4,
-        "maxLat": 42.3,
-        "minLng": -84.8,
+        "maxLat": 42.34,
+        "minLng": -84.83,
         "maxLng": -80.5
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/ohio/ohio-latest.osm.pbf"
@@ -4075,286 +4075,286 @@
     {
       "id": "north-america-us-oklahoma",
       "name": "Oklahoma",
-      "bbox": "-103,33.6,-94.4,37",
+      "bbox": "-103.01,33.61,-94.42,37.01",
       "bounds": {
-        "minLat": 33.6,
-        "maxLat": 37,
-        "minLng": -103,
-        "maxLng": -94.4
+        "minLat": 33.61,
+        "maxLat": 37.01,
+        "minLng": -103.01,
+        "maxLng": -94.42
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/oklahoma/oklahoma-latest.osm.pbf"
     },
     {
       "id": "north-america-us-oregon",
       "name": "Oregon",
-      "bbox": "-124.6,42,-116.5,46.3",
+      "bbox": "-126.39,41.96,-116.45,46.31",
       "bounds": {
-        "minLat": 42,
-        "maxLat": 46.3,
-        "minLng": -124.6,
-        "maxLng": -116.5
+        "minLat": 41.96,
+        "maxLat": 46.31,
+        "minLng": -126.39,
+        "maxLng": -116.45
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/oregon/oregon-latest.osm.pbf"
     },
     {
       "id": "north-america-us-pennsylvania",
       "name": "Pennsylvania",
-      "bbox": "-80.5,39.7,-74.7,42.3",
+      "bbox": "-80.53,39.66,-74.68,42.52",
       "bounds": {
-        "minLat": 39.7,
-        "maxLat": 42.3,
-        "minLng": -80.5,
-        "maxLng": -74.7
+        "minLat": 39.66,
+        "maxLat": 42.52,
+        "minLng": -80.53,
+        "maxLng": -74.68
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/pennsylvania/pennsylvania-latest.osm.pbf"
     },
     {
       "id": "north-america-us-puerto-rico",
       "name": "Puerto Rico",
-      "bbox": "-67.3,17.9,-65.6,18.5",
+      "bbox": "-68.32,17.51,-65.09,18.82",
       "bounds": {
-        "minLat": 17.9,
-        "maxLat": 18.5,
-        "minLng": -67.3,
-        "maxLng": -65.6
+        "minLat": 17.51,
+        "maxLat": 18.82,
+        "minLng": -68.32,
+        "maxLng": -65.09
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/puerto-rico/puerto-rico-latest.osm.pbf"
     },
     {
       "id": "north-america-us-rhode-island",
       "name": "Rhode Island",
-      "bbox": "-71.9,41.1,-71.1,42",
+      "bbox": "-71.92,40.99,-71.06,42.02",
       "bounds": {
-        "minLat": 41.1,
-        "maxLat": 42,
-        "minLng": -71.9,
-        "maxLng": -71.1
+        "minLat": 40.99,
+        "maxLat": 42.02,
+        "minLng": -71.92,
+        "maxLng": -71.06
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/rhode-island/rhode-island-latest.osm.pbf"
     },
     {
       "id": "north-america-us-south-carolina",
       "name": "South Carolina",
-      "bbox": "-83.4,32,-78.5,35.2",
+      "bbox": "-83.36,32.02,-78.51,35.22",
       "bounds": {
-        "minLat": 32,
-        "maxLat": 35.2,
-        "minLng": -83.4,
-        "maxLng": -78.5
+        "minLat": 32.02,
+        "maxLat": 35.22,
+        "minLng": -83.36,
+        "maxLng": -78.51
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/south-carolina/south-carolina-latest.osm.pbf"
     },
     {
       "id": "north-america-us-south-dakota",
       "name": "South Dakota",
-      "bbox": "-104.1,42.5,-96.4,45.9",
+      "bbox": "-104.06,42.47,-96.43,45.95",
       "bounds": {
-        "minLat": 42.5,
-        "maxLat": 45.9,
-        "minLng": -104.1,
-        "maxLng": -96.4
+        "minLat": 42.47,
+        "maxLat": 45.95,
+        "minLng": -104.06,
+        "maxLng": -96.43
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/south-dakota/south-dakota-latest.osm.pbf"
     },
     {
       "id": "north-america-us-tennessee",
       "name": "Tennessee",
-      "bbox": "-90.3,35,-81.6,36.7",
+      "bbox": "-90.32,34.98,-81.64,36.69",
       "bounds": {
-        "minLat": 35,
-        "maxLat": 36.7,
-        "minLng": -90.3,
-        "maxLng": -81.6
+        "minLat": 34.98,
+        "maxLat": 36.69,
+        "minLng": -90.32,
+        "maxLng": -81.64
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/tennessee/tennessee-latest.osm.pbf"
     },
     {
       "id": "north-america-us-texas",
       "name": "Texas",
-      "bbox": "-106.6,25.8,-93.5,36.5",
+      "bbox": "-106.65,25.69,-93.01,36.53",
       "bounds": {
-        "minLat": 25.8,
-        "maxLat": 36.5,
-        "minLng": -106.6,
-        "maxLng": -93.5
+        "minLat": 25.69,
+        "maxLat": 36.53,
+        "minLng": -106.65,
+        "maxLng": -93.01
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/texas/texas-latest.osm.pbf"
     },
     {
       "id": "north-america-us-us-virgin-islands",
       "name": "US Virgin Islands",
-      "bbox": "-65.1,17.7,-64.6,18.4",
+      "bbox": "-65.18,17.28,-63.95,18.49",
       "bounds": {
-        "minLat": 17.7,
-        "maxLat": 18.4,
-        "minLng": -65.1,
-        "maxLng": -64.6
+        "minLat": 17.28,
+        "maxLat": 18.49,
+        "minLng": -65.18,
+        "maxLng": -63.95
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/us-virgin-islands/us-virgin-islands-latest.osm.pbf"
     },
     {
       "id": "north-america-us-utah",
       "name": "Utah",
-      "bbox": "-114.1,36.9,-109,42",
+      "bbox": "-114.06,36.99,-109.03,42.01",
       "bounds": {
-        "minLat": 36.9,
-        "maxLat": 42,
-        "minLng": -114.1,
-        "maxLng": -109
+        "minLat": 36.99,
+        "maxLat": 42.01,
+        "minLng": -114.06,
+        "maxLng": -109.03
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/utah/utah-latest.osm.pbf"
     },
     {
       "id": "north-america-us-vermont",
       "name": "Vermont",
-      "bbox": "-73.4,42.7,-71.5,45",
+      "bbox": "-73.44,42.72,-71.46,45.03",
       "bounds": {
-        "minLat": 42.7,
-        "maxLat": 45,
-        "minLng": -73.4,
-        "maxLng": -71.5
+        "minLat": 42.72,
+        "maxLat": 45.03,
+        "minLng": -73.44,
+        "maxLng": -71.46
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/vermont/vermont-latest.osm.pbf"
     },
     {
       "id": "north-america-us-virginia",
       "name": "Virginia",
-      "bbox": "-83.7,36.5,-75.2,39.5",
+      "bbox": "-83.68,36.53,-74.29,39.47",
       "bounds": {
-        "minLat": 36.5,
-        "maxLat": 39.5,
-        "minLng": -83.7,
-        "maxLng": -75.2
+        "minLat": 36.53,
+        "maxLat": 39.47,
+        "minLng": -83.68,
+        "maxLng": -74.29
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/virginia/virginia-latest.osm.pbf"
     },
     {
       "id": "north-america-us-washington",
       "name": "Washington",
-      "bbox": "-124.7,45.5,-116.9,49",
+      "bbox": "-126.75,45.53,-116.91,49.01",
       "bounds": {
-        "minLat": 45.5,
-        "maxLat": 49,
-        "minLng": -124.7,
-        "maxLng": -116.9
+        "minLat": 45.53,
+        "maxLat": 49.01,
+        "minLng": -126.75,
+        "maxLng": -116.91
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/washington/washington-latest.osm.pbf"
     },
     {
       "id": "north-america-us-west-virginia",
       "name": "West Virginia",
-      "bbox": "-82.6,37.2,-77.7,40.6",
+      "bbox": "-82.65,37.19,-77.71,40.65",
       "bounds": {
-        "minLat": 37.2,
-        "maxLat": 40.6,
-        "minLng": -82.6,
-        "maxLng": -77.7
+        "minLat": 37.19,
+        "maxLat": 40.65,
+        "minLng": -82.65,
+        "maxLng": -77.71
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/west-virginia/west-virginia-latest.osm.pbf"
     },
     {
       "id": "north-america-us-wisconsin",
       "name": "Wisconsin",
-      "bbox": "-92.9,42.5,-86.8,47.1",
+      "bbox": "-92.9,42.48,-86.2,47.42",
       "bounds": {
-        "minLat": 42.5,
-        "maxLat": 47.1,
+        "minLat": 42.48,
+        "maxLat": 47.42,
         "minLng": -92.9,
-        "maxLng": -86.8
+        "maxLng": -86.2
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/wisconsin/wisconsin-latest.osm.pbf"
     },
     {
       "id": "north-america-us-wyoming",
       "name": "Wyoming",
-      "bbox": "-111.1,41,-104.1,45",
+      "bbox": "-111.06,40.98,-103.94,45.02",
       "bounds": {
-        "minLat": 41,
-        "maxLat": 45,
-        "minLng": -111.1,
-        "maxLng": -104.1
+        "minLat": 40.98,
+        "maxLat": 45.02,
+        "minLng": -111.06,
+        "maxLng": -103.94
       },
       "geofabrik": "https://download.geofabrik.de/north-america/us/wyoming/wyoming-latest.osm.pbf"
     },
     {
       "id": "south-america-argentina",
       "name": "Argentina",
-      "bbox": "-73.6,-55.1,-53.6,-21.8",
+      "bbox": "-73.62,-55.69,-53.63,-21.72",
       "bounds": {
-        "minLat": -55.1,
-        "maxLat": -21.8,
-        "minLng": -73.6,
-        "maxLng": -53.6
+        "minLat": -55.69,
+        "maxLat": -21.72,
+        "minLng": -73.62,
+        "maxLng": -53.63
       },
       "geofabrik": "https://download.geofabrik.de/south-america/argentina/argentina-latest.osm.pbf"
     },
     {
       "id": "south-america-bolivia",
       "name": "Bolivia",
-      "bbox": "-69.7,-22.9,-57.5,-9.7",
+      "bbox": "-69.66,-22.93,-57.43,-9.63",
       "bounds": {
-        "minLat": -22.9,
-        "maxLat": -9.7,
-        "minLng": -69.7,
-        "maxLng": -57.5
+        "minLat": -22.93,
+        "maxLat": -9.63,
+        "minLng": -69.66,
+        "maxLng": -57.43
       },
       "geofabrik": "https://download.geofabrik.de/south-america/bolivia/bolivia-latest.osm.pbf"
     },
     {
       "id": "south-america-chile",
       "name": "Chile",
-      "bbox": "-75.6,-55.9,-66.4,-17.5",
+      "bbox": "-113.23,-58.46,-65.51,-17.45",
       "bounds": {
-        "minLat": -55.9,
-        "maxLat": -17.5,
-        "minLng": -75.6,
-        "maxLng": -66.4
+        "minLat": -58.46,
+        "maxLat": -17.45,
+        "minLng": -113.23,
+        "maxLng": -65.51
       },
       "geofabrik": "https://download.geofabrik.de/south-america/chile/chile-latest.osm.pbf"
     },
     {
       "id": "south-america-colombia",
       "name": "Colombia",
-      "bbox": "-79,-4.2,-66.9,12.5",
+      "bbox": "-83.24,-4.26,-66.81,16.42",
       "bounds": {
-        "minLat": -4.2,
-        "maxLat": 12.5,
-        "minLng": -79,
-        "maxLng": -66.9
+        "minLat": -4.26,
+        "maxLat": 16.42,
+        "minLng": -83.24,
+        "maxLng": -66.81
       },
       "geofabrik": "https://download.geofabrik.de/south-america/colombia/colombia-latest.osm.pbf"
     },
     {
       "id": "south-america-ecuador",
       "name": "Ecuador",
-      "bbox": "-81.1,-5,-75.2,1.5",
+      "bbox": "-93.57,-5.03,-75.16,2.85",
       "bounds": {
-        "minLat": -5,
-        "maxLat": 1.5,
-        "minLng": -81.1,
-        "maxLng": -75.2
+        "minLat": -5.03,
+        "maxLat": 2.85,
+        "minLng": -93.57,
+        "maxLng": -75.16
       },
       "geofabrik": "https://download.geofabrik.de/south-america/ecuador/ecuador-latest.osm.pbf"
     },
     {
       "id": "south-america-guyana",
       "name": "Guyana",
-      "bbox": "-61.4,1.2,-57.2,8.5",
+      "bbox": "-61.43,1.14,-56.42,9.19",
       "bounds": {
-        "minLat": 1.2,
-        "maxLat": 8.5,
-        "minLng": -61.4,
-        "maxLng": -57.2
+        "minLat": 1.14,
+        "maxLat": 9.19,
+        "minLng": -61.43,
+        "maxLng": -56.42
       },
       "geofabrik": "https://download.geofabrik.de/south-america/guyana/guyana-latest.osm.pbf"
     },
     {
       "id": "south-america-paraguay",
       "name": "Paraguay",
-      "bbox": "-62.7,-27.6,-54.2,-19.3",
+      "bbox": "-62.7,-27.66,-54.2,-19.24",
       "bounds": {
-        "minLat": -27.6,
-        "maxLat": -19.3,
+        "minLat": -27.66,
+        "maxLat": -19.24,
         "minLng": -62.7,
         "maxLng": -54.2
       },
@@ -4363,48 +4363,48 @@
     {
       "id": "south-america-peru",
       "name": "Peru",
-      "bbox": "-81.4,-18.4,-68.7,-0.1",
+      "bbox": "-86.03,-20.31,-68.55,0.07",
       "bounds": {
-        "minLat": -18.4,
-        "maxLat": -0.1,
-        "minLng": -81.4,
-        "maxLng": -68.7
+        "minLat": -20.31,
+        "maxLat": 0.07,
+        "minLng": -86.03,
+        "maxLng": -68.55
       },
       "geofabrik": "https://download.geofabrik.de/south-america/peru/peru-latest.osm.pbf"
     },
     {
       "id": "south-america-suriname",
       "name": "Suriname",
-      "bbox": "-58.1,1.8,-53.9,6",
+      "bbox": "-58.09,1.81,-53.32,7.77",
       "bounds": {
-        "minLat": 1.8,
-        "maxLat": 6,
-        "minLng": -58.1,
-        "maxLng": -53.9
+        "minLat": 1.81,
+        "maxLat": 7.77,
+        "minLng": -58.09,
+        "maxLng": -53.32
       },
       "geofabrik": "https://download.geofabrik.de/south-america/suriname/suriname-latest.osm.pbf"
     },
     {
       "id": "south-america-uruguay",
       "name": "Uruguay",
-      "bbox": "-58.5,-34.9,-53.1,-30.1",
+      "bbox": "-58.53,-36.25,-52.77,-30.07",
       "bounds": {
-        "minLat": -34.9,
-        "maxLat": -30.1,
-        "minLng": -58.5,
-        "maxLng": -53.1
+        "minLat": -36.25,
+        "maxLat": -30.07,
+        "minLng": -58.53,
+        "maxLng": -52.77
       },
       "geofabrik": "https://download.geofabrik.de/south-america/uruguay/uruguay-latest.osm.pbf"
     },
     {
       "id": "south-america-venezuela",
       "name": "Venezuela",
-      "bbox": "-73.4,0.7,-60,12.2",
+      "bbox": "-73.39,0.62,-59.51,15.97",
       "bounds": {
-        "minLat": 0.7,
-        "maxLat": 12.2,
-        "minLng": -73.4,
-        "maxLng": -60
+        "minLat": 0.62,
+        "maxLat": 15.97,
+        "minLng": -73.39,
+        "maxLng": -59.51
       },
       "geofabrik": "https://download.geofabrik.de/south-america/venezuela/venezuela-latest.osm.pbf"
     }
