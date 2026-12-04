@@ -2,7 +2,7 @@
 
 Reference answers for the App Store Connect **App Privacy** questionnaire. These
 must match `ios/PolarisMaps/PrivacyInfo.xcprivacy` and the published policy at
-https://polarismaps.app/privacy/.
+https://parallaxmaps.voidnode.zip/privacy/ (source: `parallaxmaps/privacy/`).
 
 ## Data collection
 
@@ -30,25 +30,27 @@ Declare the following under **Data Linked to You** / **Data Not Linked to You**:
 
 Notes:
 
-- **Precise Location — not linked.** Traffic probes use a random ID that rotates
-  hourly and carry no account or device identifier. Location is additionally sent
-  to the optional TomTom traffic service as a functional data processor.
+- **Precise Location — not linked.** Traffic probes are signed with throwaway
+  keys (memory only, new every 10 minutes and at each trip), drop the first and
+  last 800 m of every trip, round timestamps to 30 s, and carry no account or
+  device identifier. TomTom (off by default) receives the viewed area and route
+  only when the user turns it on.
 - **Photos or Videos — linked.** Street-level imagery is on by default after
   onboarding and can be turned off in Settings → Privacy. Review photos are
   uploaded only when Review Photo Sharing is enabled. Uploads are attributed to
   the signed-in account when applicable.
 - **Other User Content — linked.** Place reviews (public Mangrove Reviews), OpenStreetMap
   edits, and incident reports.
-- **User ID — linked.** Bluesky handle/DID and OpenStreetMap username, only when
-  the user signs in. Reviews are signed with an on-device key and carry no
+- **User ID — linked.** OpenStreetMap username, only when the user signs in to
+  edit the map (Bluesky sign-in was removed). Reviews are signed with an on-device key and carry no
   account identifier; the key is stable per install, so reviews by the same
   install are linked to each other.
 
 ### Possibly required (reviewer judgement)
 
 - **Search History.** Search queries are sent to geocoding providers
-  (Photon / Overture / Nominatim) to return results, but are not retained by us
-  or linked to an identity. If you prefer to be conservative, declare
+  (Photon / Nominatim) when the region is not downloaded, with a position
+  rounded to ~1 km; they are not retained by us or linked to an identity. If you prefer to be conservative, declare
   **Search History → Not Linked → App Functionality**.
 
 ## Data not collected
@@ -58,9 +60,8 @@ History, Usage Data, Diagnostics, Purchases, etc. — are **not collected**.
 
 ## Manual follow-ups
 
-- Replace `<DATE>` and `<CONTACT EMAIL>` in
-  `docs/privacy-policy.md`, `netlify-deploy/privacy/index.html`, and
-  `netlify-deploy/terms/index.html`.
-- Publish the pages so https://polarismaps.app/privacy/ and
-  https://polarismaps.app/terms/ resolve, then confirm the App Store Connect
-  **Privacy Policy URL** field points at the former.
+- Publish `parallaxmaps/` at https://parallaxmaps.voidnode.zip so `/privacy/`,
+  `/terms/`, `/support/`, `/mapillary-callback/` and
+  `/.well-known/apple-app-site-association` (served as `application/json`, no
+  redirect) resolve, then set the App Store Connect **Privacy Policy URL** to
+  https://parallaxmaps.voidnode.zip/privacy/.

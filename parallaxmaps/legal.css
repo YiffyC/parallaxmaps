@@ -1,0 +1,48 @@
+/* Legal and support pages: a readable column on top of styles.css. */
+.legal {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 20px 80px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.legal h1 {
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.15;
+  margin: 0 0 8px;
+}
+.legal h2 {
+  font-size: 22px;
+  margin: 40px 0 8px;
+}
+.legal p,
+.legal li {
+  color: var(--secondary);
+}
+.legal strong {
+  color: var(--ink);
+}
+.legal .updated {
+  font-size: 14px;
+  color: var(--secondary);
+  margin-bottom: 32px;
+}
+.legal table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  margin: 12px 0;
+}
+.legal th,
+.legal td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.legal th {
+  color: var(--ink);
+}
+.legal a {
+  color: var(--blue);
+}

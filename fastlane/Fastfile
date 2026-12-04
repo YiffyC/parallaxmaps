@@ -26,7 +26,7 @@ platform :ios do
     increment_build_number(
       xcodeproj: "ios/PolarisMaps.xcodeproj",
       build_number: latest_testflight_build_number(
-        app_identifier: "com.polarismaps.app",
+        app_identifier: "fr.voidnode.parallaxmaps",
         api_key: app_store_connect_api_key(
           key_id: ENV["APP_STORE_CONNECT_KEY_ID"],
           issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],
@@ -237,7 +237,7 @@ platform :ios do
       UI.important("Skipping fastlane match — relying on Xcode automatic signing")
     else
       match(
-        app_identifier: ["com.polarismaps.app"],
+        app_identifier: ["fr.voidnode.parallaxmaps"],
         type: "appstore",
         # Store the encrypted certs/profiles in the same repo (a `match` branch)
         # so no separate match repo or PAT is required.
@@ -286,7 +286,7 @@ platform :ios do
       skip_codesigning: false,
       export_options: export_options,
       # Force the correct development team
-      export_team_id: "XTXZ3CYRPX",
+      export_team_id: "KCPG52YBJB",
       # Xcode automatic signing — no manual cert/profile management.
       #
       # gym appends `xcargs` to the `-exportArchive` command as well as the
@@ -310,7 +310,7 @@ platform :ios do
 
     begin
       upload_to_testflight(
-        app_identifier: "com.polarismaps.app",
+        app_identifier: "fr.voidnode.parallaxmaps",
         # Uses the App Store Connect API key for authentication
         api_key: api_key,
         # Do NOT submit for App Review automatically
@@ -342,7 +342,7 @@ platform :ios do
       12.times do
         listed = begin
           latest_testflight_build_number(
-            app_identifier: "com.polarismaps.app",
+            app_identifier: "fr.voidnode.parallaxmaps",
             api_key: api_key,
             initial_build_number: 1,
           )
@@ -427,7 +427,7 @@ platform :ios do
       UI.important("Skipping fastlane match — relying on Xcode automatic signing")
     else
       match(
-        app_identifier: ["com.polarismaps.app"],
+        app_identifier: ["fr.voidnode.parallaxmaps"],
         type: "appstore",
         git_url: "https://github.com/ghobs91/polaris-maps.git",
         git_branch: "match",
@@ -457,7 +457,7 @@ platform :ios do
       export_method: "app-store",
       output_directory: "build_derived_data",
       output_name: "PolarisMaps.ipa",
-      export_team_id: "XTXZ3CYRPX",
+      export_team_id: "KCPG52YBJB",
       export_options: export_options,
       # gym appends xcargs to -exportArchive too; repeating the auth flags via
       # export_xcargs makes Xcode 27 reject the duplicate option.
@@ -469,7 +469,7 @@ platform :ios do
     UI.header("Step 7/7: Uploading to App Store Connect")
     verify_bundle_has_traffic_key
     upload_to_app_store(
-      app_identifier: "com.polarismaps.app",
+      app_identifier: "fr.voidnode.parallaxmaps",
       api_key: app_store_connect_api_key(
         key_id: ENV["APP_STORE_CONNECT_KEY_ID"],
         issuer_id: ENV["APP_STORE_CONNECT_ISSUER_ID"],

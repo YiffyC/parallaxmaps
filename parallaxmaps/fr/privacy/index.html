@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f8fb" />
+    <link rel="icon" href="../../assets/icon.png" />
+    <link rel="stylesheet" href="../../styles.css" />
+    <link rel="stylesheet" href="../../legal.css" />
+    <title>Politique de confidentialité — Parallax Maps</title>
+  </head>
+  <body>
+    <header class="top">
+      <div class="shell bar">
+        <a class="brand" href="../../fr/"
+          ><img src="../../assets/icon.png" alt="" width="34" height="34" /> Parallax Maps</a
+        >
+        <a class="language" href="../../privacy/" hreflang="en">English</a>
+      </div>
+    </header>
+    <main class="legal" id="content">
+      <h1>Politique de confidentialité</h1>
+      <p class="updated">Dernière mise à jour : 4 décembre 2026</p>
+      <p>
+        Parallax Maps est éditée par <strong>Team Voidnode</strong>. L'app est conçue pour que le
+        plus possible se passe sur votre téléphone, et pour que ce qui en sort ne puisse pas être
+        relié à vous. Il n'y a pas de compte Parallax, ni de serveur Parallax qui garde vos données.
+      </p>
+
+      <h2>En bref</h2>
+      <ul>
+        <li>Ni publicité, ni mesure d'audience, ni pistage entre apps. Nous ne vendons rien.</li>
+        <li>
+          Avec une région téléchargée, l'itinéraire, les limitations de vitesse, la recherche et la
+          carte sont calculés sur l'appareil.
+        </li>
+        <li>
+          Le partage anonyme du trafic est activé par défaut et se coupe dans Réglages →
+          Confidentialité.
+        </li>
+        <li>
+          Les requêtes vers des services extérieurs ne contiennent que ce dont ils ont besoin pour
+          répondre.
+        </li>
+      </ul>
+
+      <h2>Position</h2>
+      <p>
+        Votre position affiche où vous êtes et sert au guidage. Elle reste sur l'appareil, sauf dans
+        les cas décrits ci-dessous. La position en arrière-plan n'est utilisée que pendant un
+        guidage.
+      </p>
+      <p>
+        <strong>Télémétrie du trafic</strong> (activée par défaut) : pendant que vous roulez, l'app
+        partage des vitesses avec d'autres appareils sur un réseau pair-à-pair pour construire le
+        trafic en direct. Chaque échantillon contient une position approximative, une vitesse, une
+        direction et une heure arrondie à 30 secondes. Ils sont signés avec des clés jetables,
+        gardées en mémoire seulement, qui changent toutes les 10 minutes et à chaque trajet. Les 800
+        premiers et derniers mètres de chaque trajet ne sont jamais partagés : un flux ne commence
+        pas chez vous et ne finit pas à votre destination. Aucun compte, identifiant d'appareil ou
+        identifiant publicitaire n'y est attaché.
+      </p>
+
+      <h2>Requêtes vers des services extérieurs</h2>
+      <p>
+        Quand la réponse n'est pas déjà sur l'appareil, l'app interroge ces services. Ils reçoivent
+        votre requête et votre adresse IP, selon leur propre politique de confidentialité.
+      </p>
+      <table>
+        <tr>
+          <th>Service</th>
+          <th>Usage</th>
+          <th>Ce qu'il reçoit</th>
+        </tr>
+        <tr>
+          <td>OpenFreeMap</td>
+          <td>Fond de carte hors régions téléchargées</td>
+          <td>La zone affichée</td>
+        </tr>
+        <tr>
+          <td>FOSSGIS Valhalla (openstreetmap.de)</td>
+          <td>Itinéraires et limitations hors régions téléchargées</td>
+          <td>Les points de l'itinéraire</td>
+        </tr>
+        <tr>
+          <td>Photon (komoot), Nominatim</td>
+          <td>Recherche hors régions téléchargées</td>
+          <td>Le texte cherché et une position arrondie à environ 1 km</td>
+        </tr>
+        <tr>
+          <td>Overpass (OpenStreetMap)</td>
+          <td>Zones de radars et détails des lieux</td>
+          <td>La zone autour de l'itinéraire ou du lieu</td>
+        </tr>
+        <tr>
+          <td>Apple MapKit</td>
+          <td>Itinéraires et recherches de secours</td>
+          <td>Points d'itinéraire ou texte cherché</td>
+        </tr>
+        <tr>
+          <td>GitHub</td>
+          <td>Téléchargement des cartes hors ligne</td>
+          <td>Le pack demandé</td>
+        </tr>
+        <tr>
+          <td>Réseaux de transport, Transitous</td>
+          <td>Horaires et trajets en transports</td>
+          <td>Arrêts, lignes, points du trajet</td>
+        </tr>
+        <tr>
+          <td>Relais Nostr</td>
+          <td>Secours pour le trafic et les incidents</td>
+          <td>Les échantillons et signalements anonymes ci-dessus</td>
+        </tr>
+        <tr>
+          <td>TomTom (désactivé par défaut)</td>
+          <td>Trafic supplémentaire, seulement si vous l'activez</td>
+          <td>La zone affichée et votre itinéraire</td>
+        </tr>
+      </table>
+
+      <h2>Ce que vous choisissez de publier</h2>
+      <ul>
+        <li>
+          <strong>Les avis</strong> sont publiés publiquement sur Mangrove Reviews, signés avec une
+          clé créée sur votre appareil.
+        </li>
+        <li>
+          <strong>Les modifications de carte</strong> vont sur OpenStreetMap avec votre compte
+          OpenStreetMap, si vous vous connectez.
+        </li>
+        <li>
+          <strong>Les photos de rue</strong> sont partagées vers Panoramax ou Mapillary seulement si
+          le partage d'imagerie est activé. La position de la photo et les informations de
+          l'appareil sont retirées avant l'envoi.
+        </li>
+        <li>
+          <strong>Les signalements d'incidents</strong> sont partagés sur le réseau pair-à-pair,
+          signés avec une clé jetable.
+        </li>
+      </ul>
+
+      <h2>Vos réglages</h2>
+      <p>
+        Réglages → Confidentialité coupe à tout moment la position, la télémétrie du trafic, les
+        contributions de lieux, le partage d'imagerie et le partage des photos d'avis. Réglages →
+        Réseau → Mode « Hors ligne » arrête tout usage automatique du réseau ; « Ouvert » bloque
+        tous les services commerciaux.
+      </p>
+
+      <h2>Conservation et droits</h2>
+      <p>
+        Nous ne conservons rien sur vous sur aucun serveur. Les échantillons de trafic expirent en
+        quelques minutes sur les appareils qui les relaient. Les avis et les modifications de carte
+        restent sur leurs réseaux publics, selon leurs règles. Conformément au RGPD, vous pouvez
+        nous poser toute question sur vos données, ou nous demander de l'aide pour retirer un avis,
+        à l'adresse ci-dessous.
+      </p>
+
+      <h2>Enfants</h2>
+      <p>Parallax Maps ne s'adresse pas aux enfants de moins de 13 ans.</p>
+
+      <h2>Contact</h2>
+      <p>Team Voidnode — <a href="mailto:parallax@voidnode.zip">parallax@voidnode.zip</a></p>
+      <p>
+        Toute modification de cette politique sera publiée sur cette page et signalée dans les notes
+        de version de l'app.
+      </p>
+    </main>
+    <footer>
+      <div class="shell bar">
+        <a class="brand" href="../../fr/"
+          ><img src="../../assets/icon.png" alt="" width="34" height="34" /> Parallax Maps</a
+        >
+        <a href="mailto:parallax@voidnode.zip">parallax@voidnode.zip</a>
+      </div>
+    </footer>
+  </body>
+</html>

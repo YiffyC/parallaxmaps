@@ -1,8 +1,8 @@
-Polaris Maps is a navigation app that puts you in control. Get turn-by-turn
+Parallax Maps is a navigation app that puts you in control. Get turn-by-turn
 directions, live traffic, and offline maps — with no ads, no tracking, and no
 account required.
 
-WHY PEOPLE USE POLARIS
+WHY PEOPLE USE PARALLAX
 • Clear, calm navigation that just works
 • Live traffic from nearby drivers and open data
 • Download maps and keep navigating when you lose signal
@@ -31,16 +31,20 @@ TRAVEL YOUR WAY
 • Plan trips across bus, train, subway, and ferry where available
 • See route lines and stop departures
 • Download a region for offline search and routing
-• Use CarPlay on supported vehicles
+• Download a whole country in one tap
 
 OPEN MAPS, HONEST PRIVACY
-Polaris is built on OpenStreetMap and other open data. There are no advertising
+Parallax is built on OpenStreetMap and other open data. There are no advertising
 or analytics SDKs, and we don't sell your data.
 
+With a downloaded region, routing, speed limits, search and the map run on
+your phone — nothing about your trip leaves it.
+
 Location powers navigation. Traffic telemetry shares anonymous speed data with
-nearby devices to build live traffic; it's on by default and can be turned off
-in Settings → Privacy. Street-level imagery and place contributions are also on
-by default during setup and can be switched off at any time.
+other devices to build live traffic: throwaway keys, the start and end of each
+trip never shared. It's on by default and can be turned off in Settings →
+Privacy. Street-level imagery and place contributions can be switched off at
+any time.
 
 Map data © OpenStreetMap contributors (ODbL). Places from Overture Maps. Read
-the full privacy policy at https://polarismaps.app/privacy/
+the full privacy policy at https://parallaxmaps.voidnode.zip/privacy/

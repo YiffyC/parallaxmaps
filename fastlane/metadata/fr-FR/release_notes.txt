@@ -1,0 +1,6 @@
+Première version publique de Parallax Maps.
+
+• Guidage vocal pas à pas avec recalcul automatique
+• Limitations de vitesse et itinéraires calculés sur le téléphone
+• Cartes hors ligne par région ou par pays entier
+• Trafic en direct partagé de façon anonyme entre appareils

@@ -15,7 +15,7 @@ It exists because this checkout has no other way to tap the simulator:
   system alert cannot be dismissed without a tap.
 
 The tests launch whatever build is installed on the simulator via
-`XCUIApplication(bundleIdentifier: "com.polarismaps.app")`, so this never touches
+`XCUIApplication(bundleIdentifier: "fr.voidnode.parallaxmaps")`, so this never touches
 `ios/` (a `expo prebuild` artifact) and does not need the app's sources.
 
 ## Usage
@@ -26,7 +26,7 @@ ruby tools/ios-capture/generate.rb
 
 # 2. Install the build you want to shoot.
 xcrun simctl install <udid> /path/to/PolarisMaps.app
-xcrun simctl privacy <udid> grant location-always com.polarismaps.app
+xcrun simctl privacy <udid> grant location-always fr.voidnode.parallaxmaps
 xcrun simctl ui <udid> appearance dark
 xcrun simctl status_bar <udid> override --time "9:41" --batteryState charged --batteryLevel 100
 

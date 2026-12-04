@@ -1,0 +1,48 @@
+Parallax Maps est une app de navigation qui vous laisse aux commandes : guidage
+pas à pas, trafic en direct et cartes hors ligne, sans publicité, sans pistage
+et sans compte.
+
+POURQUOI PARALLAX
+• Une navigation claire et sereine
+• Le trafic en direct grâce aux autres conducteurs et aux données ouvertes
+• Des cartes téléchargées pour continuer sans réseau
+• Recherche de lieux, transports en commun et photos de rue
+• Vos choix de confidentialité vous appartiennent
+
+ARRIVER À DESTINATION
+• Guidage vocal pas à pas
+• Recalcul automatique quand le trafic se densifie
+• Heure d'arrivée mise à jour en continu
+• Limitations de vitesse affichées, et en rouge quand vous les dépassez
+• Zones de contrôle des radars annoncées
+
+VOIR CE QUI ARRIVE
+• Trafic en couleurs d'un coup d'œil
+• Accidents, fermetures, dangers et travaux signalés
+• Signalez un incident pour aider les autres
+• Vues satellite, relief et photos de rue
+
+TROUVER CE QU'IL VOUS FAUT
+• Recherche par nom, par catégorie ou à proximité
+• Horaires, téléphone, photos et avis
+• Favoris et listes de lieux
+• Import de vos lieux enregistrés depuis Google Maps
+
+HORS LIGNE
+• Téléchargez une région, ou tout un pays en un geste
+• Avec une région téléchargée, l'itinéraire, les limitations de vitesse, la
+  recherche et la carte sont calculés sur votre téléphone : rien de votre
+  trajet n'en sort
+
+CARTES OUVERTES, CONFIDENTIALITÉ HONNÊTE
+Parallax repose sur OpenStreetMap et d'autres données ouvertes. Aucun SDK de
+publicité ou de mesure d'audience, et vos données ne sont pas vendues.
+
+La position sert à la navigation. La télémétrie du trafic partage des vitesses
+anonymes avec les autres appareils pour construire le trafic en direct : clés
+jetables, début et fin de chaque trajet jamais partagés. Elle est activée par
+défaut et se coupe dans Réglages → Confidentialité.
+
+Données cartographiques © les contributeurs d'OpenStreetMap (ODbL). Lieux issus
+en partie d'Overture Maps. Politique de confidentialité :
+https://parallaxmaps.voidnode.zip/privacy/

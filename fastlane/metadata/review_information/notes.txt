@@ -1,21 +1,39 @@
-Polaris Maps is a peer-to-peer maps app. Basic navigation, search and offline
-maps work without any account. No login is required to review the app.
+Parallax Maps is a privacy-first maps app built on OpenStreetMap. Navigation,
+search and offline maps work without any account. No login is needed to review
+the app.
 
-Notes for review:
-- Location permission powers on-device navigation. "Traffic Telemetry" is an
-  optional, default-on setting that contributes anonymised speed probes to a
-  peer-to-peer network; it can be turned off in Settings → Privacy. Probes use a
-  random ID that rotates hourly and contain no account or device identifier.
-- The peer-to-peer mesh only connects when other devices are nearby. With a
-  single device, the app falls back to open traffic feeds, saved history, and an
-  optional TomTom seed. Traffic and transit features degrade gracefully offline.
-- Camera/photo access is used only for community street-level imagery and review
-  photos. Street imagery is on by default after onboarding and can be turned off
-  in Settings → Privacy; review photo sharing is opt-in.
-- Bluesky (AT Protocol) sign-in is only used to post place reviews; OpenStreetMap
-  sign-in is only used to submit map edits. Neither is required for the rest of
-  the app.
-- No advertising or analytics SDKs are included.
+HOW TO TRY IT
+- Allow location, search a place, tap Directions, then Start.
+- Offline maps: Profile → Manage Regions → download a region (or a whole
+  country). In Settings → Network → Mode "Offline", routing, posted speed
+  limits, search and the map keep working on the device.
 
-Map data is © OpenStreetMap contributors (ODbL). Full details in
-Settings → About and at https://polarismaps.app/privacy/.
+PRIVACY (what leaves the device)
+- Routing, posted speed limits, map display and search run on the device when
+  the region is downloaded. Otherwise the app asks open community servers
+  (OpenStreetMap-based: FOSSGIS Valhalla, Photon, Overpass, OpenFreeMap); the
+  position sent for search ranking is rounded to about 1 km.
+- "Traffic Telemetry" (Settings → Privacy, on by default, can be turned off)
+  shares anonymous speed samples with other devices over a peer-to-peer
+  network. Samples are signed with throwaway keys that live in memory only and
+  change every 10 minutes and at each trip; the first and last 800 m of every
+  trip are never shared; timestamps are rounded to 30 s. No account, device
+  identifier or advertising identifier is attached.
+- TomTom traffic is off unless the user turns it on (Settings → Privacy).
+- Camera and photo access are only used when the user captures street-level
+  imagery or adds a photo to a review. Photo location and device metadata are
+  removed before sharing.
+- OpenStreetMap sign-in is optional and only used to submit map edits.
+- No advertising or analytics SDKs.
+
+BACKGROUND LOCATION
+Used only while turn-by-turn guidance is running, so voice guidance continues
+with the screen locked or another app in front.
+
+PEER-TO-PEER
+With a single device there are no peers, so live traffic falls back to open
+traffic feeds and saved history. Everything else works the same.
+
+Map data © OpenStreetMap contributors (ODbL). Places include Overture Maps data.
+Privacy policy: https://parallaxmaps.voidnode.zip/privacy/
+Contact: parallax@voidnode.zip
