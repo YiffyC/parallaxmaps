@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import UIKit
 
 /// Native local HTTP tile server for Polaris Maps.
 ///
@@ -19,11 +20,15 @@ class PolarisTileServer: NSObject {
   private enum Source {
     case directory(String)
     case pmtiles(PolarisPmtilesArchive)
+    /// Tiles fetched on demand from `{z}/{x}/{y}` URL template (the traffic
+    /// overlay's delay tiles), so they can be filtered before MapLibre.
+    case remote(String)
 
     var path: String {
       switch self {
       case .directory(let path): return path
       case .pmtiles(let archive): return archive.path
+      case .remote: return "remote"
       }
     }
   }
@@ -162,7 +167,18 @@ class PolarisTileServer: NSObject {
     resolver resolve: @escaping RCTPromiseResolveBlock,
     rejecter reject: @escaping RCTPromiseRejectBlock
   ) {
-    guard let id = source["id"] as? String, let filePath = source["filePath"] as? String else {
+    guard let id = source["id"] as? String else {
+      reject("tile_server_invalid_source", "Source requires id and filePath", nil)
+      return
+    }
+    if let template = source["remoteUrlTemplate"] as? String, !template.isEmpty {
+      sourcesLock.lock()
+      sources[id] = .remote(template)
+      sourcesLock.unlock()
+      resolve(nil)
+      return
+    }
+    guard let filePath = source["filePath"] as? String else {
       reject("tile_server_invalid_source", "Source requires id and filePath", nil)
       return
     }
@@ -170,6 +186,56 @@ class PolarisTileServer: NSObject {
     sources[id] = .directory(filePath)
     sourcesLock.unlock()
     resolve(nil)
+  }
+
+  /// Fetched remote tiles for a few minutes (traffic changes slowly), so pans
+  /// and MapLibre re-requests do not each cost a provider request.
+  private static let remoteCache: NSCache<NSString, NSData> = {
+    let cache = NSCache<NSString, NSData>()
+    cache.totalCostLimit = 24 * 1024 * 1024
+    return cache
+  }()
+  private static let remoteTtlSeconds: TimeInterval = 180
+
+  private func serveRemote(
+    _ connection: NWConnection, template: String, tileSegments: [String], congestionOnly: Bool
+  ) {
+    guard tileSegments.count == 3,
+      let z = Int(tileSegments[0]), let x = Int(tileSegments[1]),
+      let y = Int((tileSegments[2] as NSString).deletingPathExtension),
+      (0...22).contains(z)
+    else {
+      respond(connection, status: "404 Not Found", contentType: "text/plain", body: Data("bad tile path".utf8))
+      return
+    }
+    let urlString = template
+      .replacingOccurrences(of: "{z}", with: String(z))
+      .replacingOccurrences(of: "{x}", with: String(x))
+      .replacingOccurrences(of: "{y}", with: String(y))
+    let bucket = Int(Date().timeIntervalSince1970 / Self.remoteTtlSeconds)
+    let cacheKey = "\(urlString)#\(bucket)#\(congestionOnly)" as NSString
+    if let hit = Self.remoteCache.object(forKey: cacheKey) {
+      respond(connection, status: "200 OK", contentType: "image/png", body: hit as Data, cacheMaxAge: 120)
+      return
+    }
+    guard let url = URL(string: urlString) else {
+      respond(connection, status: "404 Not Found", contentType: "text/plain", body: Data("bad url".utf8))
+      return
+    }
+    var request = URLRequest(url: url, timeoutInterval: 10)
+    request.setValue("PolarisMaps", forHTTPHeaderField: "User-Agent")
+    URLSession.shared.dataTask(with: request) { [weak self] data, response, _ in
+      guard let self else { return }
+      let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+      guard status == 200, let data, !data.isEmpty else {
+        self.respond(connection, status: "404 Not Found", contentType: "text/plain", body: Data("upstream \(status)".utf8))
+        return
+      }
+      let body =
+        congestionOnly ? (Self.congestionOnlyPng(data, cacheKey: urlString) ?? data) : data
+      Self.remoteCache.setObject(body as NSData, forKey: cacheKey, cost: body.count)
+      self.respond(connection, status: "200 OK", contentType: "image/png", body: body, cacheMaxAge: 120)
+    }.resume()
   }
 
   /// Register a PMTiles archive as a source.
@@ -320,7 +386,14 @@ class PolarisTileServer: NSObject {
     // request, never part of the file path: resolving it on disk looks for
     // `5678.png?v=3`, which cannot exist, and every cache-busted tile would
     // 404. Split before percent-decoding so a `%3F` inside a name survives.
-    let target = String(parts[1]).split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false)[0]
+    let targetParts = String(parts[1]).split(
+      separator: "?", maxSplits: 1, omittingEmptySubsequences: false)
+    let target = targetParts[0]
+    let query = targetParts.count > 1 ? String(targetParts[1]) : ""
+    // `only=congestion`: the traffic overlay wants slow/jammed roads only, so
+    // free-flow (green) pixels are made transparent. The cached PNG stays
+    // untouched for the speed sampler.
+    let congestionOnly = query.split(separator: "&").contains("only=congestion")
 
     // Percent-decode so font paths with spaces (e.g. "Noto%20Sans%20Regular")
     // resolve to the real on-disk directory names.
@@ -357,7 +430,17 @@ class PolarisTileServer: NSObject {
       }
 
       let contentType = Self.contentType(for: fileUrl.pathExtension)
+      if congestionOnly, fileUrl.pathExtension.lowercased() == "png" {
+        let body = Self.congestionOnlyPng(data, cacheKey: fileUrl.path) ?? data
+        respond(connection, status: "200 OK", contentType: contentType, body: body, cacheMaxAge: 900)
+        return
+      }
       respond(connection, status: "200 OK", contentType: contentType, body: data, cacheMaxAge: 900)
+
+    case .remote(let template):
+      serveRemote(
+        connection, template: template, tileSegments: Array(segments.dropFirst()),
+        congestionOnly: congestionOnly)
 
     case .pmtiles(let archive):
       // Path shape is the same as the unpacked tree: {z}/{x}/{y}.pbf, so the
@@ -427,6 +510,56 @@ class PolarisTileServer: NSObject {
     connection.send(content: response, completion: .contentProcessed { _ in
       connection.cancel()
     })
+  }
+
+  /// Filtered tiles keyed by path + source size, so a re-seeded tile (new
+  /// bytes) is filtered again.
+  private static let congestionCache: NSCache<NSString, NSData> = {
+    let cache = NSCache<NSString, NSData>()
+    cache.totalCostLimit = 16 * 1024 * 1024
+    return cache
+  }()
+
+  /// Keeps only congested roads of a TomTom relative/delay flow tile: green and
+  /// yellow pixels become transparent; orange, red and dark red stay. (Absolute
+  /// tiles colour by speed, not congestion — do not filter those.) Nil when
+  /// undecodable.
+  static func congestionOnlyPng(_ data: Data, cacheKey: String) -> Data? {
+    let key = "\(cacheKey)#\(data.count)" as NSString
+    if let hit = congestionCache.object(forKey: key) { return hit as Data }
+    guard let image = UIImage(data: data)?.cgImage else { return nil }
+    let width = image.width
+    let height = image.height
+    guard width > 0, height > 0, width <= 1024, height <= 1024 else { return nil }
+    var pixels = [UInt8](repeating: 0, count: width * height * 4)
+    guard
+      let context = CGContext(
+        data: &pixels, width: width, height: height, bitsPerComponent: 8,
+        bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    else { return nil }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    var i = 0
+    while i < pixels.count {
+      let r = Int(pixels[i])
+      let g = Int(pixels[i + 1])
+      let a = pixels[i + 3]
+      // Premultiplied, so the r/g comparison holds at any alpha. Keep a pixel
+      // only when it is clearly orange/red (r > 1.5 g): green and the yellow
+      // "slightly slower" of the delay style are dropped.
+      if a > 0, r * 10 <= g * 15 {
+        pixels[i] = 0
+        pixels[i + 1] = 0
+        pixels[i + 2] = 0
+        pixels[i + 3] = 0
+      }
+      i += 4
+    }
+    guard let filtered = context.makeImage(),
+      let png = UIImage(cgImage: filtered).pngData()
+    else { return nil }
+    congestionCache.setObject(png as NSData, forKey: key, cost: png.count)
+    return png
   }
 
   private static func contentType(for ext: String) -> String {

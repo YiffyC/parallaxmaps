@@ -102,7 +102,7 @@ class CarPlayInstrumentClusterSceneDelegate: UIResponder,
     _ templateApplicationInstrumentClusterScene: CPTemplateApplicationInstrumentClusterScene,
     didConnect instrumentClusterController: CPInstrumentClusterController
   ) {
-    instrumentClusterController.inactiveDescriptionVariants = ["Polaris Maps"]
+    instrumentClusterController.inactiveDescriptionVariants = ["Parallax Maps"]
   }
 
   func templateApplicationInstrumentClusterScene(

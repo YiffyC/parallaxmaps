@@ -21,10 +21,15 @@ RCT_EXTERN_METHOD(showIncidentAlert:(NSDictionary *)data)
 RCT_EXTERN_METHOD(showFasterRouteAlert:(NSDictionary *)data)
 
 RCT_EXTERN_METHOD(updateIncidents:(NSArray *)incidents)
+RCT_EXTERN_METHOD(updateZoneLines:(NSArray *)lines)
 
 RCT_EXTERN_METHOD(updateMapStyle:(NSString *)json)
 
 RCT_EXTERN_METHOD(updateRouteTraffic:(NSArray *)ranges)
+
+RCT_EXTERN_METHOD(updateIdleSpeedLimit:(double)value unit:(NSString *)unit)
+
+RCT_EXTERN_METHOD(setVoicePromptActive:(BOOL)active)
 
 RCT_EXTERN_METHOD(showReroutingAlert)
 

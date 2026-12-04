@@ -85,6 +85,96 @@ class PolarisValhalla: NSObject {
         }
     }
 
+    // MARK: - speedLimitsAlong
+
+    /// Posted limits along a route, computed on the device from the loaded
+    /// graph — the offline replacement for sending the whole route to a public
+    /// `trace_attributes` server.
+    ///
+    /// `points` are `{lat, lng}` vertices of the active route, in order: the
+    /// first and last become the route ends and the rest `through` locations,
+    /// so the engine follows the same roads. The OSRM serializer is the one
+    /// that emits per-segment `shape_attributes` (the native JSON one drops
+    /// them), so the request asks for `format: osrm` with the speed-limit and
+    /// length attributes. Resolves `{ lengths: [m], limits: [km/h | -1] }`, one
+    /// entry per shape segment across all legs; -1 means unknown or no limit.
+    @objc func speedLimitsAlong(_ points: NSArray, costing: NSString, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+        serialQueue.async { [weak self] in
+            guard let self = self, self.isInitialized, let valhalla = self.valhallaInstance else {
+                reject("VALHALLA_NOT_INITIALIZED", "Valhalla routing engine is not initialized. Call initialize() first.", nil)
+                return
+            }
+            guard Self.hasValidWaypoints(points) else {
+                reject("VALHALLA_INVALID_WAYPOINT", "speedLimitsAlong needs two or more valid points.", nil)
+                return
+            }
+            let valid = points.compactMap { wp -> (Double, Double)? in
+                guard let dict = wp as? NSDictionary else { return nil }
+                let lat = (dict["lat"] as? NSNumber)?.doubleValue ?? .nan
+                let lng = (dict["lng"] as? NSNumber)?.doubleValue ?? .nan
+                return Self.isValidCoordinate(lat: lat, lng: lng) ? (lat, lng) : nil
+            }
+            let locations: [[String: Any]] = valid.enumerated().map { index, point in
+                let isEnd = index == 0 || index == valid.count - 1
+                return ["lat": point.0, "lon": point.1, "type": isEnd ? "break" : "through"]
+            }
+            let request: [String: Any] = [
+                "locations": locations,
+                "costing": (costing as String) == "transit" ? "auto" : (costing as String),
+                "format": "osrm",
+                "shape_format": "polyline6",
+                "directions_type": "none",
+                "filters": [
+                    "attributes": ["shape_attributes.speed_limit", "shape_attributes.length"],
+                    "action": "include",
+                ],
+            ]
+            do {
+                let data = try JSONSerialization.data(withJSONObject: request)
+                guard let raw = String(data: data, encoding: .utf8) else {
+                    reject("VALHALLA_ENCODING", "speedLimitsAlong request is not UTF-8.", nil)
+                    return
+                }
+                let result = valhalla.route(rawRequest: raw)
+                guard
+                    let resultData = result.data(using: .utf8),
+                    let json = try JSONSerialization.jsonObject(with: resultData) as? [String: Any]
+                else {
+                    reject("VALHALLA_ROUTE_ERROR", "speedLimitsAlong: unreadable engine response.", nil)
+                    return
+                }
+                guard let routes = json["routes"] as? [[String: Any]], let route = routes.first else {
+                    let message = (json["error"] as? String) ?? (json["message"] as? String) ?? "no route"
+                    reject("VALHALLA_ROUTE_ERROR", "speedLimitsAlong: \(message)", nil)
+                    return
+                }
+                var lengths: [Double] = []
+                var limits: [Int] = []
+                for leg in (route["legs"] as? [[String: Any]]) ?? [] {
+                    guard
+                        let annotation = leg["annotation"] as? [String: Any],
+                        let distances = annotation["distance"] as? [NSNumber],
+                        let maxspeeds = annotation["maxspeed"] as? [[String: Any]]
+                    else { continue }
+                    for (index, distance) in distances.enumerated() {
+                        lengths.append(distance.doubleValue)
+                        let entry = index < maxspeeds.count ? maxspeeds[index] : [:]
+                        let speed = (entry["speed"] as? NSNumber)?.doubleValue
+                        let unit = entry["unit"] as? String
+                        if let speed = speed, speed > 0 {
+                            limits.append(Int((unit == "mph" ? speed * 1.609344 : speed).rounded()))
+                        } else {
+                            limits.append(-1)
+                        }
+                    }
+                }
+                resolve(["lengths": lengths, "limits": limits])
+            } catch let error {
+                reject("VALHALLA_ROUTE_ERROR", "speedLimitsAlong failed: \(error.localizedDescription)", error)
+            }
+        }
+    }
+
     // MARK: - reroute
 
     @objc func reroute(_ currentPosition: NSDictionary, destination: NSDictionary, costing: NSString, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
@@ -119,6 +209,7 @@ class PolarisValhalla: NSObject {
                     ],
                     costing: self.mapCostingModel(costing as String),
                     units: .km,
+                    language: Self.instructionLanguage(),
                     directionsType: .instructions,
                     format: .json
                 )
@@ -222,10 +313,21 @@ class PolarisValhalla: NSObject {
             costing: mapCostingModel(costing),
             costingOptions: costingOptions,
             units: .km,
+            language: Self.instructionLanguage(),
             directionsType: .instructions,
             format: .json,
             alternates: alternates
         )
+    }
+
+    /// Narrative language for maneuver text and voice prompts: the device's
+    /// preferred language when Valhalla ships it ("fr" → fr-FR), else Valhalla's
+    /// default (en-US).
+    static func instructionLanguage() -> ValhallaLanguages? {
+        guard let preferred = Locale.preferredLanguages.first else { return nil }
+        if let exact = ValhallaLanguages(rawValue: preferred) { return exact }
+        let language = preferred.split(separator: "-").first.map(String.init) ?? preferred
+        return ValhallaLanguages.allCases.first { $0.rawValue.hasPrefix(language + "-") }
     }
 
     private func mapCostingModel(_ costing: String) -> CostingModel {
