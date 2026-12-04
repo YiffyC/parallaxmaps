@@ -7,13 +7,23 @@
  */
 
 let mockAppState = 'active';
-jest.mock('react-native', () => ({
-  AppState: {
-    get currentState() {
-      return mockAppState;
+// Only what this suite controls is replaced; the rest of react-native stays
+// real, since expo's lazy `fetch` global needs Platform and the native module
+// registry.
+jest.mock('react-native', () => {
+  const actual = jest.requireActual('react-native');
+  const overrides: Record<string, unknown> = {
+    AppState: {
+      get currentState() {
+        return mockAppState;
+      },
     },
-  },
-}));
+  };
+  return new Proxy(actual, {
+    get: (target, key) =>
+      typeof key === 'string' && key in overrides ? overrides[key] : target[key],
+  });
+});
 
 const mockRefresh = jest.fn();
 const mockCongestionCheck = jest.fn();

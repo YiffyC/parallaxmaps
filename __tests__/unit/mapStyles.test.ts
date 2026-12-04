@@ -283,12 +283,23 @@ describe('satelliteStyle', () => {
   });
 
   it('should request transparent PNG for providers that paint blank no-data tiles', () => {
+    // Only templates with a known image-format parameter can be reshaped; a
+    // cached `/tile/{z}/{y}/{x}` endpoint has none and is left as registered
+    // (see `requestTransparent`).
+    const hasFormat = (url: string) => /format=(image\/jpeg|jpg)/i.test(url);
+    let reshaped = 0;
     for (const provider of REGIONAL_ORTHOPHOTO_SOURCES) {
       if (!provider.transparentBlank || !envReady(provider)) continue;
       const tiles: string[] = style.sources[provider.id].tiles;
-      expect(tiles[0]).toMatch(/format=image\/png|format=png32/i);
-      expect(tiles[0]).toMatch(/transparent=true/i);
+      if (hasFormat(provider.tiles[0])) {
+        reshaped += 1;
+        expect(tiles[0]).toMatch(/format=image\/png|format=png32/i);
+        expect(tiles[0]).toMatch(/transparent=true/i);
+      } else {
+        expect(tiles[0].startsWith(provider.tiles[0])).toBe(true);
+      }
     }
+    expect(reshaped).toBeGreaterThan(0);
   });
 
   it('should carry the registry minzoom onto each regional source', () => {

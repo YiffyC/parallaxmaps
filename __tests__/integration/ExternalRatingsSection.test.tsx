@@ -173,7 +173,7 @@ describe('ExternalRatingsSection', () => {
 
     await waitFor(() => expect(screen.getByTestId('external-ratings-combined')).toBeTruthy());
     expect(screen.getByTestId('external-ratings-combined-rating').props.children).toBe('4.5');
-    expect(screen.getByText('2,345 reviews')).toBeTruthy();
+    expect(screen.getByText(`${(2345).toLocaleString()} reviews`)).toBeTruthy();
     expect(screen.getByTestId('external-ratings-pill-tripadvisor')).toBeTruthy();
     expect(screen.queryByTestId('external-ratings-pill-yelp')).toBeNull();
   });
@@ -262,7 +262,7 @@ describe('ExternalRatingsSection', () => {
     await waitFor(() => expect(screen.getByTestId('external-ratings-pill-yelp')).toBeTruthy());
     // Combined: (4.5*2345 + 4.2*321) / (2345 + 321) = 4.46 -> "4.5"
     expect(screen.getByTestId('external-ratings-combined-rating').props.children).toBe('4.5');
-    expect(screen.getByText('2,666 reviews')).toBeTruthy();
+    expect(screen.getByText(`${(2666).toLocaleString()} reviews`)).toBeTruthy();
     expect(screen.getByTestId('external-ratings-pill-tripadvisor')).toBeTruthy();
   });
 
@@ -296,7 +296,7 @@ describe('ExternalRatingsSection', () => {
     // No listing navigation: the card answered.
     await waitFor(() => expect(screen.getByTestId('external-ratings-combined')).toBeTruthy());
     expect(screen.getByTestId('external-ratings-combined-rating').props.children).toBe('4.5');
-    expect(screen.getByText('2,345 reviews')).toBeTruthy();
+    expect(screen.getByText(`${(2345).toLocaleString()} reviews`)).toBeTruthy();
     expect(screen.getByTestId('external-ratings-pill-tripadvisor')).toBeTruthy();
   });
 

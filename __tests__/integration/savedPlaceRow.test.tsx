@@ -77,7 +77,7 @@ describe('SavedPlaceRow', () => {
     );
 
     expect(screen.getByText('4.5')).toBeTruthy();
-    expect(screen.getByText('(2,345)')).toBeTruthy();
+    expect(screen.getByText(`(${(2345).toLocaleString()})`)).toBeTruthy();
     expect(screen.getByText('Tripadvisor · Yelp')).toBeTruthy();
   });
 

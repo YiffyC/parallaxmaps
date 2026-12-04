@@ -111,15 +111,18 @@ export const SECONDS_PER_DAY = 86_400;
 /**
  * GTFS day bit for a date: bit 0 = Monday … bit 6 = Sunday.
  *
- * JS `getUTCDay()` is 0 = Sunday, so Monday-based feeds need the shift.
+ * Local calendar day, like `serviceDayFor` (local midnight): GTFS service days
+ * are the agency's local days, and reading the UTC day of a local midnight
+ * gave the *previous* day east of Greenwich (all of Europe). JS `getDay()` is
+ * 0 = Sunday, so Monday-based feeds need the shift.
  */
 export function dayBit(date: Date): number {
-  return 1 << ((date.getUTCDay() + 6) % 7);
+  return 1 << ((date.getDay() + 6) % 7);
 }
 
 /** `YYYYMMDD` integer for a date, matching GTFS `start_date`/`end_date`. */
 export function yyyymmdd(date: Date): number {
-  return date.getUTCFullYear() * 10_000 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate();
+  return date.getFullYear() * 10_000 + (date.getMonth() + 1) * 100 + date.getDate();
 }
 
 /** Seconds since local midnight for a date-time, clamped at 0. */

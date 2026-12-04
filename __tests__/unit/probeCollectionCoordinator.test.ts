@@ -17,12 +17,22 @@ jest.mock('expo-crypto', () => ({
   randomUUID: jest.fn(() => '00000000000000000000000000000000'),
 }));
 
-jest.mock('react-native', () => ({
-  AppState: {
-    currentState: 'active',
-    addEventListener: jest.fn(() => ({ remove: jest.fn() })),
-  },
-}));
+// Only what this suite controls is replaced; the rest of react-native stays
+// real, since expo's lazy `fetch` global needs Platform and the native module
+// registry.
+jest.mock('react-native', () => {
+  const actual = jest.requireActual('react-native');
+  const overrides: Record<string, unknown> = {
+    AppState: {
+      currentState: 'active',
+      addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+    },
+  };
+  return new Proxy(actual, {
+    get: (target, key) =>
+      typeof key === 'string' && key in overrides ? overrides[key] : target[key],
+  });
+});
 
 jest.mock('../../src/services/traffic/probeCollector', () => ({
   startProbeCollector: jest.fn(),
