@@ -8,6 +8,12 @@ interface PermissionPreferences {
   imagerySharingEnabled: boolean;
   /** Opt-in: publish review photos to peers by content hash. */
   reviewPhotoSharingEnabled: boolean;
+  /**
+   * Opt-in: fill traffic gaps from TomTom. Its tiles and ETA requests reveal
+   * the map area and the route to a commercial server, so live traffic comes
+   * from peers, open feeds and local history unless the user turns this on.
+   */
+  tomtomTrafficEnabled: boolean;
 }
 
 export interface RoutePreferences {
@@ -17,6 +23,14 @@ export interface RoutePreferences {
 }
 
 export type ThemeMode = 'system' | 'light' | 'dark';
+
+/**
+ * What the app may reach on the network (see `services/network/networkMode`):
+ * `full` everything; `open` no commercial or keyed API (mesh and open
+ * community services stay); `offline` nothing but loopback, except a download
+ * the user starts.
+ */
+export type NetworkMode = 'full' | 'open' | 'offline';
 
 /** Sort order for the places inside a saved list. */
 export type PlaceSortMode = 'recent' | 'name' | 'distance';
@@ -102,8 +116,16 @@ interface PersistedSettings {
   streetView: StreetViewPreferences;
   dashCam: DashCamPreferences;
   themeMode: ThemeMode;
+  networkMode: NetworkMode;
   useMetric: boolean;
   voiceGuidanceEnabled: boolean;
+  /** Announce speed-camera control zones during driving navigation. */
+  speedCheckZonesEnabled: boolean;
+  /**
+   * Keep the speed cameras of downloaded regions on the device, so control
+   * zones work without network. Opt-in: off until the user enables it.
+   */
+  speedCameraOfflineEnabled: boolean;
   /** Automatically advance to the next waypoint leg on arrival. */
   navigationAutoAdvanceLegs: boolean;
   /** Automatically end navigation shortly after reaching the destination. */
@@ -150,8 +172,11 @@ interface SettingsState extends PersistedSettings {
   setStreetView: (prefs: Partial<StreetViewPreferences>) => void;
   setDashCam: (prefs: Partial<DashCamPreferences>) => void;
   setThemeMode: (mode: ThemeMode) => void;
+  setNetworkMode: (mode: NetworkMode) => void;
   setUseMetric: (metric: boolean) => void;
   setVoiceGuidanceEnabled: (enabled: boolean) => void;
+  setSpeedCheckZonesEnabled: (enabled: boolean) => void;
+  setSpeedCameraOfflineEnabled: (enabled: boolean) => void;
   setNavigationAutoAdvanceLegs: (enabled: boolean) => void;
   setNavigationAutoEnd: (enabled: boolean) => void;
   setPlaceSort: (mode: PlaceSortMode) => void;
@@ -178,6 +203,7 @@ const DEFAULT_SETTINGS: PersistedSettings = {
     poiContributionsEnabled: true,
     imagerySharingEnabled: true,
     reviewPhotoSharingEnabled: false,
+    tomtomTrafficEnabled: false,
   },
   routePreferences: {
     avoidTolls: false,
@@ -204,8 +230,11 @@ const DEFAULT_SETTINGS: PersistedSettings = {
     maxBytes: 2 * 1024 * 1024 * 1024,
   },
   themeMode: 'system',
-  useMetric: false,
+  networkMode: 'full',
+  useMetric: defaultUsesMetric(),
   voiceGuidanceEnabled: true,
+  speedCheckZonesEnabled: true,
+  speedCameraOfflineEnabled: false,
   navigationAutoAdvanceLegs: true,
   navigationAutoEnd: true,
   placeSort: 'recent',
@@ -219,6 +248,24 @@ const DEFAULT_SETTINGS: PersistedSettings = {
   // Default: seed only where no desktop relay covers the region.
   deviceSeeding: 'auto',
 };
+
+/**
+ * Metric unless the device region drives in miles (US, UK, Liberia, Myanmar).
+ * Only the first-launch default: a saved choice always wins.
+ */
+export function defaultUsesMetric(locale?: string): boolean {
+  let resolved = locale;
+  if (!resolved) {
+    try {
+      resolved = Intl.DateTimeFormat().resolvedOptions().locale;
+    } catch {
+      return false;
+    }
+  }
+  const region = resolved.split(/[-_]/)[1]?.toUpperCase();
+  if (!region) return false;
+  return !['US', 'GB', 'LR', 'MM'].includes(region);
+}
 
 function loadSettings(): PersistedSettings {
   const raw = storage.getString(STORAGE_KEY);
@@ -255,6 +302,10 @@ function loadSettings(): PersistedSettings {
           parsed.deviceSeeding === 'always' || parsed.deviceSeeding === 'never'
             ? parsed.deviceSeeding
             : 'auto',
+        networkMode:
+          parsed.networkMode === 'open' || parsed.networkMode === 'offline'
+            ? parsed.networkMode
+            : 'full',
       };
     } catch {
       // ignore corrupt data
@@ -272,8 +323,11 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
       streetView: state.streetView,
       dashCam: state.dashCam,
       themeMode: state.themeMode,
+      networkMode: state.networkMode,
       useMetric: state.useMetric,
       voiceGuidanceEnabled: state.voiceGuidanceEnabled,
+      speedCheckZonesEnabled: state.speedCheckZonesEnabled,
+      speedCameraOfflineEnabled: state.speedCameraOfflineEnabled,
       navigationAutoAdvanceLegs: state.navigationAutoAdvanceLegs,
       navigationAutoEnd: state.navigationAutoEnd,
       placeSort: state.placeSort,
@@ -311,12 +365,24 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
       set({ themeMode });
       persist();
     },
+    setNetworkMode: (networkMode) => {
+      set({ networkMode });
+      persist();
+    },
     setUseMetric: (useMetric) => {
       set({ useMetric });
       persist();
     },
     setVoiceGuidanceEnabled: (voiceGuidanceEnabled) => {
       set({ voiceGuidanceEnabled });
+      persist();
+    },
+    setSpeedCheckZonesEnabled: (speedCheckZonesEnabled) => {
+      set({ speedCheckZonesEnabled });
+      persist();
+    },
+    setSpeedCameraOfflineEnabled: (speedCameraOfflineEnabled) => {
+      set({ speedCameraOfflineEnabled });
       persist();
     },
     setNavigationAutoAdvanceLegs: (navigationAutoAdvanceLegs) => {

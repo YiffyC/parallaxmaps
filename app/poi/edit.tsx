@@ -6,6 +6,7 @@ import { submitEdit } from '../../src/services/poi/editService';
 import { Button, LoadingSpinner, ErrorBoundary } from '../../src/components/common';
 import { colors, spacing, typography, borderRadius } from '../../src/constants/theme';
 import type { Place, PlaceStatus } from '../../src/models/poi';
+import { t } from '@/i18n';
 
 export default function POIEditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -51,7 +52,7 @@ export default function POIEditScreen() {
       changes.push({ field: 'status', oldVal: place.status, newVal: status });
 
     if (changes.length === 0) {
-      Alert.alert('No Changes', 'No changes detected to submit.');
+      Alert.alert(t('No Changes'), t('No changes detected to submit.'));
       return;
     }
 
@@ -60,11 +61,11 @@ export default function POIEditScreen() {
       for (const change of changes) {
         await submitEdit('place', id, change.field, change.oldVal, change.newVal);
       }
-      Alert.alert('Edit Submitted', 'Your edit has been submitted for community review.', [
+      Alert.alert(t('Edit Submitted'), t('Your edit has been submitted for community review.'), [
         { text: 'OK', onPress: () => router.back() },
       ]);
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      Alert.alert(t('Error'), (e as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -81,7 +82,7 @@ export default function POIEditScreen() {
   if (!place) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>Place not found</Text>
+        <Text style={styles.errorText}>{t('Place not found')}</Text>
       </View>
     );
   }
@@ -93,34 +94,34 @@ export default function POIEditScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={styles.heading}>Suggest Edit</Text>
-        <Text style={styles.subheading}>Changes will be reviewed by the community</Text>
+        <Text style={styles.heading}>{t('Suggest Edit')}</Text>
+        <Text style={styles.subheading}>{t('Changes will be reviewed by the community')}</Text>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Name</Text>
+          <Text style={styles.label}>{t('Name')}</Text>
           <TextInput
             style={styles.input}
             value={name}
             onChangeText={setName}
-            placeholder="Place name"
+            placeholder={t('Place name')}
             placeholderTextColor={colors.textSecondary}
           />
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Phone</Text>
+          <Text style={styles.label}>{t('Phone')}</Text>
           <TextInput
             style={styles.input}
             value={phone}
             onChangeText={setPhone}
-            placeholder="Phone number"
+            placeholder={t('Phone number')}
             placeholderTextColor={colors.textSecondary}
             keyboardType="phone-pad"
           />
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Website</Text>
+          <Text style={styles.label}>{t('Website')}</Text>
           <TextInput
             style={styles.input}
             value={website}
@@ -133,7 +134,7 @@ export default function POIEditScreen() {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Hours</Text>
+          <Text style={styles.label}>{t('Hours')}</Text>
           <TextInput
             style={[styles.input, styles.multiline]}
             value={hours}
@@ -146,13 +147,17 @@ export default function POIEditScreen() {
         </View>
 
         <View style={styles.field}>
-          <Text style={styles.label}>Status</Text>
+          <Text style={styles.label}>{t('Status')}</Text>
           <View style={styles.statusRow}>
             {(['open', 'closed_temporarily', 'closed_permanently'] as const).map((s) => (
               <Button
                 key={s}
                 title={
-                  s === 'open' ? 'Open' : s === 'closed_temporarily' ? 'Temp Closed' : 'Closed'
+                  s === 'open'
+                    ? t('Open')
+                    : s === 'closed_temporarily'
+                      ? t('Temp Closed')
+                      : t('Closed')
                 }
                 variant={status === s ? 'primary' : 'outline'}
                 size="sm"
@@ -164,12 +169,12 @@ export default function POIEditScreen() {
 
         <View style={styles.actions}>
           <Button
-            title={submitting ? 'Submitting…' : 'Submit Edit'}
+            title={submitting ? t('Submitting…') : t('Submit Edit')}
             onPress={handleSubmit}
             variant="primary"
             disabled={submitting}
           />
-          <Button title="Cancel" onPress={() => router.back()} variant="outline" />
+          <Button title={t('Cancel')} onPress={() => router.back()} variant="outline" />
         </View>
       </ScrollView>
     </ErrorBoundary>

@@ -9,6 +9,8 @@
 import type { OsmPoi } from '../poi/osmFetcher';
 import { withTimeout } from './abortUtils';
 import { isAddressQuery } from './queryParser';
+import { coarseLocation } from '../../utils/coarseLocation';
+import { APP_USER_AGENT } from '../../constants/userAgent';
 
 const PHOTON_BASE_URL = 'https://photon.komoot.io/api';
 const PHOTON_TIMEOUT_MS = 5_000;
@@ -61,10 +63,13 @@ export async function searchPhoton(
   if (!query.trim()) return [];
   if (opts?.signal?.aborted) return [];
 
+  // Photon only uses the position to rank nearby results first: a ~1 km grid
+  // does that just as well without telling a third party where the user is.
+  const bias = coarseLocation(lat, lng);
   const params = new URLSearchParams({
     q: query,
-    lat: String(lat),
-    lon: String(lng),
+    lat: String(bias.lat),
+    lon: String(bias.lng),
     zoom: String(Math.round(zoom)),
     limit: String(limit),
     lang,
@@ -86,7 +91,7 @@ export async function searchPhoton(
 
   try {
     const res = await fetch(`${PHOTON_BASE_URL}?${params.toString()}`, {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: 'application/json', 'User-Agent': APP_USER_AGENT },
       signal,
     });
 

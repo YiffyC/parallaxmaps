@@ -14,6 +14,8 @@ import type {
   LaneDirection,
   LaneGuidance,
 } from '../../models/route';
+import { appLanguage } from '../../i18n';
+import { APP_USER_AGENT } from '../../constants/userAgent';
 
 let initialized = false;
 
@@ -430,7 +432,7 @@ async function fetchSingleEndpoint(
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'User-Agent': APP_USER_AGENT },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
@@ -531,7 +533,11 @@ async function computeRouteOnline(
         use_ferry: options?.avoidFerries ? 0 : 1,
       },
     },
-    directions_options: { units: 'kilometers' },
+    // Maneuver text and voice prompts in the app language (Valhalla: en-US default).
+    directions_options: {
+      units: 'kilometers',
+      ...(appLanguage() === 'fr' ? { language: 'fr-FR' } : {}),
+    },
   };
 
   let res: Response;

@@ -1,5 +1,6 @@
 import { Alert } from 'react-native';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { t } from '../../i18n';
 
 export type DashCamStartPreference = 'every-drive' | 'manual';
 
@@ -13,14 +14,13 @@ export type DashCamStartPreference = 'every-drive' | 'manual';
 export function askDashCamStartPreference(): Promise<DashCamStartPreference> {
   return new Promise((resolve) => {
     Alert.alert(
-      'Record your drives?',
-      'Polaris can start the dash cam automatically every time navigation begins. ' +
-        'Footage stays on this device — nothing is uploaded — and the oldest clips ' +
-        'are deleted once the time or storage limit is reached. ' +
-        'Change this anytime in Settings → Dash cam.',
+      t('Record your drives?'),
+      t(
+        'Parallax can start the dash cam automatically every time navigation begins. Footage stays on this device — nothing is uploaded — and the oldest clips are deleted once the time or storage limit is reached. Change this anytime in Settings → Dash cam.',
+      ),
       [
         {
-          text: 'Not now',
+          text: t('Not now'),
           style: 'cancel',
           onPress: () => {
             useSettingsStore.getState().setDashCam({
@@ -31,7 +31,7 @@ export function askDashCamStartPreference(): Promise<DashCamStartPreference> {
           },
         },
         {
-          text: 'Every drive',
+          text: t('Every drive'),
           onPress: () => {
             useSettingsStore.getState().setDashCam({
               autoStart: true,

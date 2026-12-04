@@ -493,3 +493,55 @@ describe('category membership', () => {
     expect(ranked[0].poi.name).toBe('Airport');
   });
 });
+
+// ---------------------------------------------------------------------------
+// Category words in another language
+// ---------------------------------------------------------------------------
+
+describe('scoreAndRank — French category words', () => {
+  // Nevers town centre; the near bakery is 200 m away, the named one ~2 km.
+  const ref = { lat: 46.99, lng: 3.159 };
+  const near = makePoi({
+    name: 'Cote Pain',
+    lat: 46.9918,
+    lng: 3.159,
+    type: 'shop',
+    subtype: 'bakery',
+    tags: { name: 'Cote Pain', shop: 'bakery' },
+  });
+  const named = makePoi({
+    name: 'Boulangerie Ferrand',
+    lat: 47.008,
+    lng: 3.159,
+    type: 'shop',
+    subtype: 'bakery',
+    tags: { name: 'Boulangerie Ferrand', shop: 'bakery' },
+  });
+
+  it('scores a bakery not named "Boulangerie" the same for "boulangerie" and "bakery"', () => {
+    const fr = scoreAndRank([near], parseSearchQuery('boulangerie'), ref.lat, ref.lng)[0].score;
+    const en = scoreAndRank([near], parseSearchQuery('bakery'), ref.lat, ref.lng)[0].score;
+    // Within 2 of 100 points: the two words take slightly different text paths.
+    expect(Math.abs(fr - en)).toBeLessThan(2);
+  });
+
+  it('does not let a shop merely called "Boulangerie" far away outrank nearby bakeries', () => {
+    const generic = makePoi({
+      name: 'Boulangerie',
+      lat: 47.125,
+      lng: 3.159,
+      type: 'shop',
+      subtype: 'bakery',
+      tags: { name: 'Boulangerie', shop: 'bakery' },
+    });
+    const ranked = scoreAndRank([generic, near], parseSearchQuery('boulangerie'), ref.lat, ref.lng);
+    expect(ranked[0].poi.name).toBe('Cote Pain');
+  });
+
+  it('gives a category member the tag signal whatever the query language', () => {
+    // "bakery" also hits the shop's name-free tag path; "boulangerie" must get
+    // at least the same category signal instead of zero.
+    expect(textMatchScore(near, parseSearchQuery('boulangerie'))).toBeGreaterThan(0.5);
+    expect(textMatchScore(named, parseSearchQuery('boulangerie'))).toBeGreaterThan(0.5);
+  });
+});

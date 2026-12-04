@@ -16,9 +16,11 @@
  * an embedded commercial key confidential. See the traffic README.
  */
 
+import { allowsCommercialApis } from '../network/networkMode';
 import { tomtomApiKey } from '../../constants/config';
 import { isFeatureEnabled } from '../config/remoteConfig';
 import { logDiagnostic } from '../diagnostics/diagnosticsLog';
+import { useSettingsStore } from '../../stores/settingsStore';
 
 /** Maximum TomTom requests one app session may issue across every surface. */
 export const TOMTOM_SESSION_REQUEST_BUDGET = 400;
@@ -33,9 +35,18 @@ let requestsUsed = 0;
 let blockedUntil = 0;
 let consecutiveFailures = 0;
 
-/** True when a key is configured and the remote kill switch allows the bridge. */
+/**
+ * True when a key is configured, the user opted in (off by default: TomTom
+ * sees the map area and the route), the remote kill switch allows the bridge
+ * and the network mode allows commercial APIs.
+ */
 export function isTomTomConfigured(): boolean {
-  return tomtomApiKey.length > 0 && isFeatureEnabled('tomtomBridge');
+  return (
+    tomtomApiKey.length > 0 &&
+    useSettingsStore.getState().permissions.tomtomTrafficEnabled === true &&
+    isFeatureEnabled('tomtomBridge') &&
+    allowsCommercialApis()
+  );
 }
 
 /** True when a request may be issued right now (key, budget, breaker). */

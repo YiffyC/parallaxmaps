@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { buildTransitSteps } from '../../services/transit/transitSteps';
 import type { OtpItinerary } from '../../models/transit';
+import { t } from '@/i18n';
 
 interface TransitStepThroughProps {
   visible: boolean;
@@ -43,19 +44,19 @@ export function TransitStepThrough({ visible, itinerary, onClose }: TransitStepT
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.header}>
-            <Text style={styles.title}>Trip steps</Text>
+            <Text style={styles.title}>{t('Trip steps')}</Text>
             <Pressable
               onPress={onClose}
               hitSlop={12}
               accessibilityRole="button"
-              accessibilityLabel="Close trip steps"
+              accessibilityLabel={t('Close trip steps')}
             >
               <Ionicons name="close" size={22} color="#fff" />
             </Pressable>
           </View>
 
           {steps.length === 0 ? (
-            <Text style={styles.empty}>No steps available</Text>
+            <Text style={styles.empty}>{t('No steps available')}</Text>
           ) : (
             <ScrollView showsVerticalScrollIndicator={false}>
               {steps.map((step) => (

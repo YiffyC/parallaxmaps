@@ -5,6 +5,7 @@
 
 import { computeOsrmRoute, isOsrmSupported } from '../../src/services/routing/osrmClient';
 import { decodePolyline, encodePolyline } from '../../src/utils/polyline';
+import { __setAppLanguageForTests } from '../../src/i18n';
 
 const mockFetch = jest.fn() as jest.MockedFunction<typeof fetch>;
 
@@ -158,6 +159,21 @@ describe('computeOsrmRoute', () => {
     expect(start.instruction).toBe('Start on Main Street');
     expect(start.verbalPreTransition).toBe('Start on Main Street');
     expect(turn.instruction).toBe('Turn right onto Broadway');
+  });
+
+  it('writes the instructions in French on a French device', async () => {
+    __setAppLanguageForTests('fr');
+    try {
+      mockFetch.mockResolvedValue(ok(osrmResponse()));
+      const [route] = await computeOsrmRoute(waypoints, 'auto');
+      const [start, turn, arrive] = route.legs[0].maneuvers;
+
+      expect(start.instruction).toBe('Départ sur Main Street');
+      expect(turn.instruction).toBe('Tournez à droite sur Broadway');
+      expect(arrive.instruction).toBe('Vous arrivez à destination');
+    } finally {
+      __setAppLanguageForTests('en');
+    }
   });
 
   it('keeps shape indices continuous across steps and drops the joint duplicate', async () => {

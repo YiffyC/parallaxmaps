@@ -60,6 +60,7 @@ import {
   isWithinHorizon,
   type HorizonPolicy,
 } from './searchHorizon';
+import { placeTypeLabel } from '../../i18n/placeTypes';
 
 // ---------------------------------------------------------------------------
 // Source gating
@@ -157,6 +158,26 @@ async function queryNamesDistantPlace(coreQuery: string): Promise<boolean> {
   // recognises "tatte boston" without the GeoNames database.
   if (isBundledCityName(last)) return true;
   return isKnownCityName(last);
+}
+
+/** Lower-case, accent-free words of a text, hyphens and apostrophes split. */
+function localityWords(text: string): string {
+  return normalizeSearchText(text).toLowerCase().replace(/['&-]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * True when the candidate's own town (`addr:city`, set by every source) is
+ * named in the query: "gare de nevers" asks for the station *in Nevers*, so
+ * that station is a destination however far the map is from Nevers.
+ *
+ * This complements `queryNamesDistantPlace`, whose city lists cannot know
+ * every town: the bundled list stops at ~100k inhabitants and the full
+ * GeoNames database is an optional download.
+ */
+export function isInNamedLocality(poi: OsmPoi, query: string): boolean {
+  const city = localityWords(poi.tags?.['addr:city'] ?? '');
+  if (city.length < 3) return false;
+  return ` ${localityWords(query)} `.includes(` ${city} `);
 }
 
 /** True when a candidate answers the area the user is looking at (or is near them). */
@@ -1040,7 +1061,9 @@ function assembleSearchResults(input: AssembleInput): AssembledSearch {
     allowDistantResults ||
     ('subtype' in candidate && candidate.subtype === 'city') ||
     isWithinSearchArea(candidate, lat, lng, userLocation);
-  const localPois = allPois.filter(inArea);
+  const localPois = allPois.filter(
+    (poi) => inArea(poi) || isInNamedLocality(poi, parsed.originalQuery),
+  );
 
   const density = inferQueryDensity(localPois, parsed, lat, lng, userLocation);
   const proximityAnchor = resolveProximityAnchor(parsed, { userLocation }, density);
@@ -1069,6 +1092,16 @@ function assembleSearchResults(input: AssembleInput): AssembledSearch {
     scored = scored.filter(
       (result) =>
         poiMatchesQueryCategory(result.poi, parsed) || textMatchScore(result.poi, parsed) > 0,
+    );
+  }
+
+  // A name query ("gare de nevers", "leclerc") is answered by places carrying
+  // those words. Without this gate the viewport passes (Overture, MapKit) fill
+  // a zoomed-out search with whatever shops sit under the map centre — an
+  // estate agent and a pizzeria for a railway station 100 km away.
+  if (parsed.isNameSearch && !parsed.categories?.length && !parsed.cuisineHint && !addressQuery) {
+    scored = scored.filter(
+      (result) => isExplicitDestinationPoi(result.poi) || textMatchScore(result.poi, parsed) > 0,
     );
   }
 
@@ -1112,6 +1145,16 @@ function assembleSearchResults(input: AssembleInput): AssembledSearch {
       if (aBranch !== bBranch) return aBranch ? -1 : 1;
       return b.score - a.score || a.distanceKm - b.distanceKm;
     });
+  }
+
+  // A town named in the query is where the user wants to look: its places go
+  // first. Stable partition, not a filter — a source that omits `addr:city`
+  // must not lose a correct answer, it just ranks below the named town's.
+  if (scored.some((result) => isInNamedLocality(result.poi, parsed.originalQuery))) {
+    scored = [
+      ...scored.filter((result) => isInNamedLocality(result.poi, parsed.originalQuery)),
+      ...scored.filter((result) => !isInNamedLocality(result.poi, parsed.originalQuery)),
+    ];
   }
 
   // Adaptive answer area.
@@ -1250,7 +1293,7 @@ function buildSubtitle(poi: OsmPoi): string {
 }
 
 function formatSubtype(subtype: string): string {
-  return subtype.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return placeTypeLabel(subtype);
 }
 
 /** Photon osm_key values that represent streets/roads/addresses, not POIs. */

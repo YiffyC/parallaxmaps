@@ -6,6 +6,7 @@ import { formatDistance, formatDuration } from '../../utils/units';
 import { nav } from '../../constants/theme';
 import type { ValhallaRoute } from '../../models/route';
 import type { NextStop } from '../../utils/navigationStops';
+import { t } from '@/i18n';
 
 interface NavigationDirectionsFeedProps {
   route: ValhallaRoute | null;
@@ -68,8 +69,11 @@ export function NavigationDirectionsFeed({
             numberOfLines={1}
           >
             {nextStop
-              ? `Next · ${nextStop.name} · ${formatDuration(nextStop.etaSeconds)}`
-              : (destinationName ?? 'Destination')}
+              ? t('Next · {name} · {duration}', {
+                  name: nextStop.name,
+                  duration: formatDuration(nextStop.etaSeconds),
+                })
+              : (destinationName ?? t('Destination'))}
           </Text>
           {summaryParts.length > 0 && (
             <Text style={[styles.summary, compact && styles.summaryCompact]}>
@@ -86,9 +90,9 @@ export function NavigationDirectionsFeed({
             { opacity: pressed ? 0.85 : 1 },
           ]}
           accessibilityRole="button"
-          accessibilityLabel="End navigation"
+          accessibilityLabel={t('End navigation')}
         >
-          <Text style={[styles.endText, compact && styles.endTextCompact]}>End</Text>
+          <Text style={[styles.endText, compact && styles.endTextCompact]}>{t('End')}</Text>
         </Pressable>
       </View>
 
@@ -100,12 +104,12 @@ export function NavigationDirectionsFeed({
           { opacity: pressed ? 0.85 : 1 },
         ]}
         accessibilityRole="button"
-        accessibilityLabel="Add a stop"
-        accessibilityHint="Search for a place to add along your route"
+        accessibilityLabel={t('Add a stop')}
+        accessibilityHint={t('Search for a place to add along your route')}
       >
         <Ionicons name="search" size={compact ? 15 : 18} color="rgba(255,255,255,0.6)" />
         <Text style={[styles.searchPlaceholder, compact && styles.searchPlaceholderCompact]}>
-          Add a stop
+          {t('Add a stop')}
         </Text>
       </Pressable>
 

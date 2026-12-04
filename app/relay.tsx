@@ -20,6 +20,7 @@ import { useRelayDashboard } from '../src/hooks/useRelayDashboard';
 import { useMapStore } from '../src/stores/mapStore';
 import { getRegionContainingPoint } from '../src/services/regions/regionRepository';
 import { getRegionManifest } from '../src/services/regions/regionManifestResolver';
+import { t } from '@/i18n';
 
 /**
  * Desktop relay, from the phone.
@@ -142,13 +143,13 @@ export default function RelayScreen() {
     try {
       const region = await getRegionContainingPoint(viewport.lat, viewport.lng);
       if (!region) {
-        Alert.alert('No region here', 'The map position is not inside a region with a pack.');
+        Alert.alert(t('No region here'), t('The map position is not inside a region with a pack.'));
         return;
       }
       const manifest = getRegionManifest(region.id);
       if (!manifest?.driveKey) {
         Alert.alert(
-          'No canonical key',
+          t('No canonical key'),
           `“${region.name}” has no signed manifest yet, so a relay cannot seed it. ` +
             'Pin it from the Mac app once one is published.',
         );
@@ -167,10 +168,10 @@ export default function RelayScreen() {
 
   const confirmUnpin = useCallback(
     (regionId: string) => {
-      Alert.alert('Stop seeding this region?', regionId, [
-        { text: 'Cancel', style: 'cancel' },
+      Alert.alert(t('Stop seeding this region?'), regionId, [
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Stop seeding',
+          text: t('Stop seeding'),
           style: 'destructive',
           onPress: () => void run('unpin', { regionId }),
         },
@@ -191,7 +192,7 @@ export default function RelayScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Desktop relay' }} />
+      <Stack.Screen options={{ title: t('Desktop relay') }} />
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.content}
@@ -199,29 +200,29 @@ export default function RelayScreen() {
       >
         {selected ? (
           <SettingsGroup
-            header="Relay"
+            header={t('Relay')}
             footer={
               `Status from ${ageLabel(selected.updatedAt)}` +
               (status ? ` · up ${Math.round(status.uptimeSec / 60)} min` : '')
             }
           >
             <SettingsRow
-              title={paused ? 'Paused' : 'Seeding'}
+              title={paused ? t('Paused') : t('Seeding')}
               value={paused ? (selected.pausedReason ?? 'paused') : 'yes'}
             />
             <SettingsRow
-              title="Power"
+              title={t('Power')}
               value={
                 status ? `${status.power}${status.lowPowerMode ? ' · low power' : ''}` : 'unknown'
               }
             />
             <SettingsRow
-              title="Served today"
+              title={t('Served today')}
               value={status ? gib(status.usage.servedBytes24h) : '—'}
             />
             <View style={styles.action}>
               <Button
-                title={paused ? 'Resume seeding' : 'Pause seeding'}
+                title={paused ? t('Resume seeding') : t('Pause seeding')}
                 variant={paused ? 'primary' : 'outline'}
                 disabled={busy}
                 onPress={() => void run(paused ? 'resume' : 'pause')}
@@ -230,7 +231,7 @@ export default function RelayScreen() {
           </SettingsGroup>
         ) : (
           <View style={styles.notice}>
-            <Text style={[typography.h3, { color: colors.text }]}>No relay heard yet</Text>
+            <Text style={[typography.h3, { color: colors.text }]}>{t('No relay heard yet')}</Text>
             <Text style={[styles.body, { marginTop: spacing.sm }]}>
               The Mac keeps seeding whether or not this screen can reach it — controls travel over
               the Gun relay, so if that is unreachable the relay is invisible here.
@@ -241,16 +242,19 @@ export default function RelayScreen() {
               <Text style={styles.mono}>relay/launchd/install.sh</Text>
             </Text>
             <View style={styles.action}>
-              <Button title="Link this phone…" onPress={() => setScanning(true)} />
+              <Button title={t('Link this phone…')} onPress={() => setScanning(true)} />
             </View>
             <View style={styles.action}>
-              <Button title="Try again" variant="outline" onPress={onRefresh} />
+              <Button title={t('Try again')} variant="outline" onPress={onRefresh} />
             </View>
           </View>
         )}
 
         {relays.length > 1 ? (
-          <SettingsGroup header="Relays" footer="More than one Desktop relay is announcing.">
+          <SettingsGroup
+            header={t('Relays')}
+            footer={t('More than one Desktop relay is announcing.')}
+          >
             {relays.map((relay) => (
               <SettingsRow
                 key={relay.relayPubkey}
@@ -264,7 +268,7 @@ export default function RelayScreen() {
         {selected && !authorized ? (
           <View style={[styles.notice, styles.warning]}>
             <Text style={[typography.h3, { color: colors.text }]}>
-              This phone cannot control the relay
+              {t('This phone cannot control the relay')}
             </Text>
             <Text style={[styles.body, { marginTop: spacing.sm }]}>
               Controls are signed and the Mac only obeys devices you authorize. Run this once on the
@@ -275,7 +279,7 @@ export default function RelayScreen() {
             </Text>
             <View style={styles.action}>
               <Button
-                title="Share authorize command"
+                title={t('Share authorize command')}
                 variant="secondary"
                 onPress={shareDeviceKey}
               />
@@ -299,10 +303,10 @@ export default function RelayScreen() {
         {status ? (
           <>
             <SettingsGroup
-              header="Regions this Mac seeds"
+              header={t('Regions this Mac seeds')}
               footer={
                 status.drives.length === 0
-                  ? 'Nothing pinned. Open the map catalog on the Mac to pick a region.'
+                  ? t('Nothing pinned. Open the map catalog on the Mac to pick a region.')
                   : undefined
               }
             >
@@ -316,7 +320,7 @@ export default function RelayScreen() {
               ))}
               <View style={styles.action}>
                 <Button
-                  title={pinningHere ? 'Pinning…' : 'Seed the region I am in'}
+                  title={pinningHere ? t('Pinning…') : t('Seed the region I am in')}
                   variant="secondary"
                   disabled={busy || pinningHere}
                   onPress={() => void pinCurrentRegion()}
@@ -324,9 +328,9 @@ export default function RelayScreen() {
               </View>
             </SettingsGroup>
 
-            <SettingsGroup header="Budgets">
+            <SettingsGroup header={t('Budgets')}>
               <UsageBar
-                label="Pack store"
+                label={t('Pack store')}
                 detail={`${gib(status.budgets.usedBytes)} of ${gib(status.budgets.packStoreBytes)}`}
                 fraction={
                   status.budgets.packStoreBytes > 0
@@ -336,7 +340,7 @@ export default function RelayScreen() {
                 color={colors.primary}
               />
               <UsageBar
-                label="Uploaded this month"
+                label={t('Uploaded this month')}
                 detail={`${gb(status.usage.usedBytes)} of ${
                   status.usage.capBytes > 0 ? gb(status.usage.capBytes) : 'unlimited'
                 }`}
@@ -346,7 +350,7 @@ export default function RelayScreen() {
                 color={colors.primary}
               />
               <SettingsRow
-                title="Max peers"
+                title={t('Max peers')}
                 value={String(status.budgets.maxPeers)}
                 onPress={() =>
                   void run('set-budget', { maxPeers: status.budgets.maxPeers === 32 ? 8 : 32 })
@@ -355,11 +359,11 @@ export default function RelayScreen() {
             </SettingsGroup>
 
             <SettingsGroup
-              header="When it seeds"
-              footer="Defaults protect the Mac. The Mac app can change these too."
+              header={t('When it seeds')}
+              footer={t('Defaults protect the Mac. The Mac app can change these too.')}
             >
               <SettingsRow
-                title="Seed on battery"
+                title={t('Seed on battery')}
                 rightAdornment={
                   <Switch
                     value={status.preferences.seedOnBattery}
@@ -369,7 +373,7 @@ export default function RelayScreen() {
                 }
               />
               <SettingsRow
-                title="Seed on metered connection"
+                title={t('Seed on metered connection')}
                 rightAdornment={
                   <Switch
                     value={status.preferences.seedOnMetered}
@@ -381,7 +385,7 @@ export default function RelayScreen() {
             </SettingsGroup>
 
             {status.configWarnings.length > 0 || status.errors.length > 0 ? (
-              <SettingsGroup header="Problems reported by the Mac">
+              <SettingsGroup header={t('Problems reported by the Mac')}>
                 {status.configWarnings.map((warning) => (
                   <SettingsRow key={warning} title={warning} />
                 ))}
@@ -394,16 +398,18 @@ export default function RelayScreen() {
         ) : null}
 
         <SettingsGroup
-          header="This phone"
-          footer="Authorizing this key lets the phone change the relay. Revoke it on the Mac if you stop using this device."
+          header={t('This phone')}
+          footer={t(
+            'Authorizing this key lets the phone change the relay. Revoke it on the Mac if you stop using this device.',
+          )}
         >
           <SettingsRow
-            title="Device key"
+            title={t('Device key')}
             value={devicePubkey ? `${devicePubkey.slice(0, 10)}…` : 'unavailable'}
             onPress={shareDeviceKey}
           />
           <SettingsRow
-            title="Relay authorization"
+            title={t('Relay authorization')}
             value={authorized ? 'authorized' : selected ? 'not authorized' : 'unknown'}
           />
         </SettingsGroup>

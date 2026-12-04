@@ -147,12 +147,16 @@ function findBrandMatch(normalized: string): BrandMatch | null {
 // ---------------------------------------------------------------------------
 // Modifier patterns
 // ---------------------------------------------------------------------------
-const NEAR_ME_PATTERNS = /\b(near\s*me|nearby|closest|nearest|around\s*here)\b/i;
-const OPEN_NOW_PATTERNS = /\b(open\s*now|open\s*late|24\s*h(?:ou)?r|still\s*open)\b/i;
-const QUALITY_PATTERNS = /\b(best|top\s*rated|good|popular|recommended|highest\s*rated)\b/i;
-const CHEAP_PATTERNS = /\b(cheap|affordable|budget|inexpensive)\b/i;
+const NEAR_ME_PATTERNS =
+  /\b(near\s*me|nearby|closest|nearest|around\s*here|pres\s+de\s+moi|autour\s+de\s+moi|a\s+proximite|le\s+plus\s+proche|la\s+plus\s+proche)\b/i;
+const OPEN_NOW_PATTERNS =
+  /\b(open\s*now|open\s*late|24\s*h(?:ou)?r|still\s*open|ouvert(?:e|s)?\s+maintenant|ouvert(?:e|s)?\s+tard|encore\s+ouvert(?:e|s)?|24\s*h\s*(?:\/|sur)\s*24)\b/i;
+const QUALITY_PATTERNS =
+  /\b(best|top\s*rated|good|popular|recommended|highest\s*rated|meilleur(?:e|s|es)?|bien\s+note(?:e|s|es)?|populaire|recommande(?:e|s|es)?)\b/i;
+const CHEAP_PATTERNS =
+  /\b(cheap|affordable|budget|inexpensive|pas\s+cher(?:e|s|es)?|bon\s+marche|economique)\b/i;
 const STRIP_WORDS =
-  /\b(near\s*me|nearby|closest|nearest|around\s*here|open\s*now|open\s*late|24\s*h(?:ou)?r|still\s*open|best|top\s*rated|good|popular|recommended|highest\s*rated|cheap|affordable|budget|inexpensive|find|search|show|where\s*is|looking\s*for|i\s*want|i\s*need|the)\b/gi;
+  /\b(near\s*me|nearby|closest|nearest|around\s*here|open\s*now|open\s*late|24\s*h(?:ou)?r|still\s*open|best|top\s*rated|good|popular|recommended|highest\s*rated|cheap|affordable|budget|inexpensive|find|search|show|where\s*is|looking\s*for|i\s*want|i\s*need|the|pres\s+de\s+moi|autour\s+de\s+moi|a\s+proximite|le\s+plus\s+proche|la\s+plus\s+proche|ouvert(?:e|s)?\s+maintenant|ouvert(?:e|s)?\s+tard|encore\s+ouvert(?:e|s)?|meilleur(?:e|s|es)?|bien\s+note(?:e|s|es)?|pas\s+cher(?:e|s|es)?|bon\s+marche)\b/gi;
 
 export interface ParsedSearchQuery {
   /** The core search text after stripping modifiers and brand matches. */

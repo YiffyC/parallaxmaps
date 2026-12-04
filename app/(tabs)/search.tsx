@@ -23,6 +23,7 @@ import { usePlaceSearch } from '@/hooks/usePlaceSearch';
 import { resolveSearchCamera, type SearchCamera } from '@/utils/searchCamera';
 import type { UnifiedSearchResult } from '@/services/search/unifiedSearch';
 import type { GeocodingEntry } from '@/models/geocoding';
+import { t } from '@/i18n';
 
 // ---------------------------------------------------------------------------
 // Coordinate & Plus Code pre-flight detection
@@ -222,7 +223,7 @@ export default function SearchScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <Text style={styles.title}>Search</Text>
+      <Text style={styles.title}>{t('Search')}</Text>
       <SearchBar onSearch={setQuery} />
       {!showHistory && (
         <View style={styles.filterRow}>

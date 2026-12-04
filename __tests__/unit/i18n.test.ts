@@ -1,0 +1,189 @@
+// The native SettingsManager does not exist under Jest: stand in for it, and
+// keep the rest of react-native as is (its exports are lazy getters, so the
+// module is wrapped rather than spread).
+const mockSettings = { get: jest.fn() };
+jest.mock('react-native', () => {
+  const actual = jest.requireActual('react-native');
+  return new Proxy(actual, {
+    get: (target, key) => (key === 'Settings' ? mockSettings : target[key]),
+  });
+});
+
+jest.mock('react-native-mmkv', () => ({
+  MMKV: jest.fn().mockImplementation(() => ({
+    getString: () => undefined,
+    getNumber: () => undefined,
+    getBoolean: () => undefined,
+    set: () => undefined,
+    delete: () => undefined,
+  })),
+}));
+
+import { __setAppLanguageForTests, interpolate, languageForLocale, t } from '../../src/i18n';
+import { FR } from '../../src/i18n/fr';
+import { announcementText } from '../../src/services/tts/voiceGuidance';
+import { formatDuration } from '../../src/utils/units';
+import { defaultUsesMetric } from '../../src/stores/settingsStore';
+
+afterEach(() => __setAppLanguageForTests('en'));
+
+describe('languageForLocale', () => {
+  it('reads French from any fr-* locale', () => {
+    expect(languageForLocale('fr-FR')).toBe('fr');
+    expect(languageForLocale('fr_CH')).toBe('fr');
+    expect(languageForLocale('FR')).toBe('fr');
+  });
+
+  it('falls back to English for everything else', () => {
+    expect(languageForLocale('en-US')).toBe('en');
+    expect(languageForLocale('de-DE')).toBe('en');
+    expect(languageForLocale('')).toBe('en');
+  });
+});
+
+describe('interpolate', () => {
+  it('fills known placeholders and keeps unknown ones', () => {
+    expect(interpolate('In {distance}, {instruction}', { distance: '200 m' })).toBe(
+      'In 200 m, {instruction}',
+    );
+  });
+
+  it('returns the text unchanged without params', () => {
+    expect(interpolate('Exit {n}')).toBe('Exit {n}');
+  });
+});
+
+describe('t', () => {
+  it('returns the English source in English', () => {
+    expect(t('Turn left')).toBe('Turn left');
+  });
+
+  it('translates into French', () => {
+    __setAppLanguageForTests('fr');
+    expect(t('Turn left')).toBe('Tournez à gauche');
+    expect(t('Starting navigation to {name}', { name: 'Nevers' })).toBe(
+      'Début du guidage vers Nevers',
+    );
+  });
+
+  it('falls back to English for a string without translation', () => {
+    __setAppLanguageForTests('fr');
+    expect(t('Parallax Maps')).toBe('Parallax Maps');
+  });
+});
+
+describe('French dictionary', () => {
+  it('keeps every placeholder of the English key', () => {
+    const placeholders = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join(',');
+    const broken = Object.entries(FR).filter(([en, fr]) => placeholders(en) !== placeholders(fr));
+    expect(broken).toEqual([]);
+  });
+
+  it('has no empty translation', () => {
+    expect(Object.entries(FR).filter(([, fr]) => fr.trim() === '')).toEqual([]);
+  });
+});
+
+describe('localized navigation text', () => {
+  const fmt = (m: number) => `${m} m`;
+
+  it('prefixes the distance in French', () => {
+    __setAppLanguageForTests('fr');
+    expect(announcementText('near', 300, 'Tournez à droite', fmt)).toBe(
+      'Dans 300 m, Tournez à droite',
+    );
+  });
+
+  it('formats durations in French', () => {
+    __setAppLanguageForTests('fr');
+    expect(formatDuration(3600 + 25 * 60)).toBe('1 h 25');
+    expect(formatDuration(12 * 60)).toBe('12 min');
+  });
+
+  it('keeps English durations unchanged', () => {
+    expect(formatDuration(3600 + 25 * 60)).toBe('1h 25m');
+  });
+});
+
+describe('defaultUsesMetric', () => {
+  it('is metric in France, Switzerland and Germany', () => {
+    expect(defaultUsesMetric('fr-FR')).toBe(true);
+    expect(defaultUsesMetric('fr-CH')).toBe(true);
+    expect(defaultUsesMetric('de-DE')).toBe(true);
+  });
+
+  it('is imperial in mile regions', () => {
+    expect(defaultUsesMetric('en-US')).toBe(false);
+    expect(defaultUsesMetric('en-GB')).toBe(false);
+  });
+
+  it('stays imperial when the locale has no region', () => {
+    expect(defaultUsesMetric('en')).toBe(false);
+  });
+});
+
+describe('placeTypeLabel', () => {
+  // Imported lazily so the module-level mocks above apply.
+  const { placeTypeLabel } = jest.requireActual('../../src/i18n/placeTypes');
+
+  it('names common OSM types in French', () => {
+    __setAppLanguageForTests('fr');
+    expect(placeTypeLabel('bakery')).toBe('Boulangerie');
+    expect(placeTypeLabel('fuel')).toBe('Station-service');
+    expect(placeTypeLabel('fast_food')).toBe('Restauration rapide');
+  });
+
+  it('title-cases unknown types and English devices', () => {
+    __setAppLanguageForTests('fr');
+    expect(placeTypeLabel('quantum_lab')).toBe('Quantum Lab');
+    __setAppLanguageForTests('en');
+    expect(placeTypeLabel('charging_station')).toBe('Charging Station');
+  });
+});
+
+describe('device language (iOS)', () => {
+  const { Platform } = jest.requireActual('react-native');
+
+  beforeEach(() => {
+    Platform.OS = 'ios';
+  });
+
+  afterEach(() => {
+    mockSettings.get.mockReset();
+    __setAppLanguageForTests(null);
+  });
+
+  it('follows the first preferred language, not the region format', () => {
+    mockSettings.get.mockReturnValue(['fr-US', 'en-US']);
+    __setAppLanguageForTests(null);
+    expect(t('Network')).toBe('Réseau');
+    expect(mockSettings.get).toHaveBeenCalledWith('AppleLanguages');
+  });
+
+  it('stays English for an English preferred language', () => {
+    mockSettings.get.mockReturnValue(['en-FR', 'fr-FR']);
+    __setAppLanguageForTests(null);
+    expect(t('Network')).toBe('Network');
+  });
+
+  it('falls back to Intl when the language list is unavailable', () => {
+    mockSettings.get.mockImplementation(() => {
+      throw new Error('no settings module');
+    });
+    __setAppLanguageForTests(null);
+    expect(['Réseau', 'Network']).toContain(t('Network'));
+  });
+});
+
+describe('French coverage', () => {
+  it('translates every settings category title and subtitle', () => {
+    const { SETTINGS_CATEGORIES } = jest.requireActual(
+      '../../src/components/settings/categoryCatalog',
+    );
+    const { FR } = jest.requireActual('../../src/i18n/fr');
+    for (const category of SETTINGS_CATEGORIES) {
+      expect(FR[category.title]).toBeTruthy();
+      expect(FR[category.subtitle]).toBeTruthy();
+    }
+  });
+});

@@ -62,7 +62,7 @@ jest.mock('../../src/services/search/mapKitPlaceSource', () => ({
   searchMapKitPlaces: jest.fn(async () => []),
 }));
 
-import { unifiedSearch } from '../../src/services/search/unifiedSearch';
+import { isInNamedLocality, unifiedSearch } from '../../src/services/search/unifiedSearch';
 import { clearSearchCache } from '../../src/services/search/searchCache';
 import * as poiService from '../../src/services/poi/poiService';
 import * as categorySearchService from '../../src/services/poi/categorySearchService';
@@ -297,6 +297,67 @@ describe('unifiedSearch', () => {
     });
 
     expect(results).toHaveLength(0);
+  });
+
+  // Regression (2026-12): "gare de nevers" with the map zoomed out over
+  // Auxerre (~95 km away) answered with an estate agent and a pizzeria under
+  // the map centre. Nevers (33k inhabitants) is not in the bundled city list,
+  // so the station was dropped by the 75 km area gate.
+  function stationIn(city: string, name: string, lat: number, lng: number) {
+    const result = makePhotonResult(name, true, lat, lng);
+    result.poi.subtype = 'station';
+    result.poi.tags = { name, railway: 'station', 'addr:city': city } as never;
+    return result;
+  }
+  function shopUnderMapCentre(name: string) {
+    return {
+      id: -Math.floor(Math.random() * 1e6),
+      name,
+      lat: 47.8001,
+      lng: 3.5701,
+      type: 'shop',
+      subtype: 'estate_agent',
+      tags: { name, shop: 'estate_agent', 'addr:city': 'Auxerre' },
+    };
+  }
+
+  it('keeps a distant match located in the town the query names', async () => {
+    (photonGeocoder.searchPhoton as jest.Mock).mockResolvedValue([
+      stationIn('Nevers', 'Gare de Nevers', 46.9873, 3.1557),
+    ]);
+    (mapKitPlaceSource.searchMapKitPlaces as jest.Mock).mockResolvedValue([
+      shopUnderMapCentre('Orpi'),
+    ]);
+
+    const results = await unifiedSearch('gare de nevers', { lat: 47.8, lng: 3.57, zoom: 7 });
+
+    expect(results[0]?.name).toBe('Gare de Nevers');
+    expect(results[0]?.distanceKm).toBeGreaterThan(90);
+  });
+
+  it('never fills a name search with places that match none of its words', async () => {
+    (mapKitPlaceSource.searchMapKitPlaces as jest.Mock).mockResolvedValue([
+      shopUnderMapCentre('Orpi'),
+      shopUnderMapCentre("Domino's Pizza"),
+    ]);
+
+    const results = await unifiedSearch('gare de nevers', { lat: 47.8, lng: 3.57, zoom: 7 });
+
+    expect(results.map((r) => r.name)).not.toContain('Orpi');
+    expect(results.map((r) => r.name)).not.toContain("Domino's Pizza");
+  });
+
+  it('ranks places in the named town above closer fuzzy matches', async () => {
+    const escapeGame = { ...shopUnderMapCentre('Escape Game Bourges'), lat: 47.0801, lng: 2.4001 };
+    escapeGame.tags = { ...escapeGame.tags, 'addr:city': 'Bourges' };
+    (photonGeocoder.searchPhoton as jest.Mock).mockResolvedValue([
+      stationIn('Nevers', 'Gare de Nevers', 46.9873, 3.1557),
+    ]);
+    (mapKitPlaceSource.searchMapKitPlaces as jest.Mock).mockResolvedValue([escapeGame]);
+
+    const results = await unifiedSearch('gare de nevers', { lat: 47.08, lng: 2.4, zoom: 7 });
+
+    expect(results[0]?.name).toBe('Gare de Nevers');
   });
 
   it('merges Apple Maps nearby POIs into the ranked candidates', async () => {
@@ -841,5 +902,35 @@ describe('unifiedSearch progressive + cancellation', () => {
     // …then the abort supersedes the pending network phase.
     resolvePhoton([]);
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});
+
+describe('isInNamedLocality', () => {
+  const poi = (city?: string) =>
+    ({
+      id: 1,
+      lat: 0,
+      lng: 0,
+      name: 'x',
+      type: 'amenity',
+      tags: city ? { 'addr:city': city } : {},
+    }) as never;
+
+  it('matches the town named in the query, ignoring case, accents and hyphens', () => {
+    expect(isInNamedLocality(poi('Nevers'), 'gare de nevers')).toBe(true);
+    expect(isInNamedLocality(poi('Saint-Léger-des-Vignes'), 'mairie saint leger des vignes')).toBe(
+      true,
+    );
+    expect(isInNamedLocality(poi('Decize'), 'Mairie de DÉCIZE')).toBe(true);
+  });
+
+  it('requires whole words', () => {
+    expect(isInNamedLocality(poi('Nevers'), 'gare de neversville')).toBe(false);
+    expect(isInNamedLocality(poi('Saint-Léger-des-Vignes'), 'saint leger')).toBe(false);
+  });
+
+  it('ignores missing or too-short towns', () => {
+    expect(isInNamedLocality(poi(), 'gare de nevers')).toBe(false);
+    expect(isInNamedLocality(poi('Y'), 'rue y')).toBe(false);
   });
 });

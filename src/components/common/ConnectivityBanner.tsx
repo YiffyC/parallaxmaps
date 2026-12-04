@@ -7,6 +7,7 @@ import { getQueueSize } from '@/services/sync/offlineQueue';
 import { useTheme } from '@/contexts/ThemeContext';
 import { spacing, typography } from '@/constants/theme';
 import { useThemedStyles, type Theme } from '@/hooks/useThemedStyles';
+import { t } from '@/i18n';
 
 export function ConnectivityBanner() {
   const isOnline = usePeerStore((s) => s.isOnline);
@@ -46,7 +47,7 @@ export function ConnectivityBanner() {
         style={styles.dismiss}
         hitSlop={12}
         accessibilityRole="button"
-        accessibilityLabel="Dismiss offline notice"
+        accessibilityLabel={t('Dismiss offline notice')}
         testID="connectivity-banner-dismiss"
       >
         <Ionicons name="close" size={18} color={colors.white} />

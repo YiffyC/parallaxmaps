@@ -6,6 +6,7 @@ import { ImageryViewer } from '../../src/components/imagery';
 import { LoadingSpinner, ErrorBoundary } from '../../src/components/common';
 import { colors, typography } from '../../src/constants/theme';
 import type { StreetImagery } from '../../src/models/imagery';
+import { t } from '@/i18n';
 
 export default function ImageryViewerScreen() {
   const { lat, lng, id } = useLocalSearchParams<{ lat?: string; lng?: string; id?: string }>();
@@ -36,7 +37,7 @@ export default function ImageryViewerScreen() {
   if (images.length === 0) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emptyText}>No street imagery available here</Text>
+        <Text style={styles.emptyText}>{t('No street imagery available here')}</Text>
       </View>
     );
   }

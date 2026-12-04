@@ -9,6 +9,7 @@ import { fetchAndSeedCatalog } from '../../services/regions/catalogService';
 import { pickNearestPackRegion } from '../../services/regions/nearestPackRegion';
 import type { Region } from '../../models/region';
 import { downloadRegion, type DownloadProgress } from '../../services/regions/downloadService';
+import { t } from '@/i18n';
 
 interface RegionGateProps {
   /** True while location/DB check is still running — shows a spinner. */
@@ -80,7 +81,10 @@ export function RegionGate({ checking, userLat, userLng, onDismiss }: RegionGate
         if (!controller.signal.aborted) setPackDownloaded(true);
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
-          Alert.alert('Download Failed', err instanceof Error ? err.message : 'Unknown error');
+          Alert.alert(
+            t('Download Failed'),
+            err instanceof Error ? err.message : t('Unknown error'),
+          );
         }
       } finally {
         abortControllerRef.current = null;
@@ -106,7 +110,7 @@ export function RegionGate({ checking, userLat, userLng, onDismiss }: RegionGate
   return (
     <SafeAreaView style={[styles.overlay, { backgroundColor: c.background }]}>
       <View style={styles.content}>
-        <Text style={[styles.title, { color: c.text }]}>Download your map</Text>
+        <Text style={[styles.title, { color: c.text }]}>{t('Download your map')}</Text>
         <Text style={[styles.body, { color: c.textSecondary }]}>
           One download gives you offline maps, routing and local search for your area. You can add
           more areas later in Settings → Download Regions.
@@ -119,7 +123,7 @@ export function RegionGate({ checking, userLat, userLng, onDismiss }: RegionGate
             </Text>
             <Text style={[styles.packName, { color: c.text }]}>{suggestedPack.name}</Text>
             <Text style={[styles.packNote, { color: c.textSecondary }]}>
-              Offline maps, routing and search — no size limit.
+              {t('Offline maps, routing and search — no size limit.')}
             </Text>
             <TouchableOpacity
               style={[
@@ -136,7 +140,11 @@ export function RegionGate({ checking, userLat, userLng, onDismiss }: RegionGate
               <Text
                 style={[styles.packBtnText, { color: packDownloaded ? c.textSecondary : '#fff' }]}
               >
-                {packDownloaded ? 'Downloaded' : packDownloading ? 'Downloading…' : 'Download'}
+                {packDownloaded
+                  ? t('Downloaded')
+                  : packDownloading
+                    ? t('Downloading…')
+                    : t('Download')}
               </Text>
             </TouchableOpacity>
 
@@ -144,14 +152,16 @@ export function RegionGate({ checking, userLat, userLng, onDismiss }: RegionGate
               <View style={styles.progressWrapper}>
                 <DownloadProgressBar progress={progress} />
                 <TouchableOpacity onPress={handleCancel} activeOpacity={0.7}>
-                  <Text style={[styles.cancelText, { color: c.textSecondary }]}>Cancel</Text>
+                  <Text style={[styles.cancelText, { color: c.textSecondary }]}>{t('Cancel')}</Text>
                 </TouchableOpacity>
               </View>
             )}
           </View>
         ) : (
           <Text style={[styles.hint, { color: c.textSecondary }]}>
-            No map packs are published yet. You can add one later in Settings → Download Regions.
+            {t(
+              'No map packs are published yet. You can add one later in Settings → Download Regions.',
+            )}
           </Text>
         )}
 
@@ -161,12 +171,12 @@ export function RegionGate({ checking, userLat, userLng, onDismiss }: RegionGate
             onPress={onDismiss}
             activeOpacity={0.85}
           >
-            <Text style={styles.openBtnText}>Open App</Text>
+            <Text style={styles.openBtnText}>{t('Open App')}</Text>
           </TouchableOpacity>
         )}
 
         <TouchableOpacity style={styles.skipBtn} onPress={onDismiss} activeOpacity={0.7}>
-          <Text style={[styles.skipText, { color: c.textSecondary }]}>Skip for Now</Text>
+          <Text style={[styles.skipText, { color: c.textSecondary }]}>{t('Skip for Now')}</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

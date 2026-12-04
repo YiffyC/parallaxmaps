@@ -14,7 +14,11 @@
 
 import { schnorr } from '@noble/curves/secp256k1';
 import { sha256 } from '@noble/hashes/sha256';
-import { getOrCreateKeypair } from '../identity/keypair';
+import {
+  getEphemeralKeypair,
+  isOwnEphemeralKey,
+  type EphemeralScope,
+} from '../identity/ephemeralIdentity';
 import type { TrafficIncident, TrafficProbe } from '../../models/traffic';
 import { encodeIncidentWire } from './incidentWire';
 
@@ -64,23 +68,18 @@ const reconnectTimers = new Map<string, ReturnType<typeof setTimeout>>();
 let subscribedGeohashes = new Set<string>();
 let probeCallbacks: ProbeCallback[] = [];
 let incidentCallbacks: IncidentCallback[] = [];
-let privateKey: Uint8Array | null = null;
-let publicKey: string | null = null;
 let disposed = false;
 
 // ── Lifecycle ───────────────────────────────────────────────────────
 
 /**
- * Initialize Nostr fallback — loads the local keypair and connects to
- * default relays. Safe to call multiple times.
+ * Initialize Nostr fallback — connects to default relays. Safe to call
+ * multiple times. Events are signed with throwaway keys
+ * (`ephemeralIdentity.ts`), never the user's permanent identity: relays must
+ * not be able to link one person's trips together.
  */
 export async function initNostrFallback(relayUrls?: string[]): Promise<void> {
   disposed = false;
-
-  // Load keypair (same Nostr key used for identity)
-  const kp = await getOrCreateKeypair();
-  privateKey = kp.privateKey;
-  publicKey = kp.publicKey;
 
   const relays = relayUrls ?? DEFAULT_RELAYS;
   for (const url of relays.slice(0, MAX_RELAYS)) {
@@ -194,8 +193,6 @@ function sendSubscription(ws: WebSocket, geohash4: string): void {
  * Publish a traffic probe as an ephemeral Nostr event to all connected relays.
  */
 export async function publishProbe(probe: TrafficProbe, geohash4: string): Promise<void> {
-  if (!privateKey || !publicKey) return;
-
   const now = Math.floor(Date.now() / 1000);
   const expiration = String(now + PROBE_EXPIRATION_S);
 
@@ -228,8 +225,6 @@ export async function publishProbe(probe: TrafficProbe, geohash4: string): Promi
  * can verify it independently of the NIP-01 event signature.
  */
 export async function publishIncident(incident: TrafficIncident, geohash4: string): Promise<void> {
-  if (!privateKey || !publicKey) return;
-
   const now = Math.floor(Date.now() / 1000);
   const expiration = String(Math.floor(incident.expiresAt / 1000));
   const content = encodeIncidentWire(incident);
@@ -268,7 +263,7 @@ function handleRelayMessage(raw: string): void {
 
 function processIncomingEvent(event: NostrEvent): void {
   // Ignore own events
-  if (event.pubkey === publicKey) return;
+  if (isOwnEphemeralKey(event.pubkey)) return;
 
   // Only probe and incident kinds are handled here
   if (event.kind !== TRAFFIC_PROBE_KIND && event.kind !== INCIDENT_KIND) return;
@@ -318,25 +313,26 @@ function processIncomingEvent(event: NostrEvent): void {
 // ── Event signing (NIP-01) ──────────────────────────────────────────
 
 /**
- * Sign an arbitrary NIP-01 event with the traffic identity key.
- * Exported so sibling traffic transports (e.g. the profile exchange) reuse
- * the same identity instead of minting a second one.
+ * Sign an arbitrary NIP-01 event with the scope's current throwaway key
+ * (`traffic` by default; the profile exchange uses `profile`).
  */
 export async function createSignedEvent(
   kind: number,
   content: string,
   tags: string[][],
   createdAt: number,
+  scope: EphemeralScope = 'traffic',
 ): Promise<NostrEvent> {
+  const { privateKey, publicKey } = getEphemeralKeypair(scope);
   const serialized = JSON.stringify([0, publicKey, createdAt, kind, tags, content]);
   const idBytes = sha256(new TextEncoder().encode(serialized));
   const id = bytesToHex(idBytes);
 
-  const sig = bytesToHex(schnorr.sign(idBytes, privateKey!));
+  const sig = bytesToHex(schnorr.sign(idBytes, privateKey));
 
   return {
     id,
-    pubkey: publicKey!,
+    pubkey: publicKey,
     created_at: createdAt,
     kind,
     tags,

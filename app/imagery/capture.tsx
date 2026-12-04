@@ -10,6 +10,7 @@ import {
 import { uploadImage } from '../../src/services/imagery/uploadService';
 import { Button, ErrorBoundary } from '../../src/components/common';
 import { colors, spacing, typography, borderRadius } from '../../src/constants/theme';
+import { t } from '@/i18n';
 
 const CAPTURE_INTERVAL_MS = 5000;
 
@@ -59,9 +60,9 @@ export default function CaptureScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.permissionText}>
-          Camera access is required to capture street imagery
+          {t('Camera access is required to capture street imagery')}
         </Text>
-        <Button title="Grant Permission" onPress={requestPermission} variant="primary" />
+        <Button title={t('Grant Permission')} onPress={requestPermission} variant="primary" />
       </View>
     );
   }
@@ -77,22 +78,26 @@ export default function CaptureScreen() {
               <Text style={styles.statText}>Uploaded: {uploadCount}</Text>
               <Text style={styles.statText}>Queue: {queueSize}</Text>
             </View>
-            <Text style={styles.statSub}>Privacy blur on-device · Schnorr-signed · shared P2P</Text>
-            <Text style={styles.statSub}>Auto interval 5s · appended to your Hypercore feed</Text>
+            <Text style={styles.statSub}>
+              {t('Privacy blur on-device · Schnorr-signed · shared P2P')}
+            </Text>
+            <Text style={styles.statSub}>
+              {t('Auto interval 5s · appended to your Hypercore feed')}
+            </Text>
           </View>
 
           <View style={styles.controls}>
             <Pressable
               style={[styles.captureBtn, capturing && styles.captureBtnActive]}
               onPress={toggleCapture}
-              accessibilityLabel={capturing ? 'Stop capture' : 'Start capture'}
+              accessibilityLabel={capturing ? t('Stop capture') : t('Start capture')}
             >
               <View style={[styles.captureBtnInner, capturing && styles.captureBtnInnerActive]} />
             </Pressable>
           </View>
 
           <Pressable style={styles.closeBtn} onPress={() => router.back()}>
-            <Text style={styles.closeBtnText}>Done</Text>
+            <Text style={styles.closeBtnText}>{t('Done')}</Text>
           </Pressable>
         </View>
       </View>

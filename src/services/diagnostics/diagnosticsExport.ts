@@ -32,7 +32,7 @@ export async function exportDiagnostics(): Promise<string> {
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(uri, {
       mimeType: 'application/json',
-      dialogTitle: 'Export Polaris diagnostics',
+      dialogTitle: 'Export Parallax diagnostics',
       UTI: 'public.json',
     });
   }

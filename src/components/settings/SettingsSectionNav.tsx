@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { spacing, typography, borderRadius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
+import { t } from '@/i18n';
 
 export interface SettingsSection {
   id: string;
@@ -32,7 +33,7 @@ export function SettingsSectionNav({ sections, activeId, onSelect }: SettingsSec
       contentContainerStyle={styles.content}
       style={styles.container}
       accessibilityRole="tablist"
-      accessibilityLabel="Settings sections"
+      accessibilityLabel={t('Settings sections')}
       keyboardShouldPersistTaps="handled"
     >
       {sections.map((section) => {

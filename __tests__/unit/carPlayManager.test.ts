@@ -877,7 +877,8 @@ describe('CarPlayManager', () => {
   });
 
   it('converts the speed limit to metric when preferred', () => {
-    expect(toCarPlaySpeedLimit(undefined)).toEqual({});
+    expect(toCarPlaySpeedLimit(undefined).speedLimitValue).toBeUndefined();
+    expect(toCarPlaySpeedLimit(undefined).speedLimitUnit).toBeDefined();
     expect(toCarPlaySpeedLimit(25)).toEqual({ speedLimitValue: 25, speedLimitUnit: 'mph' });
 
     useSettingsStore.getState().setUseMetric(true);

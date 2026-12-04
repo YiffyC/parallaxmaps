@@ -6,6 +6,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { usePlaceListStore } from '../../stores/placeListStore';
 import { suggestEmojiForList } from '../../utils/placeListEmoji';
 import type { PlaceList } from '../../models/placeList';
+import { t } from '@/i18n';
 
 interface SaveToListSheetProps {
   poiUuid?: string;
@@ -115,9 +116,9 @@ export function SaveToListSheet({
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Save to list</Text>
+        <Text style={styles.title}>{t('Save to list')}</Text>
         <Pressable style={({ pressed }) => [pressed && { opacity: 0.6 }]} onPress={onDone}>
-          <Text style={styles.doneText}>Done</Text>
+          <Text style={styles.doneText}>{t('Done')}</Text>
         </Pressable>
       </View>
 
@@ -131,7 +132,7 @@ export function SaveToListSheet({
             onPress={handleCreateAndAdd}
           >
             <Text style={styles.plusIcon}>+</Text>
-            <Text style={styles.newListText}>New list</Text>
+            <Text style={styles.newListText}>{t('New list')}</Text>
           </Pressable>
         }
       />

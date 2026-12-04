@@ -6,6 +6,7 @@
  * cancellable, and silently no-ops when no real database URL is configured.
  */
 
+import { allowsAutomaticNetwork } from '../network/networkMode';
 import { InteractionManager } from 'react-native';
 import {
   ensureGeonamesDb,
@@ -19,7 +20,8 @@ export function scheduleGeonamesDownload(): () => void {
   let cancelled = false;
 
   const attempt = () => {
-    if (cancelled || isGeonamesReady()) return;
+    // Offline network mode: no automatic download.
+    if (cancelled || isGeonamesReady() || !allowsAutomaticNetwork()) return;
     void ensureGeonamesDb().catch(() => {
       // Silent no-op — a later session or Wi-Fi transition retries.
     });

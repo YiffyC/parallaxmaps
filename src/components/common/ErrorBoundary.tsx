@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { spacing, typography, borderRadius } from '../../constants/theme';
 import { useThemedStyles, type Theme } from '../../hooks/useThemedStyles';
 import { Button } from './Button';
+import { t } from '@/i18n';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -19,11 +20,11 @@ function ErrorFallback({ error, onReset }: { error: Error | null; onReset: () =>
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Something went wrong</Text>
+      <Text style={styles.title}>{t('Something went wrong')}</Text>
       <Text style={styles.message}>
-        {__DEV__ ? error?.message : 'An unexpected error occurred. Please try again.'}
+        {__DEV__ ? error?.message : t('An unexpected error occurred. Please try again.')}
       </Text>
-      <Button title="Try Again" onPress={onReset} variant="outline" />
+      <Button title={t('Try Again')} onPress={onReset} variant="outline" />
     </View>
   );
 }

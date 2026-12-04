@@ -70,6 +70,7 @@ import {
   pruneDashCamClips,
 } from '../../services/dashcam/dashCamQueue';
 import { toFilePath, toFileUri } from '../../utils/fileUri';
+import { t } from '@/i18n';
 
 const PREVIEW_WIDTH = 96;
 const PREVIEW_HEIGHT = 54;
@@ -332,12 +333,12 @@ export function CaptureHost() {
       accessibilityRole="button"
       accessibilityLabel={
         focusHud.locked
-          ? 'Focus locked at infinity'
+          ? t('Focus locked at infinity')
           : focusHud.mode === 'locked'
-            ? 'Focus locked near, not at infinity'
-            : 'Autofocus is active'
+            ? t('Focus locked near, not at infinity')
+            : t('Autofocus is active')
       }
-      accessibilityHint="Re-locks focus at infinity for the road"
+      accessibilityHint={t('Re-locks focus at infinity for the road')}
     >
       <Text
         style={[
@@ -346,7 +347,7 @@ export function CaptureHost() {
           focusHud.locked ? styles.focusChipTextLocked : styles.focusChipTextAf,
         ]}
       >
-        {focusHud.locked ? '∞' : focusHud.mode === 'locked' ? 'Near' : 'AF'}
+        {focusHud.locked ? '∞' : focusHud.mode === 'locked' ? t('Near') : 'AF'}
       </Text>
     </Pressable>
   );
@@ -381,7 +382,7 @@ export function CaptureHost() {
       style={({ pressed }) => [styles.zoomCycleChip, { opacity: pressed ? 0.75 : 1 }]}
       accessibilityRole="button"
       accessibilityLabel={`Camera zoom ${zoom} times`}
-      accessibilityHint="Cycles through 1, 1.5, 2 and 3 times zoom"
+      accessibilityHint={t('Cycles through 1, 1.5, 2 and 3 times zoom')}
     >
       <Text style={styles.zoomCycleText}>{zoomLabel}</Text>
     </Pressable>
@@ -412,8 +413,8 @@ export function CaptureHost() {
     if (!captureActive || hasPermission || permissionRequestedRef.current) return;
     if (!canRequestPermission) {
       Alert.alert(
-        'Camera access needed',
-        'Enable camera access for Polaris Maps in the system Settings, then start again.',
+        t('Camera access needed'),
+        t('Enable camera access for Parallax Maps in the system Settings, then start again.'),
       );
       useDashCamStore.getState().stop();
       void discardStreetViewSession();
@@ -423,8 +424,10 @@ export function CaptureHost() {
     void requestPermission().then((granted) => {
       if (granted) return;
       Alert.alert(
-        'Camera access needed',
-        'Street imagery and dash-cam recording need camera access. You can enable it later in Settings.',
+        t('Camera access needed'),
+        t(
+          'Street imagery and dash-cam recording need camera access. You can enable it later in Settings.',
+        ),
       );
       // Do not immediately retry on the next drive; the OS will not prompt
       // again until the user changes the permission in Settings.
@@ -617,8 +620,8 @@ export function CaptureHost() {
     const maxStorage = settings.maxStorageBytes;
     if (currentSession.bytes >= maxStorage) {
       Alert.alert(
-        'Street imagery storage full',
-        'Capture has stopped. Upload or delete the saved photos to free space.',
+        t('Street imagery storage full'),
+        t('Capture has stopped. Upload or delete the saved photos to free space.'),
       );
       void endStreetViewSession();
       return;
@@ -630,8 +633,8 @@ export function CaptureHost() {
       const free = await FileSystem.getFreeDiskStorageAsync().catch(() => null);
       if (free != null && free < MIN_FREE_BYTES) {
         Alert.alert(
-          'Not enough free space',
-          'Street imagery capture stopped because the device is low on storage.',
+          t('Not enough free space'),
+          t('Street imagery capture stopped because the device is low on storage.'),
         );
         void endStreetViewSession();
         return;
@@ -836,8 +839,10 @@ export function CaptureHost() {
         const free = await FileSystem.getFreeDiskStorageAsync().catch(() => null);
         if (free != null && free < MIN_FREE_BYTES) {
           Alert.alert(
-            'Dash cam stopped',
-            'Recording stopped because the device is low on storage. Old clips can be deleted in Settings → Dash cam.',
+            t('Dash cam stopped'),
+            t(
+              'Recording stopped because the device is low on storage. Old clips can be deleted in Settings → Dash cam.',
+            ),
           );
           useDashCamStore.getState().stop();
           break;
@@ -877,10 +882,10 @@ export function CaptureHost() {
           color={session ? (portrait ? '#FFD60A' : '#fff') : 'rgba(255,255,255,0.5)'}
         />
         <Text style={[styles.modePillLabel, !session && styles.modePillLabelMuted]}>
-          Street imagery
+          {t('Street imagery')}
         </Text>
         <Text style={styles.modePillValue}>
-          {session ? (portrait ? 'Rotate' : session.captureCount) : 'Off'}
+          {session ? (portrait ? t('Rotate') : session.captureCount) : t('Off')}
         </Text>
       </View>
       <View style={[styles.modePill, dashRecording && styles.modePillActive]}>
@@ -890,10 +895,10 @@ export function CaptureHost() {
           color={dashRecording ? '#FF453A' : 'rgba(255,255,255,0.5)'}
         />
         <Text style={[styles.modePillLabel, !dashRecording && styles.modePillLabelMuted]}>
-          Dash cam
+          {t('Dash cam')}
         </Text>
         <Text style={styles.modePillValue}>
-          {dashRecording ? (dashPaused ? 'Paused' : formatClock(elapsed)) : 'Off'}
+          {dashRecording ? (dashPaused ? t('Paused') : formatClock(elapsed)) : t('Off')}
         </Text>
       </View>
     </>
@@ -906,11 +911,11 @@ export function CaptureHost() {
           onPress={stopStreetView}
           style={({ pressed }) => [styles.modeControl, { opacity: pressed ? 0.8 : 1 }]}
           accessibilityRole="button"
-          accessibilityLabel="Stop street imagery capture"
-          accessibilityHint="Stops capture and opens the upload summary"
+          accessibilityLabel={t('Stop street imagery capture')}
+          accessibilityHint={t('Stops capture and opens the upload summary')}
         >
           <MaterialCommunityIcons name="camera-marker" size={16} color="#FF453A" />
-          <Text style={styles.modeControlText}>Stop street</Text>
+          <Text style={styles.modeControlText}>{t('Stop street')}</Text>
         </Pressable>
       ) : null}
       {dashRecording ? (
@@ -918,11 +923,11 @@ export function CaptureHost() {
           onPress={stopDashCam}
           style={({ pressed }) => [styles.modeControl, { opacity: pressed ? 0.8 : 1 }]}
           accessibilityRole="button"
-          accessibilityLabel="Stop dash cam recording"
-          accessibilityHint="Stops recording and keeps the footage already captured"
+          accessibilityLabel={t('Stop dash cam recording')}
+          accessibilityHint={t('Stops recording and keeps the footage already captured')}
         >
           <Ionicons name="videocam" size={16} color="#FF453A" />
-          <Text style={styles.modeControlText}>Stop dash</Text>
+          <Text style={styles.modeControlText}>{t('Stop dash')}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -935,7 +940,7 @@ export function CaptureHost() {
           onPress={stopStreetView}
           style={({ pressed }) => [styles.stopButton, { opacity: pressed ? 0.8 : 1 }]}
           accessibilityRole="button"
-          accessibilityLabel="Stop street imagery capture"
+          accessibilityLabel={t('Stop street imagery capture')}
         >
           <MaterialCommunityIcons name="camera-marker" size={18} color="#FF453A" />
         </Pressable>
@@ -945,7 +950,7 @@ export function CaptureHost() {
           onPress={stopDashCam}
           style={({ pressed }) => [styles.stopButton, { opacity: pressed ? 0.8 : 1 }]}
           accessibilityRole="button"
-          accessibilityLabel="Stop dash cam recording"
+          accessibilityLabel={t('Stop dash cam recording')}
         >
           <Ionicons name="videocam" size={18} color="#FF453A" />
         </Pressable>
@@ -955,10 +960,10 @@ export function CaptureHost() {
 
   const bandHintText =
     dashRecording && session
-      ? 'Dash cam stays on this device · street photos upload later'
+      ? t('Dash cam stays on this device · street photos upload later')
       : dashRecording
-        ? 'Dash cam stays on this device'
-        : 'Street imagery uploads to Mapillary';
+        ? t('Dash cam stays on this device')
+        : t('Street imagery uploads to Mapillary');
 
   const rotateOverlay = (
     <View style={styles.rotateOverlay} accessibilityRole="alert">
@@ -967,30 +972,32 @@ export function CaptureHost() {
           <Ionicons name="phone-landscape-outline" size={28} color="#FFD60A" />
         </View>
         <View style={styles.rotateText}>
-          <Text style={styles.rotateTitle}>Rotate to landscape</Text>
+          <Text style={styles.rotateTitle}>{t('Rotate to landscape')}</Text>
           <Text style={styles.rotateBody}>
-            Street imagery needs a sideways camera. Turn your phone to start capturing.
+            {t('Street imagery needs a sideways camera. Turn your phone to start capturing.')}
           </Text>
-          {dashRecording ? <Text style={styles.rotateSub}>Dash cam keeps recording.</Text> : null}
+          {dashRecording ? (
+            <Text style={styles.rotateSub}>{t('Dash cam keeps recording.')}</Text>
+          ) : null}
           <View style={styles.rotateActions}>
             <Pressable
               onPress={stopStreetView}
               style={({ pressed }) => [styles.rotateAction, { opacity: pressed ? 0.8 : 1 }]}
               accessibilityRole="button"
-              accessibilityLabel="Stop street imagery capture"
+              accessibilityLabel={t('Stop street imagery capture')}
             >
               <MaterialCommunityIcons name="camera-marker" size={14} color="#fff" />
-              <Text style={styles.rotateActionText}>Stop street imagery</Text>
+              <Text style={styles.rotateActionText}>{t('Stop street imagery')}</Text>
             </Pressable>
             {dashRecording ? (
               <Pressable
                 onPress={stopDashCam}
                 style={({ pressed }) => [styles.rotateAction, { opacity: pressed ? 0.8 : 1 }]}
                 accessibilityRole="button"
-                accessibilityLabel="Stop dash cam recording"
+                accessibilityLabel={t('Stop dash cam recording')}
               >
                 <Ionicons name="videocam" size={14} color="#fff" />
-                <Text style={styles.rotateActionText}>Stop dash cam</Text>
+                <Text style={styles.rotateActionText}>{t('Stop dash cam')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -1012,8 +1019,8 @@ export function CaptureHost() {
         ]}
       >
         <Ionicons name="camera-outline" size={16} color="#fff" />
-        <Text style={styles.permissionText}>Camera off</Text>
-        <Pressable onPress={stopStreetView} hitSlop={10} accessibilityLabel="Stop capture">
+        <Text style={styles.permissionText}>{t('Camera off')}</Text>
+        <Pressable onPress={stopStreetView} hitSlop={10} accessibilityLabel={t('Stop capture')}>
           <Ionicons name="close" size={18} color="#fff" />
         </Pressable>
       </View>
@@ -1054,7 +1061,7 @@ export function CaptureHost() {
           onError={(error) => {
             setMountError(error.message);
             Alert.alert(
-              'Camera unavailable',
+              t('Camera unavailable'),
               error.message || 'The camera could not start. Stop other camera apps and try again.',
             );
             const store = useStreetViewCaptureStore.getState();
@@ -1087,7 +1094,7 @@ export function CaptureHost() {
             </View>
             <View style={styles.splitBottomRow} pointerEvents="box-none">
               {mountError ? (
-                <Text style={styles.bandError}>Camera unavailable</Text>
+                <Text style={styles.bandError}>{t('Camera unavailable')}</Text>
               ) : (
                 <Text style={styles.splitHint} numberOfLines={2}>
                   {bandHintText}
@@ -1109,7 +1116,7 @@ export function CaptureHost() {
             </View>
             <View style={styles.bandBottomRow} pointerEvents="box-none">
               {mountError ? (
-                <Text style={styles.bandError}>Camera unavailable</Text>
+                <Text style={styles.bandError}>{t('Camera unavailable')}</Text>
               ) : (
                 <Text style={styles.bandHint} numberOfLines={1}>
                   {bandHintText}
@@ -1137,7 +1144,7 @@ export function CaptureHost() {
             </View>
             {mountError ? (
               <View style={styles.errorOverlay} pointerEvents="none">
-                <Text style={styles.errorText}>Camera unavailable</Text>
+                <Text style={styles.errorText}>{t('Camera unavailable')}</Text>
               </View>
             ) : null}
           </>

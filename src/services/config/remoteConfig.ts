@@ -28,7 +28,7 @@ import { logDiagnostic } from '../diagnostics/diagnosticsLog';
  * Signed kill-switch document.
  *
  * Polaris runs no CDN, so this lives on the pack release alongside the catalog
- * and the packs themselves. It was previously pinned to `app.polarismaps.app`,
+ * and the packs themselves. It was previously pinned to `parallaxmaps.voidnode.zip`,
  * which serves nothing — so the signature check could never pass and every flag
  * stayed at its compiled default, with no way to turn an origin off short of an
  * App Store release. Override to self-host the same signed JSON.

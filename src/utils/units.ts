@@ -1,4 +1,5 @@
 import { useSettingsStore } from '../stores/settingsStore';
+import { t } from '../i18n';
 
 const METERS_PER_MILE = 1609.344;
 const METERS_PER_FOOT = 0.3048;
@@ -30,8 +31,8 @@ export function kmhToMph(kmh: number): number {
 export function formatDuration(seconds: number): string {
   const hrs = Math.floor(seconds / 3600);
   const mins = Math.ceil((seconds % 3600) / 60);
-  if (hrs > 0) return `${hrs}h ${mins}m`;
-  return `${mins} min`;
+  if (hrs > 0) return t('{hours}h {minutes}m', { hours: hrs, minutes: mins });
+  return t('{minutes} min', { minutes: mins });
 }
 
 /**

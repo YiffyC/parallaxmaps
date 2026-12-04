@@ -11,6 +11,7 @@ import {
 } from '../../services/regions/packSummary';
 import type { PackSourceChoice } from '../../stores/settingsStore';
 import type { Region } from '../../models/region';
+import { t } from '@/i18n';
 
 interface RegionCardProps {
   region: Region;
@@ -94,7 +95,7 @@ export const RegionCard = memo(function RegionCard({
             </View>
             {updateAvailable && region.downloadStatus === 'complete' && (
               <View style={[styles.badge, styles.updateBadge]}>
-                <Text style={[styles.badgeText, styles.updateText]}>Update</Text>
+                <Text style={[styles.badgeText, styles.updateText]}>{t('Update')}</Text>
               </View>
             )}
             <StatusBadge status={region.downloadStatus} />
@@ -104,7 +105,9 @@ export const RegionCard = memo(function RegionCard({
         {sizeMb != null && <Text style={styles.size}>{sizeMb} MB total</Text>}
         {contents != null && <Text style={styles.contents}>{contents}</Text>}
         {region.downloadStatus === 'complete' && (
-          <Text style={styles.contents}>Stored offline · seeding to nearby peers via P2P</Text>
+          <Text style={styles.contents}>
+            {t('Stored offline · seeding to nearby peers via P2P')}
+          </Text>
         )}
       </Pressable>
 
@@ -114,7 +117,7 @@ export const RegionCard = memo(function RegionCard({
             style={({ pressed }) => [styles.actionBtn, pressed && styles.actionPressed]}
             onPress={() => onDownload?.(region)}
           >
-            <Text style={styles.actionText}>Download</Text>
+            <Text style={styles.actionText}>{t('Download')}</Text>
           </Pressable>
         )}
         {region.downloadStatus === 'downloading' && (
@@ -126,7 +129,7 @@ export const RegionCard = memo(function RegionCard({
             ]}
             onPress={() => onCancel?.(region)}
           >
-            <Text style={[styles.actionText, styles.cancelText]}>Cancel</Text>
+            <Text style={[styles.actionText, styles.cancelText]}>{t('Cancel')}</Text>
           </Pressable>
         )}
         {region.downloadStatus === 'failed' && (
@@ -138,7 +141,7 @@ export const RegionCard = memo(function RegionCard({
             ]}
             onPress={() => onDownload?.(region)}
           >
-            <Text style={[styles.actionText, styles.retryText]}>Retry</Text>
+            <Text style={[styles.actionText, styles.retryText]}>{t('Retry')}</Text>
           </Pressable>
         )}
         {region.downloadStatus === 'complete' && (
@@ -152,7 +155,7 @@ export const RegionCard = memo(function RegionCard({
                 ]}
                 onPress={() => onDownload?.(region)}
               >
-                <Text style={[styles.actionText, styles.updateActionText]}>Update</Text>
+                <Text style={[styles.actionText, styles.updateActionText]}>{t('Update')}</Text>
               </Pressable>
             )}
             <Pressable
@@ -163,7 +166,7 @@ export const RegionCard = memo(function RegionCard({
               ]}
               onPress={() => onDelete?.(region)}
             >
-              <Text style={[styles.actionText, styles.dangerText]}>Delete</Text>
+              <Text style={[styles.actionText, styles.dangerText]}>{t('Delete')}</Text>
             </Pressable>
           </>
         )}
@@ -180,7 +183,7 @@ export const RegionCard = memo(function RegionCard({
         (region.downloadStatus === 'none' || region.downloadStatus === 'failed') && (
           <View>
             <View style={styles.sourceRow}>
-              <Text style={styles.sourceLabel}>Source</Text>
+              <Text style={styles.sourceLabel}>{t('Source')}</Text>
               {SOURCE_CHOICES.map((choice) => {
                 const active = (sourceChoice ?? 'auto') === choice;
                 return (
@@ -205,7 +208,9 @@ export const RegionCard = memo(function RegionCard({
             </View>
             {sourceChoice === 'mirror' && (
               <Text style={styles.sourceHint}>
-                Tries the Internet Archive first, then GitHub if this pack is not mirrored yet.
+                {t(
+                  'Tries the Internet Archive first, then GitHub if this pack is not mirrored yet.',
+                )}
               </Text>
             )}
             {sourceChoice === 'p2p' && (
@@ -234,12 +239,12 @@ function StatusBadge({ status }: { status: Region['downloadStatus'] }) {
 
   const label =
     status === 'complete'
-      ? 'Downloaded'
+      ? t('Downloaded')
       : status === 'downloading'
-        ? 'Downloading…'
+        ? t('Downloading…')
         : status === 'failed'
-          ? 'Failed'
-          : 'Available';
+          ? t('Failed')
+          : t('Available');
 
   return (
     <View style={[styles.badge, { backgroundColor: color + '20' }]}>

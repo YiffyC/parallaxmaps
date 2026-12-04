@@ -13,6 +13,7 @@ import { REGION_CATALOG_URL } from '../../constants/config';
 import { logDiagnostic } from '../diagnostics/diagnosticsLog';
 import type { RegionManifest } from './regionManifest';
 import type { Region, RegionAsset, RegionDownloadStatus } from '../../models/region';
+import { groupCountryPacks, type CountryPackGroup } from './countryPacks';
 
 const MMKV_CATALOG_KEY = 'region_catalog_v1';
 
@@ -36,6 +37,8 @@ interface CatalogManifest {
 interface CatalogEntry {
   id: string;
   name: string;
+  /** Geofabrik extract the pack was cut from (groups packs by country). */
+  geofabrik?: string;
   version: string;
   bounds: { minLat: number; maxLat: number; minLng: number; maxLng: number };
   geocodingUrl?: string;
@@ -168,6 +171,47 @@ export function getCatalogIds(): string[] {
   } catch {
     return [];
   }
+}
+
+type Bounds = CatalogEntry['bounds'];
+let boundsCache: { raw: string; byId: Map<string, Bounds>; countries: CountryPackGroup[] } | null =
+  null;
+
+/**
+ * A region's bounds in the cached catalog, or null. A region is no longer
+ * re-seeded once downloaded, so its database row keeps the bounds of the day it
+ * was installed; a later catalog that corrects them (Bourgogne once missed its
+ * western edge, Nevers included) is only visible here.
+ */
+export function getCatalogRegionBounds(id: string): Bounds | null {
+  const raw = storage.getString(MMKV_CATALOG_KEY);
+  if (!raw) return null;
+  if (boundsCache?.raw !== raw) {
+    readCatalogCache(raw);
+  }
+  return boundsCache?.byId.get(id) ?? null;
+}
+
+function readCatalogCache(raw: string): void {
+  const byId = new Map<string, Bounds>();
+  let countries: CountryPackGroup[] = [];
+  try {
+    const manifest: CatalogManifest = JSON.parse(raw);
+    const entries = (manifest.regions ?? []).filter((entry) => entry?.id);
+    for (const entry of entries) if (entry.bounds) byId.set(entry.id, entry.bounds);
+    countries = groupCountryPacks(entries);
+  } catch {
+    // Corrupted cache: nothing.
+  }
+  boundsCache = { raw, byId, countries };
+}
+
+/** Countries whose sub-region packs can be downloaded together (cached catalog). */
+export function getCatalogCountryGroups(): CountryPackGroup[] {
+  const raw = storage.getString(MMKV_CATALOG_KEY);
+  if (!raw) return [];
+  if (boundsCache?.raw !== raw) readCatalogCache(raw);
+  return boundsCache?.countries ?? [];
 }
 
 export interface CatalogAssetOrigins {

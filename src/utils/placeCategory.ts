@@ -1,3 +1,6 @@
+import { appLanguage, t } from '../i18n';
+import { frenchPlaceType } from '../i18n/placeTypes';
+
 /**
  * Turn a raw place category into a human-readable label for list rows.
  *
@@ -71,7 +74,11 @@ export function formatPlaceCategory(raw: string | null | undefined): string | un
   const trimmed = raw?.trim();
   if (!trimmed) return undefined;
   const known = MKPOI_LABELS[trimmed];
-  if (known) return known;
+  if (known) return t(known);
+  if (appLanguage() === 'fr') {
+    const french = frenchPlaceType(trimmed);
+    if (french) return french;
+  }
   const label = trimmed.startsWith('MKPOICategory')
     ? humanizeMkCategory(trimmed)
     : titleCase(trimmed);

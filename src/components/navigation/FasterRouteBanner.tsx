@@ -6,6 +6,7 @@ import { useNavigationStore } from '../../stores/navigationStore';
 import { noteFasterRouteDismissed } from '../../services/traffic/rerouteService';
 import { formatETA } from '../../utils/etaCalculator';
 import { nav } from '../../constants/theme';
+import { t } from '@/i18n';
 
 /**
  * Non-blocking prompt offering a traffic-aware alternative that is
@@ -48,16 +49,16 @@ export function FasterRouteBanner() {
         onPress={handleAccept}
         activeOpacity={0.8}
         accessibilityRole="button"
-        accessibilityLabel="Take the faster route"
+        accessibilityLabel={t('Take the faster route')}
       >
-        <Text style={styles.acceptText}>Take it</Text>
+        <Text style={styles.acceptText}>{t('Take it')}</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.dismiss}
         onPress={handleDismiss}
         activeOpacity={0.7}
         accessibilityRole="button"
-        accessibilityLabel="Dismiss faster route suggestion"
+        accessibilityLabel={t('Dismiss faster route suggestion')}
         hitSlop={8}
       >
         <Ionicons name="close" size={16} color={nav.textMuted} />

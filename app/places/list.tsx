@@ -42,13 +42,14 @@ import { Button, ErrorBoundary, GlassView } from '../../src/components/common';
 import { spacing, typography, borderRadius } from '../../src/constants/theme';
 import { useTheme } from '../../src/contexts/ThemeContext';
 import type { SavedPlace } from '../../src/models/placeList';
+import { t } from '@/i18n';
 
 type SortMode = PlaceSortMode;
 
 const SORT_OPTIONS: SortOption<SortMode>[] = [
-  { key: 'recent', label: 'Most recently added' },
-  { key: 'name', label: 'Name (A–Z)' },
-  { key: 'distance', label: 'Distance from you' },
+  { key: 'recent', label: t('Most recently added') },
+  { key: 'name', label: t('Name (A–Z)') },
+  { key: 'distance', label: t('Distance from you') },
 ];
 
 export default function PlaceListDetailScreen() {
@@ -157,10 +158,10 @@ export default function PlaceListDetailScreen() {
   const handleRemovePlace = useCallback(
     (place: SavedPlace) => {
       if (!list) return;
-      Alert.alert('Remove Place', `Remove "${place.name}" from this list?`, [
-        { text: 'Cancel', style: 'cancel' },
+      Alert.alert(t('Remove Place'), `Remove "${place.name}" from this list?`, [
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Remove',
+          text: t('Remove'),
           style: 'destructive',
           onPress: () => removePlace(list.id, place.id),
         },
@@ -335,8 +336,8 @@ export default function PlaceListDetailScreen() {
   if (!list) {
     return (
       <View style={[styles.container, { paddingTop: insets.top }]}>
-        <Text style={styles.heading}>List not found</Text>
-        <Button title="Go back" onPress={() => router.back()} variant="outline" />
+        <Text style={styles.heading}>{t('List not found')}</Text>
+        <Button title={t('Go back')} onPress={() => router.back()} variant="outline" />
       </View>
     );
   }
@@ -364,8 +365,8 @@ export default function PlaceListDetailScreen() {
   const handleExport = useCallback(() => {
     if (!list) return;
     const filename = exportFilename(list);
-    Alert.alert('Export list', 'Choose a format to share', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Export list'), t('Choose a format to share'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
         text: 'CSV',
         onPress: () => {
@@ -392,26 +393,26 @@ export default function PlaceListDetailScreen() {
       {
         key: 'add',
         icon: 'add-circle-outline',
-        label: 'Add a place to this list',
+        label: t('Add a place to this list'),
         onPress: () => setShowAddPlace(true),
       },
       {
         key: 'sort',
         icon: 'swap-vertical',
-        label: 'Sort places',
+        label: t('Sort places'),
         onPress: () => setShowSort(true),
         active: sortMode !== 'recent',
       },
       {
         key: 'share',
         icon: 'share-outline',
-        label: 'Export and share this list',
+        label: t('Export and share this list'),
         onPress: handleExport,
       },
       {
         key: 'rename',
         icon: 'pencil',
-        label: 'Rename this list',
+        label: t('Rename this list'),
         onPress: () => setIsEditing(true),
       },
     ],
@@ -447,10 +448,10 @@ export default function PlaceListDetailScreen() {
               onPress={handleToggleShare}
               accessibilityRole="switch"
               accessibilityState={{ checked: !list.isPrivate }}
-              accessibilityLabel={list.isPrivate ? 'Make list shared' : 'Make list private'}
+              accessibilityLabel={list.isPrivate ? t('Make list shared') : t('Make list private')}
             >
               <Text style={styles.meta}>
-                {list.isPrivate ? 'Private · tap to share' : 'Shared · tap to make private'} ·{' '}
+                {list.isPrivate ? t('Private · tap to share') : t('Shared · tap to make private')} ·{' '}
                 {list.places.length} {list.places.length === 1 ? 'place' : 'places'}
               </Text>
             </TouchableOpacity>
@@ -465,7 +466,7 @@ export default function PlaceListDetailScreen() {
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Text style={styles.emptyText}>
-                No places saved yet. Tap + to add a place, or save places from the map.
+                {t('No places saved yet. Tap + to add a place, or save places from the map.')}
               </Text>
             </View>
           }
@@ -511,7 +512,7 @@ export default function PlaceListDetailScreen() {
         >
           <View style={[styles.container, { paddingTop: insets.top }]}>
             <View style={styles.disambigHeader}>
-              <Text style={styles.heading}>Add a place</Text>
+              <Text style={styles.heading}>{t('Add a place')}</Text>
               <Text style={styles.meta}>Search and tap a result to add it to "{list.name}".</Text>
             </View>
             <View style={styles.addSearchRow}>
@@ -519,7 +520,7 @@ export default function PlaceListDetailScreen() {
                 <Ionicons name="search" size={16} color={colors.textSecondary} />
                 <TextInput
                   style={styles.addSearchInput}
-                  placeholder="Search places…"
+                  placeholder={t('Search places…')}
                   placeholderTextColor={colors.textSecondary}
                   value={addQuery}
                   onChangeText={setAddQuery}
@@ -529,7 +530,7 @@ export default function PlaceListDetailScreen() {
                   onSubmitEditing={handleAddSearch}
                 />
               </GlassView>
-              <Button title="Search" onPress={handleAddSearch} size="sm" />
+              <Button title={t('Search')} onPress={handleAddSearch} size="sm" />
             </View>
             {isSearching ? (
               <ActivityIndicator style={styles.addSpinner} color={colors.primary} />
@@ -540,7 +541,7 @@ export default function PlaceListDetailScreen() {
                 contentContainerStyle={styles.listContent}
                 ListEmptyComponent={
                   <Text style={styles.addEmpty}>
-                    {addQuery.trim() ? 'No matches — try a different search.' : ''}
+                    {addQuery.trim() ? t('No matches — try a different search.') : ''}
                   </Text>
                 }
                 renderItem={({ item }) => (
@@ -563,7 +564,7 @@ export default function PlaceListDetailScreen() {
               />
             )}
             <TouchableOpacity style={styles.disambigCancel} onPress={() => setShowAddPlace(false)}>
-              <Text style={styles.disambigCancelText}>Cancel</Text>
+              <Text style={styles.disambigCancelText}>{t('Cancel')}</Text>
             </TouchableOpacity>
           </View>
         </Modal>
@@ -580,7 +581,7 @@ export default function PlaceListDetailScreen() {
         >
           <View style={[styles.container, { paddingTop: insets.top }]}>
             <View style={styles.disambigHeader}>
-              <Text style={styles.heading}>Which location?</Text>
+              <Text style={styles.heading}>{t('Which location?')}</Text>
               <Text style={styles.meta}>
                 Multiple results for "{disambigPlace?.name}". Tap the correct one.
               </Text>
@@ -614,7 +615,7 @@ export default function PlaceListDetailScreen() {
                 setDisambigPlace(null);
               }}
             >
-              <Text style={styles.disambigCancelText}>Cancel</Text>
+              <Text style={styles.disambigCancelText}>{t('Cancel')}</Text>
             </TouchableOpacity>
           </View>
         </Modal>

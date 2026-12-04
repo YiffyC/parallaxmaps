@@ -8,7 +8,8 @@ does not run a user-data backend.
 ## Contract
 
 - **Source**: `EXPO_PUBLIC_REMOTE_CONFIG_URL`, defaulting to
-  `https://app.polarismaps.app/config.json` (the project's existing static site).
+  `${REGION_DATA_BASE_URL}/config.json` (next to the published region catalog);
+  empty, and so never fetched, when neither is set.
 - **Verification**: `parseRemoteConfig` requires a trusted publisher
   (`TRUSTED_REGION_PUBLISHERS`) and a valid Schnorr signature over a canonical
   payload. Unsigned, tampered, or untrusted documents are ignored.

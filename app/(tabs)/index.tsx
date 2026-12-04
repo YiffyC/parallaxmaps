@@ -35,6 +35,7 @@ import {
 } from '@/constants/layout';
 import { spacing } from '@/constants/theme';
 import { hapticImpact } from '@/utils/haptics';
+import { usePreviewControlZones } from '@/hooks/usePreviewControlZones';
 
 // Must match the place sheet's first snap point (POIInfoCard POI_SHEET_SNAPS[0])
 // so the floating street-view thumbnail sits just above the collapsed sheet.
@@ -58,6 +59,8 @@ export default function MapScreen() {
   const previewRouteGeometry = useNavigationStore((s) => s.routePreview?.geometry);
   const routeGeometry = activeRouteGeometry ?? previewRouteGeometry;
   const isNavigating = useNavigationStore((s) => s.isNavigating);
+  // Violet control zones on the previewed route, before Go.
+  usePreviewControlZones(isNavigating ? undefined : previewRouteGeometry);
   const activeDestination = useNavigationStore((s) => s.destination);
   const routePreviewDestination = useNavigationStore((s) => s.routePreviewDestination);
   const destination = activeDestination ?? routePreviewDestination;

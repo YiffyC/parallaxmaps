@@ -35,6 +35,7 @@ import {
   distToIndex,
   isOffRouteActive,
   isWrongWayDriving,
+  OFF_ROUTE_MIN_DURATION_MS,
 } from '../../src/services/navigation/trackingService';
 import { haversineMeters, snapToRoute } from '../../src/utils/routeSnap';
 import { markForegroundInterpolationTick } from '../../src/services/navigation/foregroundActivity';
@@ -122,6 +123,9 @@ type FixOverrides = Partial<{
   accuracy: number | null;
 }>;
 
+// Fixes 3 s apart, so three off-route readings span the 5 s the tracker needs.
+let fixClock = Date.now();
+
 function makeFix({
   lat,
   lng,
@@ -139,7 +143,7 @@ function makeFix({
       heading,
       speed,
     },
-    timestamp: Date.now(),
+    timestamp: (fixClock += 3_000),
     mocked: false,
   } as Parameters<typeof processFix>[0];
 }
@@ -601,6 +605,20 @@ describe('trackingService — off-route detection & rerouting', () => {
     expect(getGpsSegmentIndex()).toBe(0);
     expect(getRouteCoords()[0]).toEqual([A[0] + 0.01, A[1]]);
     expect(getAnchor()!.pos).toEqual([A[0] + 0.01, A[1]]);
+  });
+
+  it('does not reroute on a brief excursion shorter than the minimum duration', () => {
+    startNav(makeRoute());
+    startTracking(makeRoute());
+    // Three far fixes, 1 s apart: a 1 Hz stream crossing a bend or GPS drift.
+    const start = fixClock;
+    for (let i = 1; i <= 3; i++) {
+      const fix = farOffRouteFix();
+      fix.timestamp = start + i * 1_000;
+      processFix(fix);
+    }
+    expect(mockReroute).not.toHaveBeenCalled();
+    expect(OFF_ROUTE_MIN_DURATION_MS).toBe(5_000);
   });
 
   it('clears the rerouting flag when the reroute request fails', async () => {

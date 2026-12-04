@@ -1,0 +1,67 @@
+import { TripEndpointBuffer, coarsenTimestamp } from '../../src/services/traffic/probePrivacy';
+
+// Along the equator, 0.001° of longitude ≈ 111 m.
+const STEP = 0.001;
+
+/** Drives `count` probes east, one per 5 s, returning everything released. */
+function drive(buffer: TripEndpointBuffer<number>, from: number, count: number, t0 = 0) {
+  const out: number[] = [];
+  for (let i = 0; i < count; i++) {
+    out.push(...buffer.push(from + i, 0, (from + i) * STEP, t0 + i * 5000));
+  }
+  return out;
+}
+
+describe('TripEndpointBuffer', () => {
+  it('drops the first 800 m and holds the rest until the car is 800 m past it', () => {
+    const buffer = new TripEndpointBuffer<number>(800, 300_000);
+    // 30 probes ≈ 3.2 km. Probes 0–7 (< 800 m from the start) never leave;
+    // probe 8 is released once the car reaches probe 16 (≥ 800 m further).
+    const released = drive(buffer, 0, 30);
+    expect(released[0]).toBe(8);
+    expect(released.every((p) => p >= 8)).toBe(true);
+    // The last ~800 m are still held.
+    expect(released[released.length - 1]).toBeLessThanOrEqual(29 - 7);
+    expect(buffer.heldCount).toBeGreaterThan(0);
+  });
+
+  it('never publishes the approach to the destination', () => {
+    const buffer = new TripEndpointBuffer<number>(800, 300_000);
+    const released = drive(buffer, 0, 30);
+    buffer.reset();
+    expect(buffer.heldCount).toBe(0);
+    expect(released).not.toContain(29);
+    expect(released).not.toContain(25);
+  });
+
+  it('a long pause ends the trip: held probes are dropped and a new trip starts', () => {
+    const onTripStart = jest.fn();
+    const buffer = new TripEndpointBuffer<number>(800, 300_000, onTripStart);
+    drive(buffer, 0, 20);
+    expect(onTripStart).toHaveBeenCalledTimes(1);
+    // 10 minutes later, from where the car stopped: a new trip, whose first
+    // 800 m are dropped too, so nothing near the stop is published.
+    const released = drive(buffer, 19, 8, 20 * 5000 + 600_000);
+    expect(onTripStart).toHaveBeenCalledTimes(2);
+    expect(released).toEqual([]);
+  });
+
+  it('drops probes that come back near the start mid-trip', () => {
+    const buffer = new TripEndpointBuffer<number>(800, 300_000);
+    const out: number[] = [];
+    let t = 0;
+    // Out 1.5 km and back to the start, then on.
+    const path = [...Array(14).keys(), ...[...Array(14).keys()].reverse(), ...Array(14).keys()];
+    for (const [i, x] of path.entries()) out.push(...buffer.push(i, 0, x * STEP, (t += 5000)));
+    // Every released probe was taken at least 800 m from the start.
+    for (const id of out) expect(path[id]).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('coarsenTimestamp', () => {
+  it('floors to 30 s slots', () => {
+    expect(coarsenTimestamp(1_700_000_029)).toBe(1_700_000_010);
+    expect(coarsenTimestamp(1_700_000_010)).toBe(1_700_000_010);
+    expect(coarsenTimestamp(0)).toBe(0);
+  });
+});

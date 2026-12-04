@@ -7,18 +7,20 @@ Decentralized identity with secp256k1 keypair, Schnorr signatures, privacy conse
 Polaris Maps uses a fully decentralized identity model — no accounts, no passwords, no central auth server. Identity is a secp256k1 keypair:
 
 1. **Keypair generation** — `@noble/curves` secp256k1 with CSPRNG-backed random key via `schnorr.utils.randomPrivateKey()`. Private key stored exclusively in `expo-secure-store` (iOS Keychain / Android Keystore)
-2. **Schnorr signing** — all user-generated data (POI edits, reviews, attestations, traffic probes) is signed with null-byte domain-separated payloads to prevent cross-context signature reuse
-3. **Privacy consent** — versioned consent state for location, traffic telemetry, POI contributions, and imagery sharing. Persisted in MMKV and applied to the settings store on app launch
+2. **Schnorr signing** — all user-generated data is signed with null-byte domain-separated payloads to prevent cross-context signature reuse. Only what a user publishes as an author (reviews, POIs and edits, reputation) uses the permanent key; anonymous contributions use throwaway keys (below)
+3. **Throwaway keys** (`ephemeralIdentity.ts`) — traffic probes and incidents (Nostr), traffic profiles, proof-of-presence attestations and street imagery are signed with in-memory keys that are never stored: `traffic` rotates every 10 min and at each trip start, `profile` daily, `contribution` per use. Relays cannot link one person's trips, visited places and reviews together
+4. **Privacy consent** — versioned consent state for location, traffic telemetry, POI contributions, and imagery sharing. Persisted in MMKV and applied to the settings store on app launch
 
 ## Files
 
 ### Identity (`src/services/identity/`)
 
-| File         | Description                                                                                                                                                 |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keypair.ts` | Generates and retrieves the user's secp256k1 keypair. Private key stored in `expo-secure-store` (never MMKV or AsyncStorage). Public key derived on load.   |
-| `signing.ts` | Schnorr signature utilities — `sign()`, `verify()`, `createSigningPayload()` with null-byte (`\0`) domain separation. Uses `@noble/curves/secp256k1`.       |
-| `consent.ts` | Manages versioned privacy consent state — location, traffic telemetry, POI contributions, imagery sharing. Persisted in MMKV and applied to settings store. |
+| File                   | Description                                                                                                                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keypair.ts`           | Generates and retrieves the user's secp256k1 keypair. Private key stored in `expo-secure-store` (never MMKV or AsyncStorage). Public key derived on load.                        |
+| `ephemeralIdentity.ts` | In-memory throwaway secp256k1 keys per scope (`traffic`, `profile`, `contribution`), never persisted; `isOwnEphemeralKey()` recognises this device's recent keys (relay echoes). |
+| `signing.ts`           | Schnorr signature utilities — `sign()`, `verify()`, `createSigningPayload()` with null-byte (`\0`) domain separation. Uses `@noble/curves/secp256k1`.                            |
+| `consent.ts`           | Manages versioned privacy consent state — location, traffic telemetry, POI contributions, imagery sharing. Persisted in MMKV and applied to settings store.                      |
 
 ### Storage (`src/services/storage/`)
 
@@ -35,7 +37,7 @@ Polaris Maps uses a fully decentralized identity model — no accounts, no passw
 ## Security Model
 
 - **Private key**: never leaves `expo-secure-store` (iOS Keychain / Android Keystore)
-- **All user data signed**: POI edits, reviews, attestations, traffic probes — all carry Schnorr signatures
+- **All user data signed**: every contribution carries a Schnorr signature; the permanent key only on author content, throwaway keys on everything location-bearing (probes, incidents, profiles, attestations, imagery)
 - **Domain-separated payloads**: null-byte delimited fields prevent payload ambiguity
 - **Encrypted local storage**: MMKV encrypted at rest with secure-store-backed key
 - **No passwords**: identity is the keypair; no password-based auth flows exist
@@ -46,6 +48,6 @@ Polaris Maps uses a fully decentralized identity model — no accounts, no passw
 - [`src/services/poi/editService.ts`](../poi/editService.ts) — Signs POI edits with user keypair
 - [`src/services/poi/attestationService.ts`](../poi/attestationService.ts) — Signs proof-of-presence attestations
 - [`src/services/poi/reviewService.ts`](../poi/reviewService.ts) — Signs reviews with user keypair
-- [`src/services/traffic/probeCollector.ts`](../traffic/probeCollector.ts) — Signs traffic probes
+- [`src/services/traffic/probeCollector.ts`](../traffic/probeCollector.ts) — Trip-endpoint buffer (`probePrivacy.ts`), rotating probe id, throwaway keys
 - [`src/services/traffic/nostrFallback.ts`](../traffic/nostrFallback.ts) — Verifies Schnorr signatures on incoming Nostr events
 - [SECURITY.md](../../../SECURITY.md) — Full OWASP Top 10:2025 audit with findings and fixes

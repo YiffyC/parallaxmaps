@@ -19,6 +19,7 @@ import type {
   ValhallaManeuver,
   ValhallaRoute,
 } from '../../models/route';
+import { t } from '../../i18n';
 
 /** Per-request budget. A slow OSRM must not stall the cascade before the
  *  tier-3 fallbacks get their turn. */
@@ -156,48 +157,53 @@ function mapManeuverType(step: OsrmStep): ManeuverType {
  *  reads the same way as the Valhalla ones the navigation UI already renders. */
 function buildInstruction(step: OsrmStep, type: ManeuverType): string {
   const road = step.name?.trim() || step.ref?.trim() || '';
-  const onto = road ? ` onto ${road}` : '';
+  // Each phrase has an "onto <road>" form so the translation can reorder words.
+  const phrase = (bare: string, withRoad: string) => (road ? t(withRoad, { road }) : t(bare));
 
   switch (type) {
     case 'start':
-      return road ? `Start on ${road}` : 'Start';
+      return phrase('Start', 'Start on {road}');
     case 'destination':
-      return 'Arrive at your destination';
+      return t('Arrive at your destination');
     case 'continue':
-      return road ? `Continue on ${road}` : 'Continue';
+      return phrase('Continue', 'Continue on {road}');
     case 'name_change':
-      return road ? `Continue onto ${road}` : 'Continue';
+      return phrase('Continue', 'Continue onto {road}');
     case 'u_turn':
-      return `Make a U-turn${onto}`;
+      return phrase('Make a U-turn', 'Make a U-turn onto {road}');
     case 'turn_left':
-      return `Turn left${onto}`;
+      return phrase('Turn left', 'Turn left onto {road}');
     case 'turn_right':
-      return `Turn right${onto}`;
+      return phrase('Turn right', 'Turn right onto {road}');
     case 'sharp_left':
-      return `Make a sharp left${onto}`;
+      return phrase('Make a sharp left', 'Make a sharp left onto {road}');
     case 'sharp_right':
-      return `Make a sharp right${onto}`;
+      return phrase('Make a sharp right', 'Make a sharp right onto {road}');
     case 'slight_left':
-      return `Bear left${onto}`;
+      return phrase('Bear left', 'Bear left onto {road}');
     case 'slight_right':
-      return `Bear right${onto}`;
+      return phrase('Bear right', 'Bear right onto {road}');
     case 'merge_left':
-      return `Merge left${onto}`;
+      return phrase('Merge left', 'Merge left onto {road}');
     case 'merge_right':
-      return `Merge right${onto}`;
+      return phrase('Merge right', 'Merge right onto {road}');
     case 'enter_highway':
-      return `Take the ramp${onto}`;
+      return phrase('Take the ramp', 'Take the ramp onto {road}');
     case 'exit_highway':
-      return `Take the exit${onto}`;
+      return phrase('Take the exit', 'Take the exit onto {road}');
     case 'enter_roundabout': {
       const exit = step.maneuver?.exit;
-      const which = typeof exit === 'number' ? ` and take exit ${exit}` : '';
-      return `Enter the roundabout${which}${onto}`;
+      if (typeof exit === 'number') {
+        return road
+          ? t('Enter the roundabout and take exit {exit} onto {road}', { exit, road })
+          : t('Enter the roundabout and take exit {exit}', { exit });
+      }
+      return phrase('Enter the roundabout', 'Enter the roundabout onto {road}');
     }
     case 'ferry':
-      return road ? `Take the ferry to ${road}` : 'Take the ferry';
+      return phrase('Take the ferry', 'Take the ferry to {road}');
     default:
-      return road ? `Continue on ${road}` : 'Continue';
+      return phrase('Continue', 'Continue on {road}');
   }
 }
 

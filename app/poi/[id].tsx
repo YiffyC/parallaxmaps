@@ -44,6 +44,7 @@ import {
 } from '../../src/services/poi/openChargeMapService';
 import { groupChargingConnections } from '../../src/utils/chargingPoi';
 import { openInAppBrowser } from '../../src/utils/inAppBrowser';
+import { t } from '@/i18n';
 
 const SAFE_URL_SCHEMES = ['https:', 'http:'];
 
@@ -224,7 +225,7 @@ export default function POIDetailScreen() {
       } else if (result.status === 'error') {
         setSeedStatus('idle');
         Alert.alert(
-          'Submission Failed',
+          t('Submission Failed'),
           `Could not add this place to OpenStreetMap: ${result.error}`,
         );
       } else {
@@ -248,7 +249,7 @@ export default function POIDetailScreen() {
       try {
         await login();
       } catch (e) {
-        Alert.alert('Sign In Failed', (e as Error).message);
+        Alert.alert(t('Sign In Failed'), (e as Error).message);
         return;
       }
     }
@@ -267,9 +268,9 @@ export default function POIDetailScreen() {
     if (!selectedPlace) return;
     try {
       await attestPOI(selectedPlace.uuid, selectedPlace.lat, selectedPlace.lng);
-      Alert.alert('Success', 'POI attestation submitted');
+      Alert.alert(t('Success'), t('POI attestation submitted'));
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      Alert.alert(t('Error'), (e as Error).message);
     }
   }, [selectedPlace]);
 
@@ -322,14 +323,14 @@ export default function POIDetailScreen() {
     return (
       <View style={styles.center}>
         <Ionicons name="location-outline" size={44} color={colors.textSecondary} />
-        <Text style={styles.missingTitle}>Place not available</Text>
+        <Text style={styles.missingTitle}>{t('Place not available')}</Text>
         <Text style={styles.missingBody}>
           This place isn’t stored on this device, so its details can’t be shown. It may have been
           removed or saved on another device.
         </Text>
         <View style={styles.missingActions}>
           <Button
-            title="Go back"
+            title={t('Go back')}
             onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           />
         </View>
@@ -367,7 +368,7 @@ export default function POIDetailScreen() {
 
         {selectedPlace.addressStreet && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Address</Text>
+            <Text style={styles.sectionTitle}>{t('Address')}</Text>
             <Text style={styles.sectionBody}>
               {[
                 selectedPlace.addressStreet,
@@ -384,7 +385,7 @@ export default function POIDetailScreen() {
         {selectedPlace.phone && (
           <Pressable onPress={() => safePhone(selectedPlace.phone!)}>
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Phone</Text>
+              <Text style={styles.sectionTitle}>{t('Phone')}</Text>
               <Text style={[styles.sectionBody, styles.link]}>{selectedPlace.phone}</Text>
             </View>
           </Pressable>
@@ -392,7 +393,7 @@ export default function POIDetailScreen() {
 
         {selectedPlace.emails && selectedPlace.emails.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Email</Text>
+            <Text style={styles.sectionTitle}>{t('Email')}</Text>
             {selectedPlace.emails.map((email) => (
               <Pressable key={email} onPress={() => safeOpenURL(`mailto:${email}`)}>
                 <Text style={[styles.sectionBody, styles.link]}>{email}</Text>
@@ -404,7 +405,7 @@ export default function POIDetailScreen() {
         {selectedPlace.website && (
           <Pressable onPress={() => safeOpenURL(selectedPlace.website!)}>
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Website</Text>
+              <Text style={styles.sectionTitle}>{t('Website')}</Text>
               <Text style={[styles.sectionBody, styles.link]} numberOfLines={1}>
                 {selectedPlace.website}
               </Text>
@@ -414,7 +415,7 @@ export default function POIDetailScreen() {
 
         {selectedPlace.socials && selectedPlace.socials.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Social Media</Text>
+            <Text style={styles.sectionTitle}>{t('Social Media')}</Text>
             {selectedPlace.socials.map((url) => (
               <Pressable key={url} onPress={() => safeOpenURL(url)}>
                 <Text style={[styles.sectionBody, styles.link]} numberOfLines={1}>
@@ -427,7 +428,7 @@ export default function POIDetailScreen() {
 
         {selectedPlace.hours && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Hours</Text>
+            <Text style={styles.sectionTitle}>{t('Hours')}</Text>
             <Text style={styles.sectionBody}>{selectedPlace.hours}</Text>
           </View>
         )}
@@ -435,7 +436,7 @@ export default function POIDetailScreen() {
         {/* EV Charging: connectors, power and bays from Open Charge Map */}
         {chargingData && chargingData.connections.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Connectors &amp; power</Text>
+            <Text style={styles.sectionTitle}>{t('Connectors & power')}</Text>
             {groupChargingConnections(chargingData.connections).map((group, i) => {
               const amps = group.amps !== null ? ` · ${group.amps} A` : '';
               const volts = group.volts !== null ? ` · ${group.volts} V` : '';
@@ -477,7 +478,7 @@ export default function POIDetailScreen() {
               {`Connectors: ${chargingData.connectorCount}`}
               {chargingData.isOperational === null
                 ? ''
-                : ` · ${chargingData.isOperational ? 'Operational' : 'Out of service'}`}
+                : ` · ${chargingData.isOperational ? t('Operational') : t('Out of service')}`}
             </Text>
             {chargingData.operator && (
               <Text
@@ -494,13 +495,13 @@ export default function POIDetailScreen() {
             {seedStatus === 'submitting' ? (
               <>
                 <ActivityIndicator size="small" color="#7EBC6F" />
-                <Text style={styles.seedBannerText}>Adding to OpenStreetMap...</Text>
+                <Text style={styles.seedBannerText}>{t('Adding to OpenStreetMap...')}</Text>
               </>
             ) : (
               <>
                 <Ionicons name="checkmark-circle" size={18} color="#fff" />
                 <Text style={[styles.seedBannerText, styles.seedBannerTextSuccess]}>
-                  Added to OpenStreetMap
+                  {t('Added to OpenStreetMap')}
                 </Text>
               </>
             )}
@@ -512,33 +513,37 @@ export default function POIDetailScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.actions}
         >
-          <Button title="Directions" onPress={handleDirectionsPress} variant="primary" />
+          <Button title={t('Directions')} onPress={handleDirectionsPress} variant="primary" />
           {/* Car parks: the tagged website is usually the operator's booking
               page, so surface it as a one-tap shortcut the way restaurants get
               an Order/Reserve action. */}
           {selectedPlace.category === 'parking' && selectedPlace.website && (
             <Button
-              title="Book Parking"
+              title={t('Book Parking')}
               onPress={() => safeOpenURL(selectedPlace.website!)}
               variant="primary"
             />
           )}
           <Button
-            title="Write Review"
+            title={t('Write Review')}
             onPress={() =>
               router.push({ pathname: '/poi/reviews', params: reviewRouteParams(selectedPlace) })
             }
             variant="primary"
           />
           <Button
-            title="Suggest Edit"
+            title={t('Suggest Edit')}
             onPress={() =>
               router.push({ pathname: '/poi/edit', params: { id: selectedPlace.uuid } })
             }
             variant="outline"
           />
-          <Button title="Verify I'm Here" onPress={handleAttest} variant="outline" />
-          <Button title="Save to List" onPress={() => setShowSaveSheet(true)} variant="outline" />
+          <Button title={t("Verify I'm Here")} onPress={handleAttest} variant="outline" />
+          <Button
+            title={t('Save to List')}
+            onPress={() => setShowSaveSheet(true)}
+            variant="outline"
+          />
 
           {selectedPlace.source === 'overture' && !canAutoSeed && (
             <Pressable
@@ -546,7 +551,7 @@ export default function POIDetailScreen() {
               onPress={handleAddToOsm}
             >
               <Ionicons name="add-circle-outline" size={20} color="#fff" />
-              <Text style={styles.osmAddButtonText}>Add to OpenStreetMap</Text>
+              <Text style={styles.osmAddButtonText}>{t('Add to OpenStreetMap')}</Text>
             </Pressable>
           )}
         </ScrollView>
@@ -555,7 +560,11 @@ export default function POIDetailScreen() {
           Signed with your device key.
         </Text>
 
-        <Modal visible={showSaveSheet} onClose={() => setShowSaveSheet(false)} title="Save to List">
+        <Modal
+          visible={showSaveSheet}
+          onClose={() => setShowSaveSheet(false)}
+          title={t('Save to List')}
+        >
           <SaveToListSheet
             poiUuid={selectedPlace.uuid}
             placeName={selectedPlace.name}
@@ -577,7 +586,7 @@ export default function POIDetailScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Pending Edits ({pendingEdits.length})</Text>
             <Text style={styles.attestHint}>
-              Peer-proposed · corroborations/disputes are Schnorr-signed attestations.
+              {t('Peer-proposed · corroborations/disputes are Schnorr-signed attestations.')}
             </Text>
             {pendingEdits.map((edit) => (
               <View key={edit.id} style={styles.editCard}>
@@ -596,7 +605,7 @@ export default function POIDetailScreen() {
         {nearbyImages.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Photos</Text>
+              <Text style={styles.sectionTitle}>{t('Photos')}</Text>
               <Pressable
                 onPress={() =>
                   router.push({
@@ -608,7 +617,7 @@ export default function POIDetailScreen() {
                   })
                 }
               >
-                <Text style={styles.link}>See all</Text>
+                <Text style={styles.link}>{t('See all')}</Text>
               </Pressable>
             </View>
             <FlashList
@@ -625,7 +634,7 @@ export default function POIDetailScreen() {
         {selectedPlaceReviews.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Reviews</Text>
+              <Text style={styles.sectionTitle}>{t('Reviews')}</Text>
               <Pressable
                 onPress={() =>
                   router.push({
@@ -634,7 +643,7 @@ export default function POIDetailScreen() {
                   })
                 }
               >
-                <Text style={styles.link}>See all</Text>
+                <Text style={styles.link}>{t('See all')}</Text>
               </Pressable>
             </View>
             {selectedPlaceReviews.slice(0, 3).map((review) => (

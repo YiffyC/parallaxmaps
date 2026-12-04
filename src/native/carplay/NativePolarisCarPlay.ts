@@ -146,7 +146,10 @@ export interface Spec extends TurboModule {
   showIncidentAlert(data: object): void;
   showFasterRouteAlert(data: object): void;
   updateIncidents(incidents: Array<object>): void;
+  updateZoneLines(lines: Array<Array<[number, number]>>): void;
   updateRouteTraffic(ranges: Array<object>): void;
+  updateIdleSpeedLimit(value: number, unit: string): void;
+  setVoicePromptActive(active: boolean): void;
   showReroutingAlert(): void;
   hideNavigationAlert(): void;
   pushSearchResults(results: Array<object>, query: string, final: boolean): void;

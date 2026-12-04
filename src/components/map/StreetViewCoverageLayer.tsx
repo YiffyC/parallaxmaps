@@ -8,6 +8,7 @@ import {
   mapillaryCoverageTileUrl,
 } from '../../constants/config';
 import { useStreetViewStore } from '../../stores/streetViewStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 
 /**
  * Street-view coverage overlay.
@@ -50,6 +51,7 @@ const LINE_WIDTH = ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 2, 15, 3] as 
 
 export function StreetViewCoverageLayer() {
   const visible = useStreetViewStore((s) => s.streetViewLayerVisible);
+  const networkMode = useSettingsStore((s) => s.networkMode);
   const router = useRouter();
 
   const openStreetView = useCallback(
@@ -110,7 +112,8 @@ export function StreetViewCoverageLayer() {
         />
       </MapLibreGL.VectorSource>
 
-      {isMapillaryConfigured() && (
+      {/* Mapillary (Meta) is commercial: only in the `full` network mode. */}
+      {isMapillaryConfigured() && networkMode === 'full' && (
         <MapLibreGL.VectorSource
           id={MAP_SOURCE_ID}
           tileUrlTemplates={[mapillaryCoverageTileUrl(MAPILLARY_TOKEN)]}

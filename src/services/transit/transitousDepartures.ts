@@ -8,6 +8,7 @@
 import { TRANSITOUS_BASE_URL } from '../../constants/config';
 import type { StopDepartureInfo, Departure } from './transitDepartureFetcher';
 import type { TransitMode } from '../../models/transit';
+import { APP_USER_AGENT } from '../../constants/userAgent';
 
 const FETCH_TIMEOUT_MS = 15_000;
 
@@ -80,7 +81,7 @@ export async function fetchTransitousDepartures(
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'PolarisMaps/1.0 (mailto:maps@polaris.app)',
+        'User-Agent': APP_USER_AGENT,
         Accept: 'application/json',
       },
     });

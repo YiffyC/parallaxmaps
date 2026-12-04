@@ -14,22 +14,20 @@
  * Their offline-download policy requires a unique User-Agent naming the app;
  * unidentified bulk downloads may be blocked.
  */
-export const OPENFREEMAP_USER_AGENT = 'PolarisMaps/1.0 (+https://app.polarismaps.app)';
+export const OPENFREEMAP_USER_AGENT = 'ParallaxMaps/1.0 (+https://parallaxmaps.voidnode.zip)';
 
 /**
- * The public site: landing page, privacy policy, terms.
- *
- * The apex is the canonical host — every canonical URL, the App Store listing
- * and the policy pages themselves say `polarismaps.app`. `app.polarismaps.app`
- * still serves the same Netlify deployment, but it is the *app* host: universal
- * links (`applinks:app.polarismaps.app`), the AT Protocol OAuth client id and
- * the Mapillary callback are bound to it and must not move to the apex.
+ * The public site: landing page, privacy policy, support, and the app host for
+ * universal links (`applinks:parallaxmaps.voidnode.zip`) and the Mapillary
+ * callback bounce page. Source: `parallaxmaps/` in this repository.
  */
-export const SITE_BASE_URL = 'https://polarismaps.app';
+export const SITE_BASE_URL = 'https://parallaxmaps.voidnode.zip';
 
 /** Store-facing legal pages. Trailing slash: Netlify 301s `/privacy` to it. */
 export const PRIVACY_POLICY_URL = `${SITE_BASE_URL}/privacy/`;
 export const TERMS_OF_SERVICE_URL = `${SITE_BASE_URL}/terms/`;
+export const SUPPORT_URL = `${SITE_BASE_URL}/support/`;
+export const SUPPORT_EMAIL = 'parallax@voidnode.zip';
 
 /** OpenFreeMap MapLibre style URL — global vector tiles, no download needed. */
 export const OPENFREEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
@@ -53,6 +51,9 @@ export const TOMTOM_FLOW_BASE_URL =
 
 /** TomTom Traffic Flow raster tile base URL. */
 export const TOMTOM_FLOW_TILES_BASE_URL = 'https://api.tomtom.com/traffic/map/4/tile/flow/absolute';
+/** Colours by delay against free flow (green / yellow / orange / red), for the map overlay. */
+export const TOMTOM_DELAY_TILES_BASE_URL =
+  'https://api.tomtom.com/traffic/map/4/tile/flow/relative-delay';
 
 /**
  * TomTom API key — set EXPO_PUBLIC_TOMTOM_API_KEY in .env.
@@ -163,7 +164,7 @@ export const MAPILLARY_UPLOAD_CLIENT_SECRET: string =
  * bounce page on the app's site, which forwards the query string to
  * `MAPILLARY_APP_CALLBACK` for `openAuthSessionAsync` to intercept.
  */
-export const MAPILLARY_UPLOAD_REDIRECT_URI = 'https://app.polarismaps.app/mapillary-callback';
+export const MAPILLARY_UPLOAD_REDIRECT_URI = 'https://parallaxmaps.voidnode.zip/mapillary-callback';
 /** The app-owned scheme the https bounce page hands the code back to. */
 export const MAPILLARY_APP_CALLBACK = 'polaris-maps://mapillary-callback';
 export const MAPILLARY_UPLOAD_SCOPE = 'upload';
@@ -264,7 +265,7 @@ export const GTFS_MAX_FEED_BYTES = 32 * 1024 * 1024;
  * routing downloads (P2P packs still work).
  */
 export const REGION_DATA_REPO: string =
-  process.env.EXPO_PUBLIC_REGION_DATA_REPO ?? 'ghobs91/polaris-maps';
+  process.env.EXPO_PUBLIC_REGION_DATA_REPO ?? 'YiffyC/parallaxmaps';
 
 /**
  * Release tag that carries the pack data, the catalog and the signed config.

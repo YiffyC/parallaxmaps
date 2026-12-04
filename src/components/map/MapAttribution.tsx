@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { MAX_FONT_SCALE_CHROME } from '../../constants/a11y';
 import type { SentinelScene } from '../../services/map/sentinelStac';
+import { t } from '@/i18n';
 
 interface MapAttributionProps {
   /** Attribution strings for the currently visible imagery sources. */
@@ -41,11 +42,11 @@ export function MapAttribution({
         onPress={() => setOpen(true)}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel="Map imagery attribution"
+        accessibilityLabel={t('Map imagery attribution')}
       >
         <Ionicons name="information-circle-outline" size={14} color="#FFFFFF" />
         <Text style={styles.pillText} maxFontSizeMultiplier={MAX_FONT_SCALE_CHROME}>
-          Imagery
+          {t('Imagery')}
         </Text>
       </Pressable>
 
@@ -54,11 +55,11 @@ export function MapAttribution({
           style={styles.backdrop}
           onPress={() => setOpen(false)}
           accessibilityRole="button"
-          accessibilityLabel="Close attribution"
+          accessibilityLabel={t('Close attribution')}
         >
           <View style={styles.card}>
             <Text style={styles.cardTitle} maxFontSizeMultiplier={MAX_FONT_SCALE_CHROME}>
-              Imagery attribution
+              {t('Imagery attribution')}
             </Text>
             {latestScene && (
               <Text style={styles.scene} maxFontSizeMultiplier={MAX_FONT_SCALE_CHROME}>

@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import { getDownloadedRegions } from '@/services/regions/regionRepository';
 import { RegionGate } from '@/components/regions';
 import { useMapStore } from '@/stores/mapStore';
+import { t } from '@/i18n';
 
 type GateState = 'needed' | 'clear';
 
@@ -70,11 +71,11 @@ export default function TabLayout() {
           headerShown: false,
         }}
       >
-        <Tabs.Screen name="index" options={{ title: 'Map' }} />
-        <Tabs.Screen name="search" options={{ title: 'Search' }} />
-        <Tabs.Screen name="navigation" options={{ title: 'Navigate' }} />
-        <Tabs.Screen name="places" options={{ title: 'My Places' }} />
-        <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+        <Tabs.Screen name="index" options={{ title: t('Map') }} />
+        <Tabs.Screen name="search" options={{ title: t('Search') }} />
+        <Tabs.Screen name="navigation" options={{ title: t('Navigate') }} />
+        <Tabs.Screen name="places" options={{ title: t('My Places') }} />
+        <Tabs.Screen name="profile" options={{ title: t('Profile') }} />
       </Tabs>
 
       {gate !== 'clear' && (

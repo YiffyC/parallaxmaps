@@ -12,6 +12,7 @@ import { spacing, typography, borderRadius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useThemedStyles, type Theme } from '../../hooks/useThemedStyles';
 import type { Region } from '../../models/region';
+import { t } from '@/i18n';
 
 interface DownloadedRegionRowProps {
   region: Region;
@@ -53,7 +54,7 @@ export function DownloadedRegionRow({ region, onDelete }: DownloadedRegionRowPro
         hitSlop={8}
       >
         <Ionicons name="trash-outline" size={15} color={colors.error} />
-        <Text style={styles.deleteText}>Delete</Text>
+        <Text style={styles.deleteText}>{t('Delete')}</Text>
       </Pressable>
     </View>
   );

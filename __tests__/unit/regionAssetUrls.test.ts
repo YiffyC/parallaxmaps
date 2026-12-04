@@ -97,6 +97,7 @@ describe('update-region-asset-urls.mjs', () => {
       [SCRIPT, '--tag', 'map-data-2026-01', '--catalog', catalogPath],
       {
         stdio: 'pipe',
+        env: { ...process.env, GITHUB_REPOSITORY: '' },
       },
     );
 
@@ -115,6 +116,25 @@ describe('update-region-asset-urls.mjs', () => {
 
     // Sizes are unknown here, so they must not be invented.
     expect(ny.searchIndexSizeBytes).toBeUndefined();
+  });
+
+  it('points a fork catalog at the fork own releases', () => {
+    // A fork publishes its packs on its own releases; stamping upstream's URLs
+    // would send the app to packs the fork never built.
+    execFileSync(
+      process.execPath,
+      [SCRIPT, '--tag', 'map-data-2026-01', '--catalog', catalogPath],
+      {
+        stdio: 'pipe',
+        env: { ...process.env, GITHUB_REPOSITORY: 'YiffyC/parallaxmaps' },
+      },
+    );
+    const catalog = JSON.parse(readFileSync(catalogPath, 'utf8')) as {
+      include: Array<Record<string, unknown>>;
+    };
+    expect(catalog.include[0]!.searchIndexUrl).toBe(
+      'https://github.com/YiffyC/parallaxmaps/releases/download/map-data-2026-01/us-ny-new-york-search.sqlite',
+    );
   });
 
   it('stamps a per-region version into the published catalog', () => {

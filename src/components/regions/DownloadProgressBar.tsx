@@ -3,6 +3,7 @@ import { Animated, View, Text, StyleSheet } from 'react-native';
 import { spacing, typography, borderRadius } from '../../constants/theme';
 import { useThemedStyles, type Theme } from '../../hooks/useThemedStyles';
 import type { DownloadProgress } from '../../services/regions/downloadService';
+import { t } from '@/i18n';
 
 interface DownloadProgressBarProps {
   progress: DownloadProgress;
@@ -18,25 +19,25 @@ interface DownloadProgressBarProps {
 export function downloadStageLabel(progress: DownloadProgress): string {
   switch (progress.stage) {
     case 'peers':
-      return 'Searching the mesh for a seeder…';
+      return t('Searching the mesh for a seeder…');
     case 'tiles':
-      return 'Downloading map tiles…';
+      return t('Downloading map tiles…');
     case 'unpack':
-      return 'Expanding map files…';
+      return t('Expanding map files…');
     case 'finalizing':
-      return 'Finishing up…';
+      return t('Finishing up…');
     case 'places':
-      return 'Importing places…';
+      return t('Importing places…');
     case 'routing':
-      return 'Downloading routing data…';
+      return t('Downloading routing data…');
     case 'geocoding':
-      return 'Downloading search index…';
+      return t('Downloading search index…');
     case 'indices':
-      return 'Importing search index…';
+      return t('Importing search index…');
     case 'complete':
-      return 'Download complete';
+      return t('Download complete');
     case 'error':
-      return progress.error ? `Error: ${progress.error}` : 'Download failed';
+      return progress.error ? `Error: ${progress.error}` : t('Download failed');
   }
 }
 

@@ -9,6 +9,7 @@ import {
   type SearchFilters,
   type SortOption,
 } from '../../services/search/searchFilters';
+import { t } from '@/i18n';
 
 interface SearchFilterSheetProps {
   visible: boolean;
@@ -16,28 +17,28 @@ interface SearchFilterSheetProps {
 }
 
 const SORT_OPTIONS: { label: string; value: SortOption }[] = [
-  { label: 'Relevance', value: 'relevance' },
-  { label: 'Distance', value: 'distance' },
-  { label: 'Rating', value: 'rating' },
-  { label: 'Price', value: 'price' },
+  { label: t('Relevance'), value: 'relevance' },
+  { label: t('Distance'), value: 'distance' },
+  { label: t('Rating'), value: 'rating' },
+  { label: t('Price'), value: 'price' },
 ];
 
 const RATING_OPTIONS = [
-  { label: 'Any', value: undefined as number | undefined },
+  { label: t('Any'), value: undefined as number | undefined },
   { label: '3+', value: 3 },
   { label: '4+', value: 4 },
   { label: '4.5+', value: 4.5 },
 ];
 
 const PRICE_OPTIONS = [
-  { label: 'Any', value: undefined as number | undefined },
+  { label: t('Any'), value: undefined as number | undefined },
   { label: '$', value: 1 },
   { label: '$$', value: 2 },
   { label: '$$$', value: 3 },
 ];
 
 const DISTANCE_OPTIONS = [
-  { label: 'Any', value: undefined as number | undefined },
+  { label: t('Any'), value: undefined as number | undefined },
   { label: '1 km', value: 1 },
   { label: '5 km', value: 5 },
   { label: '10 km', value: 10 },
@@ -45,15 +46,15 @@ const DISTANCE_OPTIONS = [
 ];
 
 const CATEGORY_OPTIONS = [
-  { label: 'Cafe', value: 'cafe' },
-  { label: 'Restaurant', value: 'restaurant' },
-  { label: 'Bar', value: 'bar' },
-  { label: 'Fast food', value: 'fast_food' },
-  { label: 'Grocery', value: 'supermarket' },
-  { label: 'Hotel', value: 'hotel' },
-  { label: 'Pharmacy', value: 'pharmacy' },
-  { label: 'Fuel', value: 'fuel' },
-  { label: 'Parking', value: 'parking' },
+  { label: t('Cafe'), value: 'cafe' },
+  { label: t('Restaurant'), value: 'restaurant' },
+  { label: t('Bar'), value: 'bar' },
+  { label: t('Fast food'), value: 'fast_food' },
+  { label: t('Grocery'), value: 'supermarket' },
+  { label: t('Hotel'), value: 'hotel' },
+  { label: t('Pharmacy'), value: 'pharmacy' },
+  { label: t('Fuel'), value: 'fuel' },
+  { label: t('Parking'), value: 'parking' },
 ];
 
 /** Bottom sheet for search filters and sort order. */
@@ -79,28 +80,28 @@ export function SearchFilterSheet({ visible, onClose }: SearchFilterSheetProps) 
       <View style={styles.overlay}>
         <GlassView material="regular" colorScheme="dark" style={styles.sheet}>
           <View style={styles.header}>
-            <Text style={styles.title}>Filters & Sort</Text>
+            <Text style={styles.title}>{t('Filters & Sort')}</Text>
             <Pressable
               onPress={onClose}
               hitSlop={12}
               accessibilityRole="button"
-              accessibilityLabel="Close filters"
+              accessibilityLabel={t('Close filters')}
             >
               <Ionicons name="close" size={22} color="#fff" />
             </Pressable>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false}>
-            <Text style={styles.section}>Sort by</Text>
+            <Text style={styles.section}>{t('Sort by')}</Text>
             <ChipRow
               options={SORT_OPTIONS}
               isActive={(v) => sort === v}
               onSelect={(v) => setSort(v)}
             />
 
-            <Text style={styles.section}>Open now</Text>
+            <Text style={styles.section}>{t('Open now')}</Text>
             <View style={styles.switchRow}>
-              <Text style={styles.switchLabel}>Only show places open now</Text>
+              <Text style={styles.switchLabel}>{t('Only show places open now')}</Text>
               <Switch
                 value={filters.openNow === true}
                 onValueChange={(v) => update({ openNow: v ? true : undefined })}
@@ -108,28 +109,28 @@ export function SearchFilterSheet({ visible, onClose }: SearchFilterSheetProps) 
               />
             </View>
 
-            <Text style={styles.section}>Minimum rating</Text>
+            <Text style={styles.section}>{t('Minimum rating')}</Text>
             <ChipRow
               options={RATING_OPTIONS}
               isActive={(v) => filters.minRating === v}
               onSelect={(v) => update({ minRating: v })}
             />
 
-            <Text style={styles.section}>Max price</Text>
+            <Text style={styles.section}>{t('Max price')}</Text>
             <ChipRow
               options={PRICE_OPTIONS}
               isActive={(v) => filters.maxPriceLevel === v}
               onSelect={(v) => update({ maxPriceLevel: v })}
             />
 
-            <Text style={styles.section}>Max distance</Text>
+            <Text style={styles.section}>{t('Max distance')}</Text>
             <ChipRow
               options={DISTANCE_OPTIONS}
               isActive={(v) => filters.maxDistanceKm === v}
               onSelect={(v) => update({ maxDistanceKm: v })}
             />
 
-            <Text style={styles.section}>Categories</Text>
+            <Text style={styles.section}>{t('Categories')}</Text>
             <ChipRow
               options={CATEGORY_OPTIONS}
               isActive={(v) => (filters.categories ?? []).includes(v)}
@@ -145,17 +146,17 @@ export function SearchFilterSheet({ visible, onClose }: SearchFilterSheetProps) 
                 setSort('relevance');
               }}
               accessibilityRole="button"
-              accessibilityLabel="Clear all filters"
+              accessibilityLabel={t('Clear all filters')}
             >
-              <Text style={styles.clearText}>Clear all</Text>
+              <Text style={styles.clearText}>{t('Clear all')}</Text>
             </Pressable>
             <Pressable
               style={[styles.doneBtn, isFilterEmpty(filters) && styles.doneBtnMuted]}
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Apply filters"
+              accessibilityLabel={t('Apply filters')}
             >
-              <Text style={styles.doneText}>{isFilterEmpty(filters) ? 'Done' : 'Apply'}</Text>
+              <Text style={styles.doneText}>{isFilterEmpty(filters) ? t('Done') : t('Apply')}</Text>
             </Pressable>
           </View>
         </GlassView>

@@ -499,6 +499,9 @@ export async function downloadRegion(
       stage: 'complete',
     });
 
+    // Opted-in drivers also keep the region's speed cameras offline.
+    onRegionDownloaded(region);
+
     // Auto-seed the downloaded region so other peers can fetch from us
     autoSeedRegion(region.id, destDir, db).catch(() => {
       // Non-fatal — seeding failure shouldn't affect the download result
@@ -1009,6 +1012,7 @@ export async function deleteRegionData(regionId: string): Promise<void> {
 
   // Remove cached DOT GTFS data for this region
   removeOfflineDotGtfsData(regionId);
+  onRegionDeleted(regionId);
 
   const destDir = `${FileSystem.documentDirectory}regions/${regionId}/`;
   const info = await FileSystem.getInfoAsync(destDir);
@@ -1041,6 +1045,7 @@ export async function deleteRegionData(regionId: string): Promise<void> {
 // ---------------------------------------------------------------------------
 
 import * as SQLite from 'expo-sqlite';
+import { onRegionDeleted, onRegionDownloaded } from '../speedCameras/offlineCameraSync';
 
 /**
  * Gunzip a file via the Bare worklet (replaces the dead Node sidecar).

@@ -19,6 +19,11 @@ jest.mock('@expo/vector-icons', () => ({
   MaterialCommunityIcons: () => null,
 }));
 
+jest.mock('../../src/native/networkGate', () => ({
+  setNativeNetworkMode: jest.fn(),
+  setNativeUserDownloadActive: jest.fn(),
+}));
+
 jest.mock('../../src/contexts/ThemeContext', () => ({
   useTheme: () => ({
     isDark: false,
@@ -37,18 +42,6 @@ jest.mock('../../src/services/places/placeDetailCache', () => ({
   countPlaceDetailCache: jest.fn().mockResolvedValue(0),
 }));
 
-const mockBskyLogin = jest.fn().mockResolvedValue(undefined);
-jest.mock('../../src/stores/atprotoAuthStore', () => ({
-  useAtprotoAuthStore: (selector: (s: unknown) => unknown) =>
-    selector({
-      session: null,
-      error: null,
-      isLoading: false,
-      login: mockBskyLogin,
-      logout: jest.fn(),
-    }),
-}));
-
 jest.mock('../../src/stores/osmAuthStore', () => ({
   useOsmAuthStore: (selector: (s: unknown) => unknown) =>
     selector({
@@ -57,43 +50,6 @@ jest.mock('../../src/stores/osmAuthStore', () => ({
       isLoggingIn: false,
       login: jest.fn(),
       logout: jest.fn(),
-    }),
-}));
-
-jest.mock('../../src/stores/settingsStore', () => ({
-  useSettingsStore: (selector: (s: unknown) => unknown) =>
-    selector({
-      permissions: {},
-      themeMode: 'system',
-      useMetric: false,
-      voiceGuidanceEnabled: false,
-      routePreferences: { avoidTolls: false, avoidHighways: false, avoidFerries: false },
-      streetView: {
-        enabled: false,
-        consentAccepted: false,
-        autoStart: false,
-        autoStartPromptAnswered: false,
-        mode: 'standard',
-        wifiOnly: true,
-        autoUpload: false,
-        maxStorageBytes: 2 * 1024 * 1024 * 1024,
-        mapillaryUsername: null,
-      },
-      dashCam: {
-        enabled: true,
-        clipSeconds: 60,
-        maxMinutes: 60,
-        maxBytes: 2 * 1024 * 1024 * 1024,
-      },
-      setPermissions: jest.fn(),
-      setRoutePreferences: jest.fn(),
-      setStreetView: jest.fn(),
-      devMode: false,
-      setDevMode: jest.fn(),
-      setDashCam: jest.fn(),
-      setThemeMode: jest.fn(),
-      setUseMetric: jest.fn(),
-      setVoiceGuidanceEnabled: jest.fn(),
     }),
 }));
 
@@ -115,10 +71,38 @@ jest.mock('../../src/components/common', () => {
         { onPress, disabled, accessibilityLabel: title },
         mockReact.createElement(Text, null, title),
       ),
-    SettingsGroup: ({ children }: { children: React.ReactNode }) =>
-      mockReact.createElement(View, null, children),
+    SettingsGroup: ({ children, footer }: { children: React.ReactNode; footer?: string }) =>
+      mockReact.createElement(
+        View,
+        null,
+        children,
+        footer ? mockReact.createElement(Text, null, footer) : null,
+      ),
     SettingsRow: () => null,
-    SettingsChoiceRow: () => null,
+    SettingsChoiceRow: ({
+      title,
+      options,
+      onChange,
+    }: {
+      title: string;
+      options: { label: string; value: unknown }[];
+      onChange: (value: unknown) => void;
+    }) =>
+      mockReact.createElement(
+        View,
+        null,
+        options.map((option) =>
+          mockReact.createElement(
+            Pressable,
+            {
+              key: String(option.label),
+              accessibilityLabel: `${title}: ${option.label}`,
+              onPress: () => onChange(option.value),
+            },
+            mockReact.createElement(Text, null, option.label),
+          ),
+        ),
+      ),
     SFSymbol: () => null,
     SegmentedControl: () => null,
     Modal: ({ children }: { children: React.ReactNode }) =>
@@ -127,19 +111,30 @@ jest.mock('../../src/components/common', () => {
 });
 
 import { SettingsContent } from '../../src/components/settings/SettingsContent';
+import { useSettingsStore } from '../../src/stores/settingsStore';
+import { allowsCommercialApis, allowsPeerNetwork } from '../../src/services/network/networkMode';
 
-describe('SettingsContent Bluesky sign-in', () => {
+describe('Settings → Network mode', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    useSettingsStore.getState().setNetworkMode('full');
   });
 
-  it('starts the Bluesky OAuth flow without asking for a handle', () => {
-    const screen = render(<SettingsContent />);
+  it('switches between Normal, No APIs and Offline and explains each', () => {
+    const screen = render(<SettingsContent only={['network']} />);
+    expect(screen.getByText(/commercial services \(TomTom traffic/)).toBeTruthy();
 
-    expect(screen.queryByLabelText('Bluesky handle')).toBeNull();
+    fireEvent.press(screen.getByLabelText('Mode: No APIs'));
+    expect(useSettingsStore.getState().networkMode).toBe('open');
+    expect(allowsCommercialApis()).toBe(false);
+    expect(allowsPeerNetwork()).toBe(true);
+    expect(screen.getByText(/No commercial or keyed service/)).toBeTruthy();
 
-    fireEvent.press(screen.getByLabelText('Sign in with Bluesky'));
+    fireEvent.press(screen.getByLabelText('Mode: Offline'));
+    expect(useSettingsStore.getState().networkMode).toBe('offline');
+    expect(allowsPeerNetwork()).toBe(false);
+    expect(screen.getByText(/No network at all/)).toBeTruthy();
 
-    expect(mockBskyLogin).toHaveBeenCalledWith();
+    fireEvent.press(screen.getByLabelText('Mode: Normal'));
+    expect(useSettingsStore.getState().networkMode).toBe('full');
   });
 });

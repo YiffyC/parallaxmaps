@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 import { sign, verify, createSigningPayload } from '../identity/signing';
-import { getOrCreateKeypair } from '../identity/keypair';
+import { getEphemeralKeypair } from '../identity/ephemeralIdentity';
 import { NativeEventEmitter, NativeModules } from 'react-native';
 import { encode as geohashEncode } from '../../utils/geohash';
 import { recordConfirmation } from './reputationService';
@@ -46,7 +46,9 @@ export async function attestPOI(
     );
   }
 
-  const keypair = await getOrCreateKeypair();
+  // A proof of presence is a place and a time: under the permanent key it
+  // would publish the user's whereabouts. Each one gets its own key.
+  const keypair = getEphemeralKeypair('contribution');
   const now = Math.floor(Date.now() / 1000);
 
   const payload = createSigningPayload(

@@ -1,8 +1,9 @@
 import * as Location from 'expo-location';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Crypto from 'expo-crypto';
+import { manipulateAsync } from 'expo-image-manipulator';
 import { encode as geohashEncode } from '../../utils/geohash';
-import { getOrCreateKeypair } from '../identity/keypair';
+import { getEphemeralKeypair } from '../identity/ephemeralIdentity';
 import { sign, createSigningPayload } from '../identity/signing';
 import type { StreetImagery } from '../../models/imagery';
 
@@ -33,13 +34,18 @@ export async function captureImage(
   width: number,
   height: number,
 ): Promise<CaptureResult> {
-  const keypair = await getOrCreateKeypair();
+  const keypair = getEphemeralKeypair('contribution');
   const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
   const now = Math.floor(Date.now() / 1000);
 
+  // A single shot can come before interval capture ever created the folder.
+  await initCaptureDir();
   const id = Crypto.randomUUID();
   const destUri = `${CAPTURE_DIR}${id}.jpg`;
-  await FileSystem.copyAsync({ from: photoUri, to: destUri });
+  // Re-encoding drops the camera's metadata block (device make and model,
+  // lens, exact capture time…): only the signed fields below travel with it.
+  const clean = await manipulateAsync(photoUri, [], { compress: 0.85, format: 'jpeg' as const });
+  await FileSystem.moveAsync({ from: clean.uri, to: destUri });
 
   const geohash8 = geohashEncode(location.coords.latitude, location.coords.longitude, 8);
   const bearing = Math.round(location.coords.heading ?? 0) % 360;
@@ -95,7 +101,9 @@ export async function signImageryMetadata(
   feedSeq: number,
   blurred: boolean,
 ): Promise<StreetImagery> {
-  const keypair = await getOrCreateKeypair();
+  // Photo positions must not be linkable to one author: a fresh key per image,
+  // which replaces the capture-time placeholder key.
+  const keypair = getEphemeralKeypair('contribution');
   const payload = createSigningPayload(
     metadata.id,
     imageHash,
@@ -107,6 +115,7 @@ export async function signImageryMetadata(
 
   return {
     ...metadata,
+    authorPubkey: keypair.publicKey,
     imageHash,
     hypercoreFeedKey: feedKey,
     feedSeq,

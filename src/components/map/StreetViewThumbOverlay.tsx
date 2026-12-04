@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useOsmPoiStore } from '../../stores/osmPoiStore';
 import { useStreetViewStore } from '../../stores/streetViewStore';
+import { t } from '@/i18n';
 
 const THUMB_SIZE = 72;
 
@@ -35,7 +36,7 @@ export function StreetViewThumbOverlay({ bottom, left }: { bottom: number; left:
         style={styles.thumb}
         onPress={open}
         accessibilityRole="button"
-        accessibilityLabel="Open street view"
+        accessibilityLabel={t('Open street view')}
         testID="street-view-thumb-overlay"
       >
         <Image source={{ uri: thumbUrl }} style={styles.image} resizeMode="cover" />

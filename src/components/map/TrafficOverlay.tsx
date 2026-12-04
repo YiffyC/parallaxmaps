@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import MapLibreGL from '@maplibre/maplibre-react-native';
 import { useMapStore } from '../../stores/mapStore';
 import { useTrafficStore } from '../../stores/trafficStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 import { TOMTOM_FLOW_TILES_BASE_URL } from '../../constants/config';
 import {
   MAX_TRAFFIC_TILE_ZOOM,
@@ -9,6 +10,7 @@ import {
 } from '../../services/traffic/trafficTileMath';
 import {
   ensureTrafficTileServer,
+  getTrafficCongestionUrlTemplate,
   getTrafficTileUrlTemplate,
 } from '../../services/traffic/trafficTileService';
 
@@ -32,7 +34,11 @@ interface TrafficOverlayProps {
 export function TrafficOverlay({ suppressRaster = false }: TrafficOverlayProps) {
   const trafficLayerVisible = useMapStore((s) => s.trafficLayerVisible);
   const tileSeedVersion = useTrafficStore((s) => s.trafficTileSeedVersion);
+  // TomTom tiles are a commercial API: hidden outside the `full` network mode.
+  const networkMode = useSettingsStore((s) => s.networkMode);
   const [localTemplate, setLocalTemplate] = useState<string | null>(null);
+  // Slowdowns and jams only, live (orange / red; free flow left transparent).
+  const [congestionTemplate, setCongestionTemplate] = useState<string | null>(null);
 
   // Resolve the local tile server URL template once the native module is up.
   //
@@ -55,6 +61,7 @@ export function TrafficOverlay({ suppressRaster = false }: TrafficOverlayProps) 
     const template = getTrafficTileUrlTemplate();
     if (template) {
       setLocalTemplate(template);
+      setCongestionTemplate(getTrafficCongestionUrlTemplate());
       return;
     }
     void ensureTrafficTileServer().catch(() => {});
@@ -63,7 +70,10 @@ export function TrafficOverlay({ suppressRaster = false }: TrafficOverlayProps) 
       const t = getTrafficTileUrlTemplate();
       if (t) {
         clearInterval(timer);
-        if (!cancelled) setLocalTemplate(t);
+        if (!cancelled) {
+          setLocalTemplate(t);
+          setCongestionTemplate(getTrafficCongestionUrlTemplate());
+        }
         return;
       }
       if (attempts >= 100) clearInterval(timer);
@@ -103,7 +113,7 @@ export function TrafficOverlay({ suppressRaster = false }: TrafficOverlayProps) 
   // layer (opacity 0) still makes MapLibre fetch every tile, which spams
   // failed-request errors when the API key is invalid/exhausted (and wastes
   // bandwidth even when it isn't).
-  const showRaster = trafficLayerVisible && !suppressRaster;
+  const showRaster = trafficLayerVisible && !suppressRaster && networkMode === 'full';
 
   // The local server only has tiles once seeding has landed at least one, and
   // MapLibre never re-reads `tileUrlTemplates` on an existing source (the
@@ -133,7 +143,31 @@ export function TrafficOverlay({ suppressRaster = false }: TrafficOverlayProps) 
     );
   }
 
-  if (!showRaster || !sourceMounted) return null;
+  if (!showRaster) return null;
+
+  // Live congestion tiles: a fixed URL and a fixed key, so the source is never
+  // rebuilt. Rebuilding it on every seed version (below) made the whole layer
+  // blink each time peers or the sampler seeded a tile.
+  if (congestionTemplate) {
+    return (
+      <MapLibreGL.RasterSource
+        key="traffic-congestion"
+        id="traffic-congestion"
+        tileUrlTemplates={[congestionTemplate]}
+        tileSize={256}
+        minZoomLevel={6}
+        maxZoomLevel={16}
+      >
+        <MapLibreGL.RasterLayer
+          id="traffic-congestion-layer"
+          sourceID="traffic-congestion"
+          style={{ rasterOpacity: 0.9, rasterFadeDuration: 0 }}
+        />
+      </MapLibreGL.RasterSource>
+    );
+  }
+
+  if (!sourceMounted) return null;
 
   return (
     <MapLibreGL.RasterSource

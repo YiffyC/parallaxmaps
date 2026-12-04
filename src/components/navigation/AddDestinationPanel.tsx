@@ -28,6 +28,7 @@ import { decodePolyline } from '../../utils/polyline';
 import { selectStopsAlongRoute } from '../../utils/routeCorridor';
 import { formatDistance } from '../../utils/units';
 import { spacing, nav } from '../../constants/theme';
+import { t } from '@/i18n';
 
 /** Options listed before the user expands the submitted overview. */
 const COLLAPSED_RESULT_LIMIT = 3;
@@ -38,9 +39,9 @@ function detourKey(r: { lat: number; lng: number }): string {
 
 /** Human-readable detour label. `undefined` = still calculating, `null` = failed. */
 function detourLabel(detour: number | null | undefined): string | null {
-  if (detour === undefined) return 'Calculating detour…';
+  if (detour === undefined) return t('Calculating detour…');
   if (detour === null) return null;
-  if (detour <= 90) return 'On route';
+  if (detour <= 90) return t('On route');
   return `+${Math.round(detour / 60)} min detour`;
 }
 
@@ -436,7 +437,7 @@ export function AddDestinationPanel({
           onPress={() => handleSelect(item)}
           accessibilityRole="button"
           accessibilityLabel={label != null ? `${item.name}, ${label.toLowerCase()}` : item.name}
-          accessibilityHint="Adds this place as a stop on your route"
+          accessibilityHint={t('Adds this place as a stop on your route')}
         >
           <View style={styles.resultIcon}>
             <Ionicons name="location-outline" size={20} color={nav.accent} />
@@ -516,7 +517,7 @@ export function AddDestinationPanel({
                 value={query}
                 onChangeText={handleChangeText}
                 onSubmitEditing={handleSearchSubmit}
-                placeholder="Add a stop"
+                placeholder={t('Add a stop')}
                 placeholderTextColor="rgba(255,255,255,0.4)"
                 autoCorrect={false}
                 returnKeyType="search"
@@ -542,7 +543,7 @@ export function AddDestinationPanel({
             </TouchableOpacity>
 
             <TouchableOpacity onPress={handleClose} activeOpacity={0.7}>
-              <Text style={styles.cancelText}>Cancel</Text>
+              <Text style={styles.cancelText}>{t('Cancel')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -553,7 +554,7 @@ export function AddDestinationPanel({
               contentContainerStyle={styles.shortcutRow}
               keyboardShouldPersistTaps="handled"
               accessibilityRole="toolbar"
-              accessibilityLabel="Add a nearby stop"
+              accessibilityLabel={t('Add a nearby stop')}
             >
               {ADD_STOP_SHORTCUTS.map((shortcut) => (
                 <TouchableOpacity
@@ -582,14 +583,14 @@ export function AddDestinationPanel({
               <Text style={styles.foundText}>
                 {alongRoute.length} {alongRoute.length === 1 ? 'stop' : 'stops'} along your route
               </Text>
-              <Text style={styles.editSearchText}>Edit Search</Text>
+              <Text style={styles.editSearchText}>{t('Edit Search')}</Text>
             </TouchableOpacity>
           )}
 
           {isListening && (
             <View style={styles.listeningBanner}>
               <ActivityIndicator color={nav.accent} />
-              <Text style={styles.listeningText}>Listening...</Text>
+              <Text style={styles.listeningText}>{t('Listening...')}</Text>
             </View>
           )}
 
@@ -601,7 +602,7 @@ export function AddDestinationPanel({
 
           {!loading && results.length === 0 && query.trim().length >= 2 && !isListening && (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>No results found</Text>
+              <Text style={styles.emptyText}>{t('No results found')}</Text>
             </View>
           )}
 
@@ -623,10 +624,10 @@ export function AddDestinationPanel({
               onPress={() => setShowAll((value) => !value)}
               activeOpacity={0.7}
               accessibilityRole="button"
-              accessibilityLabel={showAll ? 'Show fewer options' : 'Show all options'}
+              accessibilityLabel={showAll ? t('Show fewer options') : t('Show all options')}
             >
               <Text style={styles.showAllText}>
-                {showAll ? 'Show fewer' : `Show all ${orderedResults.length}`}
+                {showAll ? t('Show fewer') : `Show all ${orderedResults.length}`}
               </Text>
               <Ionicons
                 name={showAll ? 'chevron-up' : 'chevron-down'}

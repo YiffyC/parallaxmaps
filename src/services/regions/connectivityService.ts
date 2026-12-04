@@ -1,5 +1,6 @@
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import { usePeerStore } from '../../stores/peerStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 
 let unsubscribe: (() => void) | null = null;
 
@@ -17,12 +18,19 @@ let currentState: ConnectivityState = {
   type: null,
 };
 
+/** Offline network mode: the app behaves as if there were no connection. */
+const OFFLINE_STATE: ConnectivityState = { isConnected: false, quality: 'none', type: 'none' };
+
+function offlineMode(): boolean {
+  return useSettingsStore.getState().networkMode === 'offline';
+}
+
 export function getConnectivity(): ConnectivityState {
-  return currentState;
+  return offlineMode() ? OFFLINE_STATE : currentState;
 }
 
 export function isOnline(): boolean {
-  return currentState.isConnected;
+  return getConnectivity().isConnected;
 }
 
 export function startMonitoring(): void {
@@ -38,7 +46,12 @@ export function startMonitoring(): void {
       type: state.type,
     };
 
-    usePeerStore.getState().setIsOnline(connected);
+    usePeerStore.getState().setIsOnline(connected && !offlineMode());
+  });
+  useSettingsStore.subscribe((state, prev) => {
+    if (state.networkMode !== prev.networkMode) {
+      usePeerStore.getState().setIsOnline(isOnline());
+    }
   });
 }
 
@@ -48,7 +61,7 @@ export function stopMonitoring(): void {
 }
 
 export function getConnectionQuality(): ConnectionQuality {
-  return currentState.quality;
+  return getConnectivity().quality;
 }
 
 function deriveQuality(state: NetInfoState): ConnectionQuality {

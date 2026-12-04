@@ -19,6 +19,7 @@
  * cancelling.
  */
 
+import { runUserInitiatedNetwork } from '../network/networkMode';
 import { AppState, type AppStateStatus } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { downloadRegion, type DownloadProgress } from './downloadService';
@@ -65,11 +66,66 @@ export async function startBackgroundDownload(region: Region): Promise<void> {
   });
 
   try {
-    await downloadRegion(region, emitForRegion, controller.signal);
+    // A pack download is the user's (or an allowed automatic one): in the
+    // offline network mode it opens the network until it ends.
+    await runUserInitiatedNetwork(() => downloadRegion(region, emitForRegion, controller.signal));
   } finally {
     controllers.delete(region.id);
     running.delete(region.id);
   }
+}
+
+/** Regions waiting for a sequential (whole-country) download, in order. */
+const queue: Region[] = [];
+let draining = false;
+
+/**
+ * Queue several regions to download one after another — a whole country is
+ * 27 packs, and starting them all at once would split the bandwidth 27 ways and
+ * finish none for a long time. A failed or cancelled region does not stop the
+ * rest. `onEach` runs after every region, whatever its outcome.
+ */
+export function queueRegionDownloads(
+  regions: readonly Region[],
+  onEach?: (regionId: string, error: unknown) => void,
+): void {
+  for (const region of regions) {
+    if (running.has(region.id) || queue.some((r) => r.id === region.id)) continue;
+    queue.push(region);
+  }
+  if (draining) return;
+  draining = true;
+  void (async () => {
+    try {
+      while (queue.length > 0) {
+        const next = queue.shift()!;
+        let error: unknown = null;
+        try {
+          await startBackgroundDownload(next);
+        } catch (err) {
+          error = err;
+        }
+        onEach?.(next.id, error);
+      }
+    } finally {
+      draining = false;
+    }
+  })();
+}
+
+/** Region ids still waiting in the sequential queue. */
+export function getQueuedDownloadIds(): string[] {
+  return queue.map((r) => r.id);
+}
+
+/** Drop the waiting regions (the one downloading now carries on). */
+export function clearQueuedDownloads(ids?: readonly string[]): void {
+  if (!ids) {
+    queue.length = 0;
+    return;
+  }
+  const drop = new Set(ids);
+  for (let i = queue.length - 1; i >= 0; i--) if (drop.has(queue[i].id)) queue.splice(i, 1);
 }
 
 /** Cancel an in-flight download (real abort — wired to downloadService signal). */

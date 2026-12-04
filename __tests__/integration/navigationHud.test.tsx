@@ -138,3 +138,36 @@ describe('NavigationHud', () => {
     expect(props.onAddStop).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ETA traffic line', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { useNavigationStore } = require('../../src/stores/navigationStore');
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { EtaDisplay } = require('../../src/components/navigation/EtaDisplay');
+
+  afterEach(() => {
+    useNavigationStore.setState({
+      trafficEtaSeconds: null,
+      freeFlowEtaSeconds: null,
+      trafficMatchRatio: null,
+      activeRoute: null,
+    });
+  });
+
+  it('puts the traffic delay on its own short line', () => {
+    useNavigationStore.setState({
+      trafficEtaSeconds: 3600,
+      freeFlowEtaSeconds: 3180,
+      trafficMatchRatio: 0.8,
+      activeRoute: { summary: { distanceMeters: 100_000 } },
+    });
+    const screen = render(<EtaDisplay etaSeconds={3180} remainingDistanceMeters={100_000} />);
+    expect(screen.getByText('Traffic +7 min', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText(/Live traffic/, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('shows no traffic line when nothing was matched', () => {
+    const screen = render(<EtaDisplay etaSeconds={3180} remainingDistanceMeters={100_000} />);
+    expect(screen.queryByText(/Traffic/, { includeHiddenElements: true })).toBeNull();
+  });
+});

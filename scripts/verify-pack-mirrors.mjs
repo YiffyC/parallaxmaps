@@ -79,7 +79,7 @@ function flags(name) {
 
 // Same defaults as `src/constants/config.ts`; kept in sync by hand because this
 // script is plain ESM and cannot import the TS constants.
-const DATA_REPO = process.env.EXPO_PUBLIC_REGION_DATA_REPO ?? 'ghobs91/polaris-maps';
+const DATA_REPO = process.env.EXPO_PUBLIC_REGION_DATA_REPO ?? 'YiffyC/parallaxmaps';
 const DATA_BASE = `https://github.com/${DATA_REPO}/releases/download/map-data-latest`;
 
 const CATALOG_SPEC =

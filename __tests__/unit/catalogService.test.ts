@@ -2,7 +2,12 @@
  * Tests for the region catalog service.
  */
 
-import { getCatalogIds, fetchAndSeedCatalog } from '../../src/services/regions/catalogService';
+import {
+  getCatalogIds,
+  getCatalogRegionBounds,
+  getCatalogCountryGroups,
+  fetchAndSeedCatalog,
+} from '../../src/services/regions/catalogService';
 
 // Mock MMKV storage
 const mockStorage = new Map<string, string>();
@@ -170,5 +175,60 @@ describe('fetchAndSeedCatalog', () => {
     // The malformed entry is skipped, not fatal: the good one still seeds.
     expect(upsertedRegions.map((r) => r.id)).toEqual(['us-california']);
     expect(diagnostics).toContain('skipping malformed catalog region');
+  });
+});
+
+describe('getCatalogRegionBounds', () => {
+  const B = { minLat: 46.15, maxLat: 48.41, minLng: 2.84, maxLng: 5.52 };
+
+  it('returns a region’s bounds from the cached catalog', () => {
+    mockStorage.set(
+      'region_catalog_v1',
+      JSON.stringify({
+        version: '1',
+        updated_at: '',
+        regions: [{ id: 'bourgogne', name: 'B', version: '1', bounds: B }],
+      }),
+    );
+    expect(getCatalogRegionBounds('bourgogne')).toEqual(B);
+    expect(getCatalogRegionBounds('elsewhere')).toBeNull();
+  });
+
+  it('follows a newer cached catalog', () => {
+    mockStorage.set('region_catalog_v1', JSON.stringify({ regions: [{ id: 'x', bounds: B }] }));
+    expect(getCatalogRegionBounds('x')).toEqual(B);
+    const wider = { ...B, minLng: 1 };
+    mockStorage.set('region_catalog_v1', JSON.stringify({ regions: [{ id: 'x', bounds: wider }] }));
+    expect(getCatalogRegionBounds('x')).toEqual(wider);
+  });
+
+  it('is null without a catalog or with a corrupt one', () => {
+    expect(getCatalogRegionBounds('x')).toBeNull();
+    mockStorage.set('region_catalog_v1', '{nope');
+    expect(getCatalogRegionBounds('x')).toBeNull();
+  });
+});
+
+describe('getCatalogCountryGroups', () => {
+  it('groups the cached catalog by country', () => {
+    const g = (p: string) => `https://download.geofabrik.de/${p}-latest.osm.pbf`;
+    const b = { minLat: 0, maxLat: 1, minLng: 0, maxLng: 1 };
+    mockStorage.set(
+      'region_catalog_v1',
+      JSON.stringify({
+        regions: [
+          { id: 'europe-france-alsace', bounds: b, geofabrik: g('europe/france/alsace') },
+          { id: 'europe-france-corse', bounds: b, geofabrik: g('europe/france/corse') },
+          { id: 'fr-paris', bounds: b, geofabrik: g('europe/france/ile-de-france') },
+        ],
+      }),
+    );
+    expect(getCatalogCountryGroups()).toEqual([
+      { country: 'france', regionIds: ['europe-france-alsace', 'europe-france-corse'] },
+    ]);
+  });
+
+  it('is empty without a catalog', () => {
+    expect(getCatalogCountryGroups()).toEqual([]);
   });
 });

@@ -7,6 +7,7 @@ import { useTransitStore } from '../../stores/transitStore';
 import { useTheme } from '../../contexts/ThemeContext';
 import { GlassView } from '../common/GlassView';
 import { spacing, borderRadius, shadow } from '../../constants/theme';
+import { t } from '@/i18n';
 
 export function MapLayerToggle() {
   const insets = useSafeAreaInsets();
@@ -81,10 +82,10 @@ function CardContent({
 
   return (
     <>
-      <Text style={[styles.cardTitle, { color: textColor }]}>Map Layers</Text>
+      <Text style={[styles.cardTitle, { color: textColor }]}>{t('Map Layers')}</Text>
 
       {/* Map style selector */}
-      <Text style={[styles.sectionLabel, { color: subtextColor }]}>Map Type</Text>
+      <Text style={[styles.sectionLabel, { color: subtextColor }]}>{t('Map Type')}</Text>
       <View style={styles.chipRow}>
         <TouchableOpacity
           style={[styles.chip, { backgroundColor: mapStyle === 'default' ? chipActiveBg : chipBg }]}
@@ -97,7 +98,7 @@ function CardContent({
             color={mapStyle === 'default' ? '#FFF' : textColor}
           />
           <Text style={[styles.chipLabel, { color: mapStyle === 'default' ? '#FFF' : textColor }]}>
-            Default
+            {t('Default')}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -116,7 +117,7 @@ function CardContent({
           <Text
             style={[styles.chipLabel, { color: mapStyle === 'satellite' ? '#FFF' : textColor }]}
           >
-            Satellite
+            {t('Satellite')}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -130,7 +131,7 @@ function CardContent({
             color={mapStyle === 'terrain' ? '#FFF' : textColor}
           />
           <Text style={[styles.chipLabel, { color: mapStyle === 'terrain' ? '#FFF' : textColor }]}>
-            Terrain
+            {t('Terrain')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -139,7 +140,7 @@ function CardContent({
       <View style={styles.divider} />
       <View style={styles.row}>
         <Ionicons name="car" size={18} color="#FF9500" style={styles.rowIcon} />
-        <Text style={[styles.rowLabel, { color: textColor }]}>Traffic</Text>
+        <Text style={[styles.rowLabel, { color: textColor }]}>{t('Traffic')}</Text>
         <Switch
           value={trafficVisible}
           onValueChange={onTrafficToggle}
@@ -151,7 +152,7 @@ function CardContent({
       <View style={styles.divider} />
       <View style={styles.row}>
         <Ionicons name="bus" size={18} color="#1A5BA5" style={styles.rowIcon} />
-        <Text style={[styles.rowLabel, { color: textColor }]}>Transit</Text>
+        <Text style={[styles.rowLabel, { color: textColor }]}>{t('Transit')}</Text>
         {transitLoading ? (
           <ActivityIndicator size="small" color={isDark ? '#409CFF' : '#007AFF'} />
         ) : (

@@ -68,6 +68,14 @@ export interface NativeValhallaRoute {
   bounding_box: [number, number, number, number];
 }
 
+/** Per-segment posted limits along a route (see `speedLimitsAlong`). */
+export interface NativeSpeedLimits {
+  /** Segment lengths in metres, in route order. */
+  lengths: number[];
+  /** Limit per segment in km/h; -1 when unknown or unlimited. */
+  limits: number[];
+}
+
 export interface Spec extends TurboModule {
   initialize(config: ValhallaConfig): Promise<void>;
   computeRoute(
@@ -80,6 +88,7 @@ export interface Spec extends TurboModule {
     destination: Waypoint,
     costing: string,
   ): Promise<NativeValhallaRoute>;
+  speedLimitsAlong(points: Waypoint[], costing: string): Promise<NativeSpeedLimits>;
   updateTrafficSpeeds(speeds: Record<string, number>): Promise<void>;
   hasCoverage(bounds: Bounds): Promise<boolean>;
   getLoadedRegions(): Promise<LoadedRegionInfo[]>;

@@ -22,6 +22,7 @@ import {
   reverseTiers,
   searchWindow,
 } from './reverseQuery';
+import { APP_USER_AGENT } from '../../constants/userAgent';
 
 export interface GeocodingResult {
   entry: GeocodingEntry;
@@ -327,7 +328,7 @@ async function searchAddressNominatim(
       `https://nominatim.openstreetmap.org/search?${params.toString()}`,
       {
         headers: {
-          'User-Agent': 'PolarisMaps/1.0',
+          'User-Agent': APP_USER_AGENT,
           Accept: 'application/json',
         },
         signal: fetchSignal,

@@ -88,6 +88,23 @@ Measured on the simulator (Levittown NY) after the change: "airport" →
 Republic Airport, JFK, LaGuardia, then the taxi dispatcher 2 km away;
 "hotel" → ten hotels, no funeral home; "bank" → banks and credit unions.
 
+### French queries
+
+- French category words (`boulangerie`, `pharmacie`, `station-service`,
+  `gare`…) resolve through `poi/categoryVocabularyFr.ts`, merged into the
+  resolver table (English wins on a shared word). French intent phrases
+  (`ouvert maintenant`, `près de moi`, `pas cher`, `meilleur`) set the same
+  flags as their English counterparts. Articles are not modifiers, so
+  `gare de nevers` stays a name search.
+- A member of the resolved category earns the tag-match text signal even when
+  the query word is not its OSM tag (`boulangerie` vs `shop=bakery`). Without
+  it, only shops _named_ "Boulangerie…" scored and nearer bakeries sank.
+- A name that merely repeats the category asked for (a shop called
+  "Boulangerie" for `boulangerie`) scores as a category hit, not an exact-name
+  hit, so distance decides.
+- Result subtitles name the OSM type in the app language
+  (`i18n/placeTypes.ts`).
+
 ## Failure handling (failure ≠ empty)
 
 - A source that **throws** (Photon timeout/HTTP error, Overpass outage, Overture archive

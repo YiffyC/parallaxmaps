@@ -18,10 +18,13 @@ jest.mock('../../src/constants/config', () => ({
 
 // Control whether the local P2P/disk tile server is up.
 let mockLocalTemplate: string | null = null;
+// Congestion-only live tiles (orange / red), registered with the server.
+let mockCongestionTemplate: string | null = null;
 const mockEnsureTrafficTileServer = jest.fn(() => Promise.resolve<string | null>(null));
 
 jest.mock('../../src/services/traffic/trafficTileService', () => ({
   getTrafficTileUrlTemplate: () => mockLocalTemplate,
+  getTrafficCongestionUrlTemplate: () => mockCongestionTemplate,
   ensureTrafficTileServer: () => mockEnsureTrafficTileServer(),
 }));
 
@@ -80,6 +83,7 @@ describe('TrafficOverlay', () => {
   beforeEach(() => {
     mockTomtomApiKey = 'test-api-key';
     mockLocalTemplate = null;
+    mockCongestionTemplate = null;
     mockEnsureTrafficTileServer.mockClear();
     useMapStore.setState({ trafficLayerVisible: false });
     useTrafficStore.setState({ trafficTileSeedVersion: 0 });
@@ -233,5 +237,35 @@ describe('TrafficOverlay', () => {
     const url = getAccessibilityLabelValue(getByTestId('traffic-source'), 'url') ?? '';
     expect(url.startsWith('http://127.0.0.1:51234/traffic')).toBe(true);
     expect(url).toContain('v=3');
+  });
+
+  it('draws the live congestion tiles when the server has them', () => {
+    setTrafficVisible(true);
+    mockLocalTemplate = 'http://127.0.0.1:51234/traffic/{z}/{x}/{y}.png';
+    mockCongestionTemplate =
+      'http://127.0.0.1:51234/traffic-congestion/{z}/{x}/{y}.png?only=congestion';
+    useTrafficStore.setState({ trafficTileSeedVersion: 0 });
+
+    const { getByTestId } = render(<TrafficOverlay />);
+    const source = getByTestId('traffic-source');
+    expect(getAccessibilityLabelValue(source, 'src')).toBe('traffic-congestion');
+    expect(getAccessibilityLabelValue(source, 'url')).toBe(mockCongestionTemplate);
+  });
+
+  it('keeps the congestion source when a tile is seeded (no blinking)', () => {
+    setTrafficVisible(true);
+    mockLocalTemplate = 'http://127.0.0.1:51234/traffic/{z}/{x}/{y}.png';
+    mockCongestionTemplate =
+      'http://127.0.0.1:51234/traffic-congestion/{z}/{x}/{y}.png?only=congestion';
+    useTrafficStore.setState({ trafficTileSeedVersion: 1 });
+
+    const { getByTestId, rerender } = render(<TrafficOverlay />);
+    const before = getByTestId('traffic-source');
+    act(() => {
+      useTrafficStore.setState({ trafficTileSeedVersion: 2 });
+    });
+    rerender(<TrafficOverlay />);
+    // Same native view instance: the source was not torn down and rebuilt.
+    expect(getByTestId('traffic-source')).toBe(before);
   });
 });

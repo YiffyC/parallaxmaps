@@ -11,6 +11,8 @@
  */
 module.exports = {
   preset: 'jest-expo',
+  // Concatenated with the jest-expo preset's own setup files.
+  setupFiles: ['<rootDir>/jest.setup.i18n.js'],
   testMatch: ['**/__tests__/**/*.test.[jt]s?(x)'],
   testPathIgnorePatterns: [
     '/node_modules/',

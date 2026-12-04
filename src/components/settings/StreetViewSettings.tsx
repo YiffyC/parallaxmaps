@@ -12,6 +12,7 @@ import { isMapillaryUploadConfigured } from '../../constants/config';
 import { nextCaptureZoom } from '../imagery/captureLayout';
 import { getPendingTotals, listPendingDrives } from '../../services/imagery/streetViewQueue';
 import { formatBytes } from '../../utils/formatBytes';
+import { t } from '@/i18n';
 
 /**
  * Street-imagery capture and the Mapillary account it uploads to. Kept as one
@@ -60,7 +61,7 @@ export function StreetViewSettings() {
       setStreetView({ mapillaryUsername: user.username ?? user.id });
     } catch (error) {
       Alert.alert(
-        'Mapillary sign-in failed',
+        t('Mapillary sign-in failed'),
         error instanceof Error ? error.message : String(error),
       );
     } finally {
@@ -69,10 +70,10 @@ export function StreetViewSettings() {
   };
 
   const disconnectMapillaryAccount = () => {
-    Alert.alert('Disconnect Mapillary?', 'Uploads will stop until you sign in again.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Disconnect Mapillary?'), t('Uploads will stop until you sign in again.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Disconnect',
+        text: t('Disconnect'),
         style: 'destructive',
         onPress: () => {
           void (async () => {
@@ -98,16 +99,18 @@ export function StreetViewSettings() {
 
   return (
     <SettingsGroup
-      header="Street imagery"
+      header={t('Street imagery')}
       icon={<Ionicons name="camera-outline" size={15} color={colors.textSecondary} />}
-      footer="Photos are public on Mapillary, which blurs faces and plates on its servers. Capture pauses while the phone is in portrait — Mapillary requires landscape photos. Zoom in to crop the dashboard out of the frame; focus stays on the road while capturing."
+      footer={t(
+        'Photos are public on Mapillary, which blurs faces and plates on its servers. Capture pauses while the phone is in portrait — Mapillary requires landscape photos. Zoom in to crop the dashboard out of the frame; focus stays on the road while capturing.',
+      )}
     >
       <SettingsRow
-        title="Capture while navigating"
+        title={t('Capture while navigating')}
         rightAdornment={switchRow(streetView.enabled, (value) => void toggleEnabled(value))}
       />
       <SettingsRow
-        title="Auto-start on drives"
+        title={t('Auto-start on drives')}
         rightAdornment={switchRow(
           streetView.autoStart,
           (autoStart) => setStreetView({ autoStart }),
@@ -115,20 +118,20 @@ export function StreetViewSettings() {
         )}
       />
       <SettingsRow
-        title="Camera zoom"
+        title={t('Camera zoom')}
         value={`${streetView.zoom}×`}
         onPress={() => setStreetView({ zoom: nextCaptureZoom(streetView.zoom) })}
       />
       <SettingsRow
-        title="Wi-Fi-only uploads"
+        title={t('Wi-Fi-only uploads')}
         rightAdornment={switchRow(streetView.wifiOnly, (wifiOnly) => setStreetView({ wifiOnly }))}
       />
       {isMapillaryUploadConfigured() ? (
         <>
           <SettingsRow
-            title="Mapillary account"
+            title={t('Mapillary account')}
             value={
-              mapillaryConnecting ? 'Connecting…' : (streetView.mapillaryUsername ?? 'Connect')
+              mapillaryConnecting ? t('Connecting…') : (streetView.mapillaryUsername ?? 'Connect')
             }
             onPress={
               mapillaryConnecting
@@ -140,21 +143,21 @@ export function StreetViewSettings() {
           />
           {streetView.mapillaryUsername ? (
             <SettingsRow
-              title="Disconnect Mapillary"
+              title={t('Disconnect Mapillary')}
               destructive
               onPress={disconnectMapillaryAccount}
             />
           ) : null}
         </>
       ) : (
-        <SettingsRow title="Mapillary account" value="Unavailable in this build" />
+        <SettingsRow title={t('Mapillary account')} value={t('Unavailable in this build')} />
       )}
       <SettingsRow
-        title="Pending uploads"
+        title={t('Pending uploads')}
         value={
           pending.drives > 0
             ? `${pending.drives} drive${pending.drives === 1 ? '' : 's'} · ${formatBytes(pending.bytes)}`
-            : 'None'
+            : t('None')
         }
         onPress={pending.drives > 0 ? () => void openPending() : undefined}
       />

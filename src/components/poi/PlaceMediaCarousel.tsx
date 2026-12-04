@@ -32,6 +32,7 @@ import {
   fetchWebsitePhotosResult,
   normalizeWebsiteUrl,
 } from '../../services/poi/websitePhotosService';
+import { t } from '@/i18n';
 
 interface PlaceMediaCarouselProps {
   lat: number;
@@ -117,9 +118,9 @@ export function PlaceMediaCarousel({
     if (!pageUrl) return undefined;
     try {
       const host = new URL(pageUrl).hostname.replace(/^www\./, '');
-      return host ? `From the web · ${host}` : 'From the web';
+      return host ? `From the web · ${host}` : t('From the web');
     } catch {
-      return 'From the web';
+      return t('From the web');
     }
   }, [pageUrl]);
 
@@ -259,11 +260,11 @@ export function PlaceMediaCarousel({
         >
           <View style={styles.titleRow}>
             <Ionicons name="images-outline" size={16} color={colors.textSecondary} />
-            <Text style={styles.title}>Photos</Text>
+            <Text style={styles.title}>{t('Photos')}</Text>
           </View>
           <View style={[styles.emptyState, { borderColor: colors.border }]}>
             <Ionicons name="cloud-offline-outline" size={18} color={colors.textSecondary} />
-            <Text style={styles.emptyText}>Photos are unavailable offline</Text>
+            <Text style={styles.emptyText}>{t('Photos are unavailable offline')}</Text>
           </View>
         </GlassView>
       </>
@@ -278,7 +279,7 @@ export function PlaceMediaCarousel({
     >
       <View style={styles.titleRow}>
         <Ionicons name="images-outline" size={16} color={colors.textSecondary} />
-        <Text style={styles.title}>Photos</Text>
+        <Text style={styles.title}>{t('Photos')}</Text>
       </View>
       <FlatList
         data={visible}
@@ -336,7 +337,7 @@ export function PlaceMediaCarousel({
               </Text>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Close photo viewer"
+                accessibilityLabel={t('Close photo viewer')}
                 onPress={closeViewer}
                 hitSlop={8}
                 style={styles.closeButton}
@@ -387,13 +388,13 @@ export function PlaceMediaCarousel({
               {current.licenseUrl ? (
                 <Pressable
                   accessibilityRole="link"
-                  accessibilityLabel="View photo license"
+                  accessibilityLabel={t('View photo license')}
                   testID="place-media-license-link"
                   onPress={() => openLicense(current.licenseUrl)}
                   style={styles.licenseLink}
                 >
                   <Ionicons name="open-outline" size={14} color="#FFFFFF" />
-                  <Text style={styles.licenseLinkText}>View license</Text>
+                  <Text style={styles.licenseLinkText}>{t('View license')}</Text>
                 </Pressable>
               ) : null}
             </View>

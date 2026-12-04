@@ -98,6 +98,7 @@ import { createQueryPlan, type QueryPlan } from '../../services/search/queryPlan
 import { HORIZON_POLICIES, horizonFetchRadiusDeg } from '../../services/search/searchHorizon';
 import { unifiedSearch } from '../../services/search/unifiedSearch';
 import { resolveSearchCamera } from '../../utils/searchCamera';
+import { t } from '@/i18n';
 
 /** Cap on POIs a quick-category pill returns (list rows + map pins). */
 const CATEGORY_RESULT_LIMIT = 60;
@@ -309,10 +310,10 @@ function LayersCardContent({
 
   return (
     <>
-      <Text style={[ctrlStyles.cardTitle, { color: textColor }]}>Map Layers</Text>
+      <Text style={[ctrlStyles.cardTitle, { color: textColor }]}>{t('Map Layers')}</Text>
 
       {/* Map type selector */}
-      <Text style={[ctrlStyles.sectionLabel, { color: subtextColor }]}>Map Type</Text>
+      <Text style={[ctrlStyles.sectionLabel, { color: subtextColor }]}>{t('Map Type')}</Text>
       <View style={ctrlStyles.chipRow}>
         <TouchableOpacity
           style={[
@@ -330,7 +331,7 @@ function LayersCardContent({
           <Text
             style={[ctrlStyles.chipLabel, { color: mapStyle === 'default' ? '#FFF' : textColor }]}
           >
-            Default
+            {t('Default')}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -349,7 +350,7 @@ function LayersCardContent({
           <Text
             style={[ctrlStyles.chipLabel, { color: mapStyle === 'satellite' ? '#FFF' : textColor }]}
           >
-            Satellite
+            {t('Satellite')}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -368,7 +369,7 @@ function LayersCardContent({
           <Text
             style={[ctrlStyles.chipLabel, { color: mapStyle === 'terrain' ? '#FFF' : textColor }]}
           >
-            Terrain
+            {t('Terrain')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -377,7 +378,7 @@ function LayersCardContent({
       <View style={ctrlStyles.cardDivider} />
       <View style={ctrlStyles.cardRow}>
         <Ionicons name="car" size={18} color="#FF9500" style={ctrlStyles.cardRowIcon} />
-        <Text style={[ctrlStyles.cardRowLabel, { color: textColor }]}>Traffic</Text>
+        <Text style={[ctrlStyles.cardRowLabel, { color: textColor }]}>{t('Traffic')}</Text>
         <Switch
           value={trafficVisible}
           onValueChange={onTrafficToggle}
@@ -389,7 +390,7 @@ function LayersCardContent({
       <View style={ctrlStyles.cardDivider} />
       <View style={ctrlStyles.cardRow}>
         <Ionicons name="bus" size={18} color="#1A5BA5" style={ctrlStyles.cardRowIcon} />
-        <Text style={[ctrlStyles.cardRowLabel, { color: textColor }]}>Transit</Text>
+        <Text style={[ctrlStyles.cardRowLabel, { color: textColor }]}>{t('Transit')}</Text>
         <Switch
           value={transitVisible}
           onValueChange={onTransitToggle}
@@ -406,7 +407,7 @@ function LayersCardContent({
           color="#FF6F00"
           style={ctrlStyles.cardRowIcon}
         />
-        <Text style={[ctrlStyles.cardRowLabel, { color: textColor }]}>Street View</Text>
+        <Text style={[ctrlStyles.cardRowLabel, { color: textColor }]}>{t('Street View')}</Text>
         <Switch
           value={streetViewVisible}
           onValueChange={onStreetViewToggle}
@@ -468,9 +469,9 @@ export function MapControlsColumn({
 
   const handleParkingPress = (): void => {
     if (parkingSpot) {
-      Alert.alert('Parking spot', 'Clear your saved parking spot?', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Clear', style: 'destructive', onPress: () => clearParking() },
+      Alert.alert(t('Parking spot'), t('Clear your saved parking spot?'), [
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Clear'), style: 'destructive', onPress: () => clearParking() },
       ]);
     } else {
       void saveParking();
@@ -498,17 +499,22 @@ export function MapControlsColumn({
       <CtrlBtn
         isDark={isDark}
         icon="layers"
-        label="Map layers and type"
+        label={t('Map layers and type')}
         onPress={() => setLayersOpen((v) => !v)}
       />
       <CtrlBtn
         isDark={isDark}
         icon={parkingSpot ? 'car-sport' : 'car-outline'}
         active={!!parkingSpot}
-        label={parkingSpot ? 'Clear saved parking spot' : 'Save parking spot'}
+        label={parkingSpot ? t('Clear saved parking spot') : t('Save parking spot')}
         onPress={handleParkingPress}
       />
-      <CtrlBtn isDark={isDark} icon="locate" label="Locate me" onPress={() => onLocatePress?.()} />
+      <CtrlBtn
+        isDark={isDark}
+        icon="locate"
+        label={t('Locate me')}
+        onPress={() => onLocatePress?.()}
+      />
     </View>
   );
 }
@@ -1517,7 +1523,7 @@ export function FloatingSearchPanel({
         const fav: FavoriteLocation = {
           id: 'home',
           kind: 'home',
-          label: 'Home',
+          label: t('Home'),
           entry: result.entry,
         };
         setFavorite(fav);
@@ -1530,7 +1536,7 @@ export function FloatingSearchPanel({
         const fav: FavoriteLocation = {
           id: 'work',
           kind: 'work',
-          label: 'Work',
+          label: t('Work'),
           entry: result.entry,
         };
         setFavorite(fav);
@@ -1545,9 +1551,9 @@ export function FloatingSearchPanel({
           'Name this place',
           result.entry.text,
           [
-            { text: 'Cancel', style: 'cancel' },
+            { text: t('Cancel'), style: 'cancel' },
             {
-              text: 'Save',
+              text: t('Save'),
               onPress: (label?: string) => {
                 const trimmed = (label ?? '').trim();
                 if (!trimmed) return;
@@ -2155,38 +2161,38 @@ export function FloatingSearchPanel({
 
   const handleHomeHold = useCallback(() => {
     if (!homeEntry) return;
-    Alert.alert('Home', homeEntry.entry.text, [
+    Alert.alert(t('Home'), homeEntry.entry.text, [
       {
-        text: 'Change Home',
+        text: t('Change Home'),
         onPress: () => {
           setMode('setting-home');
           setTimeout(() => inputRef.current?.focus(), 80);
         },
       },
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
   }, [homeEntry]);
 
   const handleWorkHold = useCallback(() => {
     if (!workEntry) return;
-    Alert.alert('Work', workEntry.entry.text, [
+    Alert.alert(t('Work'), workEntry.entry.text, [
       {
-        text: 'Change Work',
+        text: t('Change Work'),
         onPress: () => {
           setMode('setting-work');
           setTimeout(() => inputRef.current?.focus(), 80);
         },
       },
-      { text: 'Cancel', style: 'cancel' },
+      { text: t('Cancel'), style: 'cancel' },
     ]);
   }, [workEntry]);
 
   // ── Derive placeholder ──────────────────────
   const placeholder = useMemo(() => {
-    if (mode === 'setting-home') return 'Search for your home address…';
-    if (mode === 'setting-work') return 'Search for your work address…';
-    if (mode === 'setting-pin') return 'Search for a place to save…';
-    return 'Search';
+    if (mode === 'setting-home') return t('Search for your home address…');
+    if (mode === 'setting-work') return t('Search for your work address…');
+    if (mode === 'setting-pin') return t('Search for a place to save…');
+    return t('Search');
   }, [mode]);
 
   // ── Styles ──────────────────────────────────
@@ -2344,7 +2350,7 @@ export function FloatingSearchPanel({
               <View style={styles.stopSearchWrap}>
                 <TextInput
                   style={[styles.stopSearchInput, { color: textColor, borderColor: colors.border }]}
-                  placeholder="Search for a stop…"
+                  placeholder={t('Search for a stop…')}
                   placeholderTextColor={subColor}
                   value={stopSearchQuery}
                   onChangeText={setStopSearchQuery}
@@ -2390,7 +2396,7 @@ export function FloatingSearchPanel({
                   }}
                   style={styles.stopCancelBtn}
                 >
-                  <Text style={{ color: colors.primary, fontSize: 13 }}>Cancel</Text>
+                  <Text style={{ color: colors.primary, fontSize: 13 }}>{t('Cancel')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -2400,7 +2406,7 @@ export function FloatingSearchPanel({
                 activeOpacity={0.7}
               >
                 <Ionicons name="add-circle-outline" size={18} color={colors.primary} />
-                <Text style={[styles.addStopText, { color: colors.primary }]}>Add stop</Text>
+                <Text style={[styles.addStopText, { color: colors.primary }]}>{t('Add stop')}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -2419,7 +2425,7 @@ export function FloatingSearchPanel({
                 <Ionicons name="navigate" size={20} color="#fff" />
               )}
               <Text style={st.directionsBtnText}>
-                {isRouting || isTransitRouting ? 'Routing…' : 'Directions'}
+                {isRouting || isTransitRouting ? t('Routing…') : t('Directions')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -2512,7 +2518,7 @@ export function FloatingSearchPanel({
                     accessibilityRole="button"
                     accessibilityLabel={
                       isPrimary
-                        ? 'Selected route'
+                        ? t('Selected route')
                         : `Alternative route, ${formatDuration(option.durationSeconds)}, ${
                             option.delaySeconds > 0
                               ? `${formatDuration(option.delaySeconds)} slower`
@@ -2546,10 +2552,10 @@ export function FloatingSearchPanel({
                     </Text>
                     <Text style={[st.routeSummaryText, { color: isPrimary ? accent : subColor }]}>
                       {isPrimary
-                        ? 'Fastest'
+                        ? t('Fastest')
                         : option.delaySeconds > 0
                           ? `+${formatDuration(option.delaySeconds)}`
-                          : 'Similar'}
+                          : t('Similar')}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -2626,7 +2632,7 @@ export function FloatingSearchPanel({
               <View style={styles.stopSearchWrap}>
                 <TextInput
                   style={[styles.stopSearchInput, { color: textColor, borderColor: colors.border }]}
-                  placeholder="Search for a stop…"
+                  placeholder={t('Search for a stop…')}
                   placeholderTextColor={subColor}
                   value={stopSearchQuery}
                   onChangeText={setStopSearchQuery}
@@ -2672,7 +2678,7 @@ export function FloatingSearchPanel({
                   }}
                   style={styles.stopCancelBtn}
                 >
-                  <Text style={{ color: colors.primary, fontSize: 13 }}>Cancel</Text>
+                  <Text style={{ color: colors.primary, fontSize: 13 }}>{t('Cancel')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -2682,7 +2688,7 @@ export function FloatingSearchPanel({
                 activeOpacity={0.7}
               >
                 <Ionicons name="add-circle-outline" size={18} color={colors.primary} />
-                <Text style={[styles.addStopText, { color: colors.primary }]}>Add stop</Text>
+                <Text style={[styles.addStopText, { color: colors.primary }]}>{t('Add stop')}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -2724,7 +2730,7 @@ export function FloatingSearchPanel({
               activeOpacity={0.85}
             >
               <Ionicons name="navigate" size={20} color="#fff" />
-              <Text style={st.directionsBtnText}>Navigate</Text>
+              <Text style={st.directionsBtnText}>{t('Navigate')}</Text>
             </TouchableOpacity>
           </View>
         </GlassPanel>
@@ -2766,7 +2772,7 @@ export function FloatingSearchPanel({
         {transitLayerVisible && isLoadingLines && !gtfsLoadingAgency && (
           <View style={styles.gtfsLoadingBanner} pointerEvents="none">
             <ActivityIndicator size="small" color="#FFFFFF" />
-            <Text style={styles.gtfsLoadingText}>Loading transit...</Text>
+            <Text style={styles.gtfsLoadingText}>{t('Loading transit...')}</Text>
           </View>
         )}
         <GestureDetector gesture={collapseGesture}>
@@ -2778,7 +2784,7 @@ export function FloatingSearchPanel({
             <TouchableOpacity activeOpacity={0.85} onPress={expandPanel}>
               <GlassPanel style={styles.miniPill}>
                 <Ionicons name="search" size={18} color={subColor} style={styles.miniSearchIcon} />
-                <Text style={[styles.miniPlaceholder, { color: subColor }]}>Search</Text>
+                <Text style={[styles.miniPlaceholder, { color: subColor }]}>{t('Search')}</Text>
                 <TouchableOpacity
                   onPress={(e) => {
                     e.stopPropagation?.();
@@ -2821,7 +2827,7 @@ export function FloatingSearchPanel({
     <>
       <FavChip
         icon="home"
-        label="Home"
+        label={t('Home')}
         iconBg="#30C7E0"
         subtitle={homeEntry ? shorten(homeEntry.entry.text, 12) : undefined}
         onPress={handleHomeTap}
@@ -2831,7 +2837,7 @@ export function FloatingSearchPanel({
       />
       <FavChip
         icon="briefcase"
-        label="Work"
+        label={t('Work')}
         iconBg="#A47455"
         subtitle={workEntry ? shorten(workEntry.entry.text, 12) : undefined}
         onPress={handleWorkTap}
@@ -2854,10 +2860,10 @@ export function FloatingSearchPanel({
             setMode('location');
           }}
           onLongPress={() => {
-            Alert.alert('Remove Place', `Remove "${fav.label}"?`, [
-              { text: 'Cancel', style: 'cancel' },
+            Alert.alert(t('Remove Place'), `Remove "${fav.label}"?`, [
+              { text: t('Cancel'), style: 'cancel' },
               {
-                text: 'Remove',
+                text: t('Remove'),
                 style: 'destructive',
                 onPress: () => {
                   removeFavorite(fav.id);
@@ -2879,7 +2885,7 @@ export function FloatingSearchPanel({
       ))}
       <FavChip
         icon="add"
-        label="Add Place"
+        label={t('Add Place')}
         iconBg="#8E8E93"
         onPress={() => {
           setMode('setting-pin');
@@ -2901,7 +2907,7 @@ export function FloatingSearchPanel({
             <GlassView material="regular" isInteractive style={styles.searchThisAreaBtn}>
               <Ionicons name="search" size={14} color={colors.text} />
               <Text style={[styles.searchThisAreaText, { color: colors.text }]}>
-                Search this area
+                {t('Search this area')}
               </Text>
             </GlassView>
           </TouchableOpacity>
@@ -2920,7 +2926,7 @@ export function FloatingSearchPanel({
         {transitLayerVisible && isLoadingLines && !gtfsLoadingAgency && (
           <View style={styles.gtfsLoadingBanner} pointerEvents="none">
             <ActivityIndicator size="small" color="#FFFFFF" />
-            <Text style={styles.gtfsLoadingText}>Loading transit...</Text>
+            <Text style={styles.gtfsLoadingText}>{t('Loading transit...')}</Text>
           </View>
         )}
 
@@ -2982,8 +2988,8 @@ export function FloatingSearchPanel({
                 style={[styles.micBtn, isListening && styles.micBtnActive]}
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                accessibilityLabel={isListening ? 'Stop voice search' : 'Voice search'}
-                accessibilityHint="Tap to search by voice"
+                accessibilityLabel={isListening ? t('Stop voice search') : t('Voice search')}
+                accessibilityHint={t('Tap to search by voice')}
               >
                 <Ionicons
                   name={isListening ? 'mic' : 'mic-outline'}
@@ -2994,7 +3000,7 @@ export function FloatingSearchPanel({
             )}
             {mode !== 'idle' ? (
               <TouchableOpacity onPress={dismissSearch} hitSlop={10} style={styles.cancelBtn}>
-                <Text style={[styles.cancelText, { color: colors.primary }]}>Cancel</Text>
+                <Text style={[styles.cancelText, { color: colors.primary }]}>{t('Cancel')}</Text>
               </TouchableOpacity>
             ) : !embedded ? (
               <View style={styles.headerButtons}>
@@ -3072,7 +3078,7 @@ export function FloatingSearchPanel({
                   style={st.resultList}
                   ListHeaderComponent={
                     showHistory ? (
-                      <Text style={[st.sectionHeader, { color: subColor }]}>Recents</Text>
+                      <Text style={[st.sectionHeader, { color: subColor }]}>{t('Recents')}</Text>
                     ) : (
                       <View
                         style={{
@@ -3111,21 +3117,21 @@ export function FloatingSearchPanel({
                       <View style={styles.searchLoadingRow}>
                         <ActivityIndicator color="#fff" size="small" />
                         <Text style={[styles.searchLoadingText, { color: textColor }]}>
-                          Searching nearby...
+                          {t('Searching nearby...')}
                         </Text>
                       </View>
                     ) : !showHistory && !isFilterEmpty(searchFilters) ? (
                       <View style={styles.searchLoadingRow}>
                         <Text style={[styles.searchLoadingText, { color: textColor }]}>
-                          No results match your filters
+                          {t('No results match your filters')}
                         </Text>
                         <TouchableOpacity
                           onPress={() => useSearchViewStore.getState().clearFilters()}
                           accessibilityRole="button"
-                          accessibilityLabel="Clear filters"
+                          accessibilityLabel={t('Clear filters')}
                         >
                           <Text style={{ color: colors.primary, fontWeight: '600' }}>
-                            Clear filters
+                            {t('Clear filters')}
                           </Text>
                         </TouchableOpacity>
                       </View>
@@ -3156,7 +3162,7 @@ export function FloatingSearchPanel({
                   onPress={() => router.push('/(tabs)/places')}
                   activeOpacity={0.7}
                 >
-                  <Text style={[st.sectionTitle, { color: textColor }]}>Places</Text>
+                  <Text style={[st.sectionTitle, { color: textColor }]}>{t('Places')}</Text>
                   <Ionicons name="chevron-forward" size={15} color={subColor} />
                 </TouchableOpacity>
 
@@ -3183,9 +3189,9 @@ export function FloatingSearchPanel({
                       <Ionicons name="bookmark" size={18} color={colors.primary} />
                     </View>
                     <View style={st.resultText}>
-                      <Text style={[st.resultName, { color: textColor }]}>My Places</Text>
+                      <Text style={[st.resultName, { color: textColor }]}>{t('My Places')}</Text>
                       <Text style={[st.resultSub, { color: subColor }]}>
-                        Saved places and guides
+                        {t('Saved places and guides')}
                       </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={16} color={subColor} />
@@ -3201,7 +3207,7 @@ export function FloatingSearchPanel({
                       onPress={() => setRecentsExpanded((v) => !v)}
                       activeOpacity={0.7}
                     >
-                      <Text style={[st.sectionTitle, { color: textColor }]}>Recents</Text>
+                      <Text style={[st.sectionTitle, { color: textColor }]}>{t('Recents')}</Text>
                       <Ionicons
                         name={recentsExpanded ? 'chevron-down' : 'chevron-forward'}
                         size={15}
@@ -3240,10 +3246,10 @@ export function FloatingSearchPanel({
                   <View style={st.divider} />
                   <Text style={[st.settingHint, { color: subColor }]}>
                     {mode === 'setting-home'
-                      ? 'Type your home address to save it'
+                      ? t('Type your home address to save it')
                       : mode === 'setting-work'
-                        ? 'Type your work address to save it'
-                        : 'Search for a place, then give it a name'}
+                        ? t('Type your work address to save it')
+                        : t('Search for a place, then give it a name')}
                   </Text>
                 </Animated.View>
               )}

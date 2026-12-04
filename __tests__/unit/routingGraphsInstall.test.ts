@@ -59,8 +59,10 @@ jest.mock('../../src/services/regions/mirrorHealth', () => ({
   recordMirrorSuccess: jest.fn(),
 }));
 
+const mockCatalogBounds = jest.fn().mockReturnValue(null);
 jest.mock('../../src/services/regions/catalogService', () => ({
   getCatalogAssetOrigins: () => ({ tag: 'map-data-test', baseUrls: [] }),
+  getCatalogRegionBounds: (...args: unknown[]) => mockCatalogBounds(...args),
 }));
 
 const mockGetDownloadedRegions = jest.fn().mockResolvedValue([]);
@@ -116,6 +118,7 @@ beforeEach(() => {
   mockExtractTar.mockResolvedValue(undefined);
   mockGetDownloadedRegions.mockResolvedValue([]);
   mockGetRegionById.mockResolvedValue(null);
+  mockCatalogBounds.mockReturnValue(null);
 });
 
 describe('downloadRoutingGraph metadata', () => {
@@ -170,6 +173,39 @@ describe('listInstalledRoutingGraphs', () => {
   });
 });
 
+describe('listInstalledRoutingGraphs — downloaded region packs', () => {
+  const BOURGOGNE_GRAPH = '/docs/regions/europe-france-bourgogne/routing/';
+  // Bounds recorded at install time, from a catalog that missed Nevers (3.16 E).
+  const STALE: Region = {
+    ...NYC_METRO,
+    id: 'europe-france-bourgogne',
+    name: 'Bourgogne',
+    downloadStatus: 'complete',
+    bounds: { minLat: 46.2, maxLat: 48.2, minLng: 3.4, maxLng: 5.5 },
+  };
+
+  it('widens a pack’s install-day bounds with the current catalog', async () => {
+    mockGetDownloadedRegions.mockResolvedValue([STALE]);
+    mockDirs.add(BOURGOGNE_GRAPH);
+    mockCatalogBounds.mockReturnValue({ minLat: 46.15, maxLat: 48.41, minLng: 2.84, maxLng: 5.52 });
+
+    const [candidate] = await listInstalledRoutingGraphs();
+
+    expect(mockCatalogBounds).toHaveBeenCalledWith('europe-france-bourgogne');
+    expect(candidate.id).toBe('region:europe-france-bourgogne');
+    expect(candidate.bounds).toEqual({ minLat: 46.15, maxLat: 48.41, minLng: 2.84, maxLng: 5.52 });
+  });
+
+  it('keeps the recorded bounds when the catalog does not list the pack', async () => {
+    mockGetDownloadedRegions.mockResolvedValue([STALE]);
+    mockDirs.add(BOURGOGNE_GRAPH);
+
+    const [candidate] = await listInstalledRoutingGraphs();
+
+    expect(candidate.bounds).toEqual(STALE.bounds);
+  });
+});
+
 describe('downloadRoutingGraphsForRegion', () => {
   it('tries the pack’s own release tag before the catalog-wide one', async () => {
     const region = {
@@ -187,12 +223,12 @@ describe('downloadRoutingGraphsForRegion', () => {
 
     const [call] = mockDownloadResumable.mock.calls[0] as [{ sources: string[] }];
     expect(call.sources[0]).toBe(
-      'https://github.com/ghobs91/polaris-maps/releases/download/map-data-2026-11-a/us-ny-new-york-routing.tar',
+      'https://github.com/YiffyC/parallaxmaps/releases/download/map-data-2026-11-a/us-ny-new-york-routing.tar',
     );
     // The catalog-wide tag is the fallback, not the first try: it does not
     // carry every metro id.
     expect(call.sources).toContain(
-      'https://github.com/ghobs91/polaris-maps/releases/download/map-data-test/us-ny-new-york-routing.tar',
+      'https://github.com/YiffyC/parallaxmaps/releases/download/map-data-test/us-ny-new-york-routing.tar',
     );
   });
 

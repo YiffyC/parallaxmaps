@@ -1,0 +1,178 @@
+import type { PlaceCategory } from '../../models/poi';
+
+/**
+ * French search words → PlaceCategory, merged into the resolver's English
+ * table. Keys are lower-case and accent-free because queries are normalised
+ * with `normalizeSearchText` before lookup ("pâtisserie" → "patisserie").
+ * Plurals ending in "s" are handled by the resolver itself.
+ */
+export const FR_QUERY_TO_CATEGORIES: Record<string, PlaceCategory[]> = {
+  // Manger / boire
+  restaurant: ['restaurant'],
+  resto: ['restaurant'],
+  manger: ['restaurant', 'fast_food', 'cafe', 'bakery'],
+  brasserie: ['restaurant', 'bar'],
+  pizzeria: ['restaurant'],
+  creperie: ['restaurant'],
+  'restauration rapide': ['fast_food'],
+  kebab: ['fast_food'],
+  cafe: ['cafe'],
+  'salon de the': ['cafe'],
+  bar: ['bar'],
+  'bar tabac': ['bar'],
+  tabac: ['convenience'],
+  boulangerie: ['bakery'],
+  patisserie: ['bakery'],
+  pain: ['bakery'],
+  viennoiserie: ['bakery'],
+  boucherie: ['deli'],
+  charcuterie: ['deli'],
+  traiteur: ['deli'],
+  fromagerie: ['deli'],
+
+  // Courses
+  supermarche: ['supermarket'],
+  hypermarche: ['supermarket'],
+  epicerie: ['grocery', 'convenience'],
+  courses: ['supermarket', 'grocery'],
+  superette: ['convenience'],
+  primeur: ['grocery'],
+
+  // Santé
+  pharmacie: ['pharmacy'],
+  hopital: ['hospital'],
+  urgences: ['hospital'],
+  clinique: ['clinic'],
+  medecin: ['clinic'],
+  docteur: ['clinic'],
+  'cabinet medical': ['clinic'],
+  dentiste: ['dentist'],
+
+  // Argent / services
+  banque: ['bank'],
+  distributeur: ['atm'],
+  'distributeur de billets': ['atm'],
+  dab: ['atm'],
+  poste: ['post_office'],
+  'la poste': ['post_office'],
+  'bureau de poste': ['post_office'],
+  mairie: ['government'],
+  'hotel de ville': ['government'],
+  'hotel-de-ville': ['government'],
+  prefecture: ['government'],
+  gendarmerie: ['police'],
+  commissariat: ['police'],
+  police: ['police'],
+  pompiers: ['fire_station'],
+  'caserne de pompiers': ['fire_station'],
+  laverie: ['laundry'],
+  pressing: ['laundry'],
+  coiffeur: ['hair_salon'],
+  coiffeuse: ['hair_salon'],
+  'salon de coiffure': ['hair_salon'],
+
+  // Voiture / transport
+  'station service': ['gas_station'],
+  'station-service': ['gas_station'],
+  'station essence': ['gas_station'],
+  essence: ['gas_station'],
+  carburant: ['gas_station'],
+  gazole: ['gas_station'],
+  'borne de recharge': ['ev_charging'],
+  'borne electrique': ['ev_charging'],
+  recharge: ['ev_charging'],
+  parking: ['parking'],
+  stationnement: ['parking'],
+  garage: ['car_repair'],
+  mecanicien: ['car_repair'],
+  'lavage auto': ['car_wash'],
+  'station de lavage': ['car_wash'],
+  gare: ['train_station'],
+  'gare sncf': ['train_station'],
+  'gare routiere': ['bus_station'],
+  'arret de bus': ['bus_station'],
+  abribus: ['bus_station'],
+  aeroport: ['airport'],
+
+  // Hébergement
+  hotel: ['hotel'],
+  auberge: ['hostel', 'hotel'],
+  'auberge de jeunesse': ['hostel'],
+  camping: ['campground'],
+  'chambre d hote': ['hotel'],
+  "chambre d'hote": ['hotel'],
+  gite: ['hotel'],
+
+  // Loisirs / culture
+  ecole: ['school'],
+  college: ['school'],
+  lycee: ['school'],
+  universite: ['university'],
+  fac: ['university'],
+  bibliotheque: ['library'],
+  mediatheque: ['library'],
+  'salle de sport': ['gym'],
+  'salle de gym': ['gym'],
+  parc: ['park'],
+  jardin: ['park'],
+  'aire de jeux': ['playground'],
+  piscine: ['swimming_pool'],
+  cinema: ['cinema'],
+  musee: ['museum'],
+  theatre: ['theater'],
+  eglise: ['place_of_worship'],
+  cathedrale: ['place_of_worship'],
+  mosquee: ['place_of_worship'],
+  synagogue: ['place_of_worship'],
+  temple: ['place_of_worship'],
+  cimetiere: ['cemetery'],
+  plage: ['beach'],
+  montagne: ['mountain'],
+  'point de vue': ['viewpoint'],
+  belvedere: ['viewpoint'],
+
+  // Magasins
+  vetements: ['clothing'],
+  'magasin de vetements': ['clothing'],
+  bricolage: ['hardware'],
+  quincaillerie: ['hardware'],
+  librairie: ['bookstore'],
+  electromenager: ['electronics'],
+  informatique: ['electronics'],
+};
+
+/**
+ * French intent/filler words excluded from the "content word" ratio, like the
+ * English MODIFIER_WORDS. Articles ("de", "la") are deliberately absent: with
+ * them, "gare de nevers" would read as a category search for any station
+ * nearby instead of the station in Nevers.
+ */
+export const FR_MODIFIER_WORDS: readonly string[] = [
+  'meilleur',
+  'meilleure',
+  'meilleurs',
+  'meilleures',
+  'bon',
+  'bonne',
+  'bons',
+  'bonnes',
+  'pas',
+  'cher',
+  'chere',
+  'proche',
+  'proches',
+  'pres',
+  'moi',
+  'autour',
+  'ici',
+  'ouvert',
+  'ouverte',
+  'ouverts',
+  'maintenant',
+  'trouver',
+  'chercher',
+  'magasin',
+  'magasins',
+  'boutique',
+  'boutiques',
+];

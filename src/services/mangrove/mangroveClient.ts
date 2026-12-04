@@ -18,7 +18,7 @@ export const MANGROVE_API_BASE_URL: string = (
 ).replace(/\/+$/, '');
 
 /** `metadata.client_id` sent with every review. */
-export const MANGROVE_CLIENT_ID = 'https://app.polarismaps.app';
+export const MANGROVE_CLIENT_ID = 'https://parallaxmaps.voidnode.zip';
 
 const REQUEST_TIMEOUT_MS = 12_000;
 const RETRY_DELAY_MS = 400;

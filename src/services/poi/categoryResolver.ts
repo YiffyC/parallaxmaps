@@ -1,4 +1,5 @@
 import type { PlaceCategory } from '../../models/poi';
+import { FR_MODIFIER_WORDS, FR_QUERY_TO_CATEGORIES } from './categoryVocabularyFr';
 
 /**
  * Maps natural language search queries to Polaris PlaceCategory values.
@@ -6,7 +7,7 @@ import type { PlaceCategory } from '../../models/poi';
  * it should be treated as a free-text / address search instead.
  */
 
-const QUERY_TO_CATEGORIES: Record<string, PlaceCategory[]> = {
+const EN_QUERY_TO_CATEGORIES: Record<string, PlaceCategory[]> = {
   // Coffee / Café
   coffee: ['cafe'],
   coffeeshop: ['cafe'],
@@ -259,6 +260,12 @@ const QUERY_TO_CATEGORIES: Record<string, PlaceCategory[]> = {
   'scenic view': ['viewpoint'],
 };
 
+/** English and French vocabularies; on a shared word the English entry wins. */
+const QUERY_TO_CATEGORIES: Record<string, PlaceCategory[]> = {
+  ...FR_QUERY_TO_CATEGORIES,
+  ...EN_QUERY_TO_CATEGORIES,
+};
+
 /**
  * Resolve a user search query to one or more PlaceCategory values.
  * Returns null if the query doesn't match any known category.
@@ -374,6 +381,7 @@ const MODIFIER_WORDS = new Set([
   'station',
   'stations',
   'food',
+  ...FR_MODIFIER_WORDS,
 ]);
 
 export function resolveSearchCategories(query: string): PlaceCategory[] | null {

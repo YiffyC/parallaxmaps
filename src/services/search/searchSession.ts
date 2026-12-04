@@ -10,6 +10,7 @@
 
 import { unifiedSearch, type SearchOptions, type UnifiedSearchResult } from './unifiedSearch';
 import { isAbortError } from './abortUtils';
+import { pinFavoritesFirst } from './favoriteMatches';
 
 export interface SearchContext {
   lat: number;
@@ -44,6 +45,11 @@ export interface SearchSessionOptions {
   /** Called on every emission (local pass, full partial, final). */
   onResults: (results: UnifiedSearchResult[], meta: SearchStageMeta) => void;
   onError?: (error: unknown) => void;
+  /**
+   * Results always shown first for a query (the user's matching favorites);
+   * duplicates of them are dropped from the search results.
+   */
+  getPinned?: (query: string, context: SearchContext) => UnifiedSearchResult[];
   /** Debounce before the network phase. Default 300 ms. */
   debounceMs?: number;
   /** Maximum results per search. Default 30. */
@@ -79,7 +85,8 @@ export interface SearchSession {
 export function createSearchSession(options: SearchSessionOptions): SearchSession {
   const {
     getContext,
-    onResults,
+    onResults: emitResults,
+    getPinned,
     onError,
     debounceMs = 300,
     limit = 30,
@@ -89,6 +96,11 @@ export function createSearchSession(options: SearchSessionOptions): SearchSessio
     transformQuery,
     onTransformed,
   } = options;
+
+  const onResults = (results: UnifiedSearchResult[], meta: SearchStageMeta): void => {
+    const pinned = getPinned && meta.query.trim() ? getPinned(meta.query, getContext()) : [];
+    emitResults(pinFavoritesFirst(results, pinned), meta);
+  };
 
   let generation = 0;
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;

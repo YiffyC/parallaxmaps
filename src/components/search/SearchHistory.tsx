@@ -6,6 +6,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useThemedStyles, type Theme } from '../../hooks/useThemedStyles';
 import { GlassView } from '../common/GlassView';
 import type { GeocodingResult } from '../../services/geocoding/geocodingService';
+import { t } from '@/i18n';
 
 interface SearchHistoryProps {
   history: GeocodingResult[];
@@ -49,13 +50,13 @@ export function SearchHistory({ history, onSelect, onRemove, onClearAll }: Searc
   return (
     <View style={styles.wrapper}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Recent</Text>
+        <Text style={styles.headerTitle}>{t('Recent')}</Text>
         <Pressable
           onPress={onClearAll}
           hitSlop={8}
           style={({ pressed }) => [pressed && { opacity: 0.6 }]}
         >
-          <Text style={styles.clearAll}>Clear all</Text>
+          <Text style={styles.clearAll}>{t('Clear all')}</Text>
         </Pressable>
       </View>
       <GlassView material="regular" style={styles.list}>

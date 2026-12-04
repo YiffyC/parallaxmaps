@@ -33,7 +33,7 @@ const payload = {
   sub: 'geo:52.516300,13.377700?q=Caf%C3%A9&u=100',
   rating: 75,
   opinion: 'Good coffee',
-  metadata: { client_id: 'https://app.polarismaps.app' },
+  metadata: { client_id: 'https://parallaxmaps.voidnode.zip' },
 };
 
 describe('createMangroveKeypair', () => {

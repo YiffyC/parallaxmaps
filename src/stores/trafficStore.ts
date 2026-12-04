@@ -65,6 +65,13 @@ interface TrafficState {
 
   /** Accepted, unexpired crowd-reported incidents, newest last. */
   incidents: TrafficIncident[];
+  /**
+   * Speed-camera control zones still ahead on the active route, as polylines
+   * ([lng, lat]). Zone stretches only — never camera positions.
+   */
+  controlZoneLines: Array<Array<[number, number]>>;
+  /** Control zones on the previewed route (before Go), drawn in full. */
+  previewControlZoneLines: Array<Array<[number, number]>>;
 
   updateSegment: (state: AggregatedTrafficState) => void;
   removeSegment: (segmentId: string) => void;
@@ -89,6 +96,8 @@ interface TrafficState {
   setLastResolveBreakdown: (breakdown: TrafficSourceBreakdown | null) => void;
   bumpTrafficTileSeedVersion: () => void;
   setIncidents: (incidents: TrafficIncident[]) => void;
+  setControlZoneLines: (lines: Array<Array<[number, number]>>) => void;
+  setPreviewControlZoneLines: (lines: Array<Array<[number, number]>>) => void;
   upsertIncident: (incident: TrafficIncident) => void;
   pruneExpiredIncidents: (now: number) => void;
   clearAll: () => void;
@@ -115,6 +124,8 @@ export const useTrafficStore = create<TrafficState>()((set) => ({
   lastResolveBreakdown: null,
   trafficTileSeedVersion: 0,
   incidents: [],
+  controlZoneLines: [],
+  previewControlZoneLines: [],
 
   updateSegment: (state) =>
     set((prev) => ({
@@ -205,6 +216,8 @@ export const useTrafficStore = create<TrafficState>()((set) => ({
   bumpTrafficTileSeedVersion: () =>
     set((s) => ({ trafficTileSeedVersion: s.trafficTileSeedVersion + 1 })),
   setIncidents: (incidents) => set({ incidents }),
+  setControlZoneLines: (controlZoneLines) => set({ controlZoneLines }),
+  setPreviewControlZoneLines: (previewControlZoneLines) => set({ previewControlZoneLines }),
   upsertIncident: (incident) =>
     set((prev) => {
       const existing = prev.incidents.findIndex((i) => i.id === incident.id);
@@ -231,5 +244,7 @@ export const useTrafficStore = create<TrafficState>()((set) => ({
       swarmPrunedConnections: 0,
       nostrRelayCount: 0,
       incidents: [],
+      controlZoneLines: [],
+      previewControlZoneLines: [],
     }),
 }));

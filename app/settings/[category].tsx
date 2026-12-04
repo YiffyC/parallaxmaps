@@ -7,6 +7,7 @@ import { SettingsContent } from '../../src/components/settings';
 import { findCategory } from '../../src/components/settings/categoryCatalog';
 import { useTheme } from '../../src/contexts/ThemeContext';
 import { spacing, typography } from '../../src/constants/theme';
+import { t } from '@/i18n';
 
 /**
  * One settings category.
@@ -24,14 +25,16 @@ export default function SettingsCategoryScreen() {
   if (!definition) {
     return (
       <ErrorBoundary>
-        <Stack.Screen options={{ title: 'Settings' }} />
+        <Stack.Screen options={{ title: t('Settings') }} />
         <View style={styles.missing}>
-          <Text style={[typography.h3, { color: colors.text }]}>No such settings category</Text>
+          <Text style={[typography.h3, { color: colors.text }]}>
+            {t('No such settings category')}
+          </Text>
           <Text style={{ color: colors.textSecondary, marginTop: spacing.sm }}>
             “{String(category)}” is not a category in this version. It may have been renamed.
           </Text>
           <View style={{ marginTop: spacing.md }}>
-            <Button title="Back to Settings" onPress={() => router.replace('/settings')} />
+            <Button title={t('Back to Settings')} onPress={() => router.replace('/settings')} />
           </View>
         </View>
       </ErrorBoundary>
@@ -40,7 +43,7 @@ export default function SettingsCategoryScreen() {
 
   return (
     <ErrorBoundary>
-      <Stack.Screen options={{ title: definition.title }} />
+      <Stack.Screen options={{ title: t(definition.title) }} />
       <SettingsContent only={definition.sections} showHeading={false} />
     </ErrorBoundary>
   );

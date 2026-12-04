@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatDistance, formatDuration } from '../../utils/units';
 import { nav } from '../../constants/theme';
+import { t } from '@/i18n';
 
 interface ArrivalSummaryProps {
   destinationName?: string;
@@ -24,7 +25,7 @@ export function ArrivalSummary({
     <View style={styles.overlay} pointerEvents="box-none">
       <View style={styles.card} accessibilityRole="summary">
         <Ionicons name="checkmark-circle" size={44} color={nav.success} />
-        <Text style={styles.title}>You have arrived</Text>
+        <Text style={styles.title}>{t('You have arrived')}</Text>
         {destinationName ? (
           <Text style={styles.destination} numberOfLines={1}>
             {destinationName}
@@ -39,9 +40,9 @@ export function ArrivalSummary({
           style={({ pressed }) => [styles.button, { opacity: pressed ? 0.85 : 1 }]}
           onPress={onDismiss}
           accessibilityRole="button"
-          accessibilityLabel="End navigation"
+          accessibilityLabel={t('End navigation')}
         >
-          <Text style={styles.buttonText}>Done</Text>
+          <Text style={styles.buttonText}>{t('Done')}</Text>
         </Pressable>
       </View>
     </View>

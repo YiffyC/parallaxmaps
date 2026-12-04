@@ -9,6 +9,11 @@ export interface TileServerConfig {
 export interface TileSource {
   id: string;
   filePath: string;
+  /**
+   * `{z}/{x}/{y}` URL fetched on demand instead of `filePath` (iOS). A
+   * request with `?only=congestion` keeps only orange/red pixels.
+   */
+  remoteUrlTemplate?: string;
 }
 
 export interface Spec extends TurboModule {

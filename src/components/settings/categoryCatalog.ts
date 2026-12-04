@@ -41,6 +41,14 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     sections: ['display', 'about'],
   },
   {
+    id: 'network',
+    title: 'Network',
+    subtitle: 'Normal, no commercial APIs, or offline',
+    icon: 'globe-outline',
+    tint: '#5E5CE6',
+    sections: ['network'],
+  },
+  {
     id: 'maps',
     title: 'Maps & offline',
     subtitle: 'Pack downloads, desktop relay, seeding',

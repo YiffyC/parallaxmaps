@@ -14,6 +14,7 @@ import { GlassView } from '../common/GlassView';
 import { nav } from '../../constants/theme';
 import type { ValhallaManeuver, ValhallaRoute } from '../../models/route';
 import { formatDistance } from '../../utils/units';
+import { t } from '@/i18n';
 
 interface NavigationStepsContentProps {
   route: ValhallaRoute | null;
@@ -44,7 +45,7 @@ export function NavigationStepsContent({
   const rowHeight = compact ? 48 : 56;
 
   if (maneuvers.length === 0) {
-    return <Text style={styles.empty}>No steps available</Text>;
+    return <Text style={styles.empty}>{t('No steps available')}</Text>;
   }
 
   return (
@@ -120,12 +121,12 @@ export function NavigationStepsList({
       <View style={styles.overlay}>
         <GlassView material="regular" colorScheme="dark" style={styles.sheet}>
           <View style={styles.header}>
-            <Text style={styles.title}>Steps</Text>
+            <Text style={styles.title}>{t('Steps')}</Text>
             <Pressable
               onPress={onClose}
               hitSlop={12}
               accessibilityRole="button"
-              accessibilityLabel="Close steps"
+              accessibilityLabel={t('Close steps')}
             >
               <Ionicons name="close" size={22} color="#fff" />
             </Pressable>

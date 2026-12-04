@@ -17,6 +17,7 @@ import { useThemedStyles, type Theme } from '../../hooks/useThemedStyles';
 import { resolveReviewMediaUri } from '../../services/poi/reviewMediaService';
 import { isMediaVisible } from '../../services/poi/reviewMediaStatus';
 import type { ReviewMedia } from '../../models/review';
+import { t } from '@/i18n';
 
 interface ReviewPhotoGalleryProps {
   media: readonly ReviewMedia[];
@@ -115,7 +116,7 @@ export const ReviewPhotoGallery = memo(function ReviewPhotoGallery({
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close photo viewer"
+              accessibilityLabel={t('Close photo viewer')}
               onPress={closeViewer}
               hitSlop={8}
               style={styles.closeButton}
@@ -142,7 +143,7 @@ export const ReviewPhotoGallery = memo(function ReviewPhotoGallery({
                 ) : (
                   <View style={styles.fullPlaceholder}>
                     <Ionicons name="image-outline" size={48} color={colors.textSecondary} />
-                    <Text style={styles.placeholderText}>Photo unavailable offline</Text>
+                    <Text style={styles.placeholderText}>{t('Photo unavailable offline')}</Text>
                   </View>
                 )}
               </View>
@@ -154,7 +155,7 @@ export const ReviewPhotoGallery = memo(function ReviewPhotoGallery({
               {onHidePhoto ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Hide this photo"
+                  accessibilityLabel={t('Hide this photo')}
                   testID="review-photo-hide"
                   onPress={() => {
                     onHidePhoto(current.hash);
@@ -163,13 +164,13 @@ export const ReviewPhotoGallery = memo(function ReviewPhotoGallery({
                   style={styles.actionButton}
                 >
                   <Ionicons name="eye-off-outline" size={18} color="#FFFFFF" />
-                  <Text style={styles.actionText}>Hide</Text>
+                  <Text style={styles.actionText}>{t('Hide')}</Text>
                 </Pressable>
               ) : null}
               {onReportPhoto ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Report this photo"
+                  accessibilityLabel={t('Report this photo')}
                   testID="review-photo-report"
                   onPress={() => {
                     onReportPhoto(current.hash);
@@ -178,7 +179,7 @@ export const ReviewPhotoGallery = memo(function ReviewPhotoGallery({
                   style={styles.actionButton}
                 >
                   <Ionicons name="flag-outline" size={18} color="#FFFFFF" />
-                  <Text style={styles.actionText}>Report</Text>
+                  <Text style={styles.actionText}>{t('Report')}</Text>
                 </Pressable>
               ) : null}
             </View>

@@ -8,6 +8,7 @@ import { useSettingsStore, type DeviceSeedingPreference } from '../../stores/set
 import { getAnnouncements, getRelayCoverage } from '../../services/relay/relayAnnouncements';
 import { spacing } from '../../constants/theme';
 import type { Region } from '../../models/region';
+import { t } from '@/i18n';
 
 interface OfflineMapsSectionProps {
   /** Opens the regions manager in-place (floating panel); falls back to the route. */
@@ -41,9 +42,9 @@ function formatMb(bytes: number): string {
 }
 
 const SEEDING_OPTIONS: Array<{ label: string; value: DeviceSeedingPreference }> = [
-  { label: 'Auto', value: 'auto' },
-  { label: 'Always', value: 'always' },
-  { label: 'Never', value: 'never' },
+  { label: t('Auto'), value: 'auto' },
+  { label: t('Always'), value: 'always' },
+  { label: t('Never'), value: 'never' },
 ];
 
 /**
@@ -100,20 +101,20 @@ export function OfflineMapsSection({ onOpenRegions, icon }: OfflineMapsSectionPr
   const seedingDetail =
     deviceSeeding === 'auto'
       ? relayCoveredRegion
-        ? 'Handled by a desktop relay'
-        : 'Seeding uncovered regions'
+        ? t('Handled by a desktop relay')
+        : t('Seeding uncovered regions')
       : deviceSeeding === 'always'
-        ? 'Seeding every downloaded map'
-        : 'Not seeding';
+        ? t('Seeding every downloaded map')
+        : t('Not seeding');
 
   return (
     <SettingsGroup
-      header="Offline maps"
+      header={t('Offline maps')}
       icon={icon}
       footer={
         regions.length > 0
           ? `${regions.length} ${regions.length === 1 ? 'map' : 'maps'} stored · ${formatMb(totalBytes)}`
-          : 'Download a region to use maps, routing and search without a connection.'
+          : t('Download a region to use maps, routing and search without a connection.')
       }
     >
       {regions.length > 0 ? (
@@ -126,28 +127,28 @@ export function OfflineMapsSection({ onOpenRegions, icon }: OfflineMapsSectionPr
           />
         ))
       ) : (
-        <SettingsRow title={loaded ? 'No maps downloaded' : 'Loading…'} />
+        <SettingsRow title={loaded ? t('No maps downloaded') : t('Loading…')} />
       )}
       <SettingsRow
-        title="Desktop relay"
+        title={t('Desktop relay')}
         value={
           relayCount === 0
-            ? 'Not running'
+            ? t('Not running')
             : relayCoveredRegion
-              ? 'Serving your maps'
+              ? t('Serving your maps')
               : `${relayCount} found`
         }
         onPress={() => router.push('/relay')}
       />
       <SettingsChoiceRow
-        title="Seed maps to other devices"
+        title={t('Seed maps to other devices')}
         options={SEEDING_OPTIONS}
         value={deviceSeeding}
         onChange={setDeviceSeeding}
         detail={seedingDetail}
       />
       <View style={styles.action}>
-        <Button title="Download More Maps" variant="primary" onPress={openRegions} />
+        <Button title={t('Download More Maps')} variant="primary" onPress={openRegions} />
       </View>
     </SettingsGroup>
   );

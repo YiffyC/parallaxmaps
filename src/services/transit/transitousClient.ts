@@ -10,6 +10,7 @@
 
 import { TRANSITOUS_BASE_URL } from '../../constants/config';
 import type { TransitMode } from '../../models/transit';
+import { APP_USER_AGENT } from '../../constants/userAgent';
 
 // ── Config ────────────────────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ async function motisFetch<T>(
     const res = await fetch(url.toString(), {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'PolarisMaps/1.0 (mailto:maps@polaris.app)',
+        'User-Agent': APP_USER_AGENT,
         Accept: 'application/json',
       },
     });

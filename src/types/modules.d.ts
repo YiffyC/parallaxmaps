@@ -108,6 +108,11 @@ declare module '@react-native-community/netinfo' {
 
   export function fetch(): Promise<NetInfoState>;
   export function addEventListener(listener: (state: NetInfoState) => void): () => void;
+  export function configure(configuration: {
+    reachabilityUrl?: string;
+    reachabilityTest?: (response: Response) => Promise<boolean>;
+    reachabilityShouldRun?: () => boolean;
+  }): void;
 }
 
 declare module '@noble/hashes/sha256' {

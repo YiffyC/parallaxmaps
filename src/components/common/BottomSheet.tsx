@@ -26,6 +26,7 @@ import {
   snapTopsForFractions,
 } from '../../utils/sheetSnap';
 import { hapticSelection, hapticWarning } from '../../utils/haptics';
+import { t } from '@/i18n';
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -226,7 +227,7 @@ export function BottomSheet({
             style={StyleSheet.absoluteFill}
             onPress={dismissable ? onClose : undefined}
             accessibilityRole="button"
-            accessibilityLabel="Close sheet"
+            accessibilityLabel={t('Close sheet')}
           />
         </Animated.View>
       ) : null}
@@ -241,8 +242,8 @@ export function BottomSheet({
             <View
               style={styles.handleArea}
               accessibilityRole="adjustable"
-              accessibilityLabel="Sheet handle"
-              accessibilityHint="Drag or tap to change the sheet size"
+              accessibilityLabel={t('Sheet handle')}
+              accessibilityHint={t('Drag or tap to change the sheet size')}
             >
               <View style={[styles.handle, { backgroundColor: colors.border }]} />
             </View>

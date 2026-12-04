@@ -16,6 +16,7 @@ import { formatDistance } from '../../utils/units';
 import type { OtpItinerary, OtpLeg, TransitMode } from '../../models/transit';
 import TransitTimeSelector from './TransitTimeSelector';
 import { TransitStepThrough } from './TransitStepThrough';
+import { t } from '@/i18n';
 
 // ── Mode icons ──────────────────────────────────────────────────────
 
@@ -174,7 +175,7 @@ function ItineraryCard({
         {hasRealtime && (
           <View style={cardStyles.realtimeBadge}>
             <View style={cardStyles.realtimeDot} />
-            <Text style={cardStyles.realtimeText}>Live</Text>
+            <Text style={cardStyles.realtimeText}>{t('Live')}</Text>
           </View>
         )}
       </View>
@@ -363,7 +364,7 @@ export function TransitDirectionsPanel({ onClose }: TransitDirectionsPanelProps)
               onPress={() => setShowSteps(true)}
               hitSlop={12}
               accessibilityRole="button"
-              accessibilityLabel="View trip steps"
+              accessibilityLabel={t('View trip steps')}
             >
               <Ionicons name="list" size={22} color={subtextColor} />
             </TouchableOpacity>
@@ -381,7 +382,7 @@ export function TransitDirectionsPanel({ onClose }: TransitDirectionsPanelProps)
       {isLoading && (
         <View style={styles.center}>
           <ActivityIndicator size="small" color="#007AFF" />
-          <Text style={styles.loadingText}>Finding routes...</Text>
+          <Text style={styles.loadingText}>{t('Finding routes...')}</Text>
         </View>
       )}
 
@@ -394,7 +395,9 @@ export function TransitDirectionsPanel({ onClose }: TransitDirectionsPanelProps)
 
       {!isLoading && !error && itineraries.length === 0 && (
         <View style={styles.center}>
-          <Text style={[styles.emptyText, { color: subtextColor }]}>No transit routes found</Text>
+          <Text style={[styles.emptyText, { color: subtextColor }]}>
+            {t('No transit routes found')}
+          </Text>
           <Text style={[styles.coverageText, { color: subtextColor }]}>
             Coverage is automatic by region via OpenTripPlanner, with dedicated Amtrak and MBTA
             feeds where available. Try another time or check outside offline areas.
@@ -417,7 +420,7 @@ export function TransitDirectionsPanel({ onClose }: TransitDirectionsPanelProps)
         </ScrollView>
       )}
       <Text style={[styles.coverageText, { color: subtextColor }]}>
-        Multi-modal via OpenTripPlanner · includes Amtrak + MBTA where covered
+        {t('Multi-modal via OpenTripPlanner · includes Amtrak + MBTA where covered')}
       </Text>
 
       <TransitStepThrough

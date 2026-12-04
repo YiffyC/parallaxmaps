@@ -306,7 +306,7 @@ describe('fetchWebsitePhotos', () => {
 
     await fetchWebsitePhotos('https://a.com/');
     const headers = init.mock.calls[0][0].headers as Record<string, string>;
-    expect(headers['User-Agent']).toBe('PolarisMaps/1.0');
+    expect(headers['User-Agent']).toMatch(/^ParallaxMaps\/1\.0 /);
   });
 
   it('does not cache a total fetch failure, so the next open retries', async () => {

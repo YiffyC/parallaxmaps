@@ -83,3 +83,50 @@ regulatory--speed-limit-zone--g1            (correctly ignored: no number)
 
 Treat this as a **gap-filler in well-imaged areas, not a replacement for
 `maxspeed`**. It will not make the sign appear on most US roads today.
+
+## OSM posted limits (`osmRoadLimits.ts`, `roadLimitSession.ts`)
+
+The routing engine only tags some maneuvers with a limit, so most roads had
+none. During every driving trip, `roadLimitSession` (booted by
+`bootNavigation` and `app/_layout.tsx`, so it also runs for a trip started
+from CarPlay) fetches the OSM ways tagged `maxspeed` in a 25 m corridor of the
+route (one Overpass request per ~30 km, at most 12, once per route) and builds
+a profile: the limit every 25 m, taken from the nearest way running along the
+route within 15 m (crossing roads are ignored). French/Belgian/Swiss/German
+implicit values (`FR:rural` = 80, …) are understood.
+
+Each fix publishes the limit at the car's position to `roadLimitStatus`
+(mph). It comes first on both screens: phone sign = OSM ?? route ?? Mapillary;
+CarPlay sign and speed badge = OSM ?? route ?? speed-check zone. A failed
+fetch leaves the limit unknown and is retried after 60 s. The fetch waits 2 s (counted on
+fixes) after a new route so the speed-camera query, on the same serialized
+Overpass client, goes first: Overpass took 73 s to answer during the
+simulator check.
+
+### Sources, in order
+
+1. **On the phone** (`source: device`): when a downloaded region's routing graph
+   covers both ends of the route, the embedded Valhalla re-routes through route
+   vertices (`throughPoints`, one every 1 km, at most 150) with
+   `format: osrm` + `shape_attributes.speed_limit`, via the native
+   `speedLimitsAlong`. Nothing about the trip leaves the device. Measured on the
+   simulator 2026-12-03, Nevers (5.5 km, Bourgogne graph, network mode
+   `offline`): 82 ms, 99 % of the route known, 0 requests; the sign followed
+   20 → 30 → 50 km/h at the expected route distances.
+2. **FOSSGIS Valhalla** `trace_attributes` (`source: valhalla`), ~1 s per trip.
+3. **Overpass corridor** (`source: overpass`), last resort.
+
+Measured on 2026-12-03, Saint-Léger-des-Vignes → Nevers (32 km): 215 ways,
+165 KB, 99 % of the route covered, profile built in 12 ms.
+
+Metro: `[SpeedLimits] {device|valhalla|overpass} limits: N% of route known, K requests, M chunks missing, T ms`.
+Diagnostics scope `speedLimits`: `osm profile {source, coverage, requests, missing}`, `osm profile failed`, `on-device limits failed`, `valhalla trace failed`.
+
+### Without a trip (`nearbyRoadLimit.ts`)
+
+While CarPlay is connected and the car moves with no trip, `NearbyRoadLimit`
+fetches the tagged ways within 2 km of the car (again once it is 1.2 km from
+the last fetch, one request at a time, 60 s after a failure) and picks the way
+the car is on (nearest within 20 m along its course). `carPlayManager` sends it
+with `CarPlay.updateIdleSpeedLimit`, so the speed badge turns red there too.
+Metro: `[SpeedLimits] nearby: N ways around the car`.

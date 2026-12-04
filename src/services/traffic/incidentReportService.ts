@@ -1,4 +1,4 @@
-import { getOrCreateKeypair } from '../identity/keypair';
+import { getEphemeralKeypair } from '../identity/ephemeralIdentity';
 import { sign, createSigningPayload } from '../identity/signing';
 import { encode as geohashEncode } from '../../utils/geohash';
 import type { TrafficIncident, IncidentType } from '../../models/traffic';
@@ -14,7 +14,8 @@ export async function createSignedIncident(
   type: IncidentType,
   description: string,
 ): Promise<TrafficIncident> {
-  const { privateKey, publicKey } = await getOrCreateKeypair();
+  // Throwaway key: a report must not tie back to the reporter's identity.
+  const { privateKey, publicKey } = getEphemeralKeypair('traffic');
   const geohash6 = geohashEncode(lat, lng, 6);
   const now = Date.now();
   const id = `${publicKey.slice(0, 8)}-${now.toString(36)}`;

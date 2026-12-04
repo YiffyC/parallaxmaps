@@ -16,6 +16,7 @@ import {
   reconcileDashCamClips,
 } from '../../src/services/dashcam/dashCamQueue';
 import { formatBytes } from '../../src/utils/formatBytes';
+import { t } from '@/i18n';
 
 function formatClipLength(durationMs: number): string {
   const total = Math.max(0, Math.round(durationMs / 1000));
@@ -75,7 +76,7 @@ export default function DashCamScreen() {
     if (!selected) return;
     try {
       if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('Sharing unavailable', 'This device cannot share files.');
+        Alert.alert(t('Sharing unavailable'), t('This device cannot share files.'));
         return;
       }
       await Sharing.shareAsync(selected.localUri, {
@@ -84,16 +85,19 @@ export default function DashCamScreen() {
         dialogTitle: 'Share dash cam clip',
       });
     } catch (error) {
-      Alert.alert('Could not share clip', error instanceof Error ? error.message : String(error));
+      Alert.alert(
+        t('Could not share clip'),
+        error instanceof Error ? error.message : String(error),
+      );
     }
   };
 
   const deleteSelected = () => {
     if (!selected) return;
-    Alert.alert('Delete this clip?', 'The footage will be removed from this device.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('Delete this clip?'), t('The footage will be removed from this device.'), [
+      { text: t('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('Delete'),
         style: 'destructive',
         onPress: () => {
           void (async () => {
@@ -107,20 +111,24 @@ export default function DashCamScreen() {
   };
 
   const deleteAll = () => {
-    Alert.alert('Delete all footage?', 'Every dash-cam clip on this device will be removed.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete all',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            player.pause();
-            await deleteAllDashCamClips();
-            await load();
-          })();
+    Alert.alert(
+      t('Delete all footage?'),
+      t('Every dash-cam clip on this device will be removed.'),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        {
+          text: t('Delete all'),
+          style: 'destructive',
+          onPress: () => {
+            void (async () => {
+              player.pause();
+              await deleteAllDashCamClips();
+              await load();
+            })();
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const totalBytes = clips.reduce((sum, clip) => sum + clip.bytes, 0);
@@ -134,7 +142,7 @@ export default function DashCamScreen() {
       ) : clips.length === 0 ? (
         <View style={styles.center}>
           <Ionicons name="videocam-off-outline" size={36} color={colors.textSecondary} />
-          <Text style={styles.emptyTitle}>No dash cam footage</Text>
+          <Text style={styles.emptyTitle}>{t('No dash cam footage')}</Text>
           <Text style={styles.emptyHint}>
             Start the dash cam from the navigation screen. It keeps the most recent {maxMinutes}{' '}
             minutes of footage and deletes the oldest clips automatically.
@@ -166,7 +174,7 @@ export default function DashCamScreen() {
               onPress={() => void shareSelected()}
               style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.7 : 1 }]}
               accessibilityRole="button"
-              accessibilityLabel="Share clip"
+              accessibilityLabel={t('Share clip')}
             >
               <Ionicons name="share-outline" size={22} color={colors.primary} />
             </Pressable>
@@ -174,7 +182,7 @@ export default function DashCamScreen() {
               onPress={deleteSelected}
               style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.7 : 1 }]}
               accessibilityRole="button"
-              accessibilityLabel="Delete clip"
+              accessibilityLabel={t('Delete clip')}
             >
               <Ionicons name="trash-outline" size={22} color={colors.error} />
             </Pressable>
@@ -185,7 +193,7 @@ export default function DashCamScreen() {
               {clips.length} clip{clips.length === 1 ? '' : 's'} · {formatBytes(totalBytes)}
             </Text>
             <Text style={styles.deleteAll} onPress={deleteAll} accessibilityRole="button">
-              Delete all
+              {t('Delete all')}
             </Text>
           </View>
 
@@ -223,7 +231,11 @@ export default function DashCamScreen() {
             }}
           />
           <View style={styles.footer}>
-            <Button title="Share clip" variant="outline" onPress={() => void shareSelected()} />
+            <Button
+              title={t('Share clip')}
+              variant="outline"
+              onPress={() => void shareSelected()}
+            />
           </View>
         </>
       )}

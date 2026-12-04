@@ -2,6 +2,7 @@ import React from 'react';
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { spacing, borderRadius } from '../../constants/theme';
+import { t } from '@/i18n';
 
 export type TransportMode = 'drive' | 'transit' | 'walk' | 'bicycle' | 'park-and-ride';
 
@@ -17,11 +18,11 @@ const MODES: Array<{
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
 }> = [
-  { key: 'drive', icon: 'car', label: 'Drive' },
-  { key: 'transit', icon: 'train', label: 'Transit' },
-  { key: 'walk', icon: 'walk', label: 'Walk' },
-  { key: 'bicycle', icon: 'bicycle', label: 'Bike' },
-  { key: 'park-and-ride', icon: 'swap-horizontal', label: 'Park & Ride' },
+  { key: 'drive', icon: 'car', label: t('Drive') },
+  { key: 'transit', icon: 'train', label: t('Transit') },
+  { key: 'walk', icon: 'walk', label: t('Walk') },
+  { key: 'bicycle', icon: 'bicycle', label: t('Bike') },
+  { key: 'park-and-ride', icon: 'swap-horizontal', label: t('Park & Ride') },
 ];
 
 export function TransportModeSelector({

@@ -9,6 +9,7 @@ import { NodeDashboard } from '../../src/components/dashboard';
 import { Button, ErrorBoundary } from '../../src/components/common';
 import { spacing, typography } from '../../src/constants/theme';
 import { useTheme } from '../../src/contexts/ThemeContext';
+import { t } from '@/i18n';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -61,7 +62,7 @@ export default function ProfileScreen() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.sm }]}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <Text style={styles.heading}>Node Dashboard</Text>
+        <Text style={styles.heading}>{t('Node Dashboard')}</Text>
         <Text style={styles.pubkey} selectable>
           {localNode ? localNode.pubkey : pubkeyShort}
         </Text>
@@ -79,13 +80,13 @@ export default function ProfileScreen() {
 
         <View style={styles.actions}>
           <Button
-            title="Settings"
+            title={t('Settings')}
             onPress={() => router.push('/settings')}
             variant="outline"
             style={{ borderCurve: 'continuous' }}
           />
           <Button
-            title="Manage Regions"
+            title={t('Manage Regions')}
             onPress={() => router.push('/regions')}
             variant="outline"
             style={{ borderCurve: 'continuous' }}

@@ -12,6 +12,10 @@ import {
   __resetOverpassPolicyForTests,
   __setOverpassMinIntervalMsForTests,
 } from '../../src/services/overpassClient';
+import {
+  __resetNominatimPolicyForTests,
+  setNominatimEnabled,
+} from '../../src/services/geocoding/nominatimPolicy';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -562,7 +566,9 @@ describe('POI id-space tagging', () => {
   beforeEach(() => {
     clearOsmCache();
     mockFetch.mockReset();
+    setNominatimEnabled(true);
   });
+  afterEach(() => __resetNominatimPolicyForTests());
 
   it('tags Overpass nodes and ways with their element type', async () => {
     mockFetch.mockResolvedValueOnce({
@@ -603,4 +609,31 @@ describe('POI id-space tagging', () => {
     expect(pois[0]?.tags['polaris:source']).toBe('nominatim');
     expect(isOsmNodePoi(pois[0]!)).toBe(false);
   });
+});
+
+describe('fetchNominatimPois policy', () => {
+  beforeEach(() => {
+    clearOsmCache();
+    mockFetch.mockReset();
+  });
+  afterEach(() => __resetNominatimPolicyForTests());
+
+  it('asks nothing of Nominatim while the fallback is off (the default)', async () => {
+    __resetNominatimPolicyForTests();
+    expect(await fetchNominatimPois(40.7, -74.0, 40.8, -73.9)).toEqual([]);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('identifies the app and spaces its requests when enabled', async () => {
+    setNominatimEnabled(true);
+    mockFetch.mockResolvedValue({ ok: true, json: async () => [] });
+    const started = Date.now();
+    await fetchNominatimPois(41.7, -74.0, 41.8, -73.9);
+    expect(mockFetch).toHaveBeenCalledTimes(3);
+    for (const [, init] of mockFetch.mock.calls) {
+      expect(init.headers['User-Agent']).toMatch(/^ParallaxMaps\//);
+    }
+    // Three queries under the shared 1 request/second budget: at least ~2 s.
+    expect(Date.now() - started).toBeGreaterThanOrEqual(1_900);
+  }, 15_000);
 });

@@ -35,6 +35,7 @@
  */
 
 import { writeLedgerFile } from './ledgerFile';
+import { APP_USER_AGENT } from '../../../constants/userAgent';
 
 const PROBE_FILE = 'lag-probe.json';
 
@@ -269,7 +270,7 @@ async function measureParseCost(): Promise<void> {
     const { extractPagePhotos, extractPagePhotosAsync } =
       await import('@/services/poi/websitePhotosService');
     const url = 'https://www.squarespace.com/';
-    const res = await fetch(url, { headers: { 'User-Agent': 'PolarisMaps/1.0' } });
+    const res = await fetch(url, { headers: { 'User-Agent': APP_USER_AGENT } });
     if (!res.ok) {
       record('parse', `skipped: ${url} answered ${res.status}`);
       return;

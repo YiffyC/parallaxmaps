@@ -17,6 +17,7 @@ import {
 import { reportIncident } from '../../services/traffic/incidentExchangeService';
 import { nav } from '../../constants/theme';
 import type { IncidentType } from '../../models/traffic';
+import { t } from '@/i18n';
 
 const INCIDENT_TYPES: IncidentType[] = [
   'accident',
@@ -80,7 +81,7 @@ export function IncidentReportPanel({ visible, onClose, position }: IncidentRepo
         <View style={styles.panel}>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>Report Incident</Text>
+            <Text style={styles.title}>{t('Report Incident')}</Text>
             <TouchableOpacity
               onPress={handleClose}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -92,13 +93,13 @@ export function IncidentReportPanel({ visible, onClose, position }: IncidentRepo
           {submitted ? (
             <View style={styles.successContainer}>
               <Ionicons name="checkmark-circle" size={48} color={nav.success} />
-              <Text style={styles.successText}>Report submitted</Text>
-              <Text style={styles.successSubtext}>Thanks for helping the community</Text>
+              <Text style={styles.successText}>{t('Report submitted')}</Text>
+              <Text style={styles.successSubtext}>{t('Thanks for helping the community')}</Text>
             </View>
           ) : (
             <ScrollView showsVerticalScrollIndicator={false}>
               {/* Type selection */}
-              <Text style={styles.sectionLabel}>What's happening?</Text>
+              <Text style={styles.sectionLabel}>{t("What's happening?")}</Text>
               <View style={styles.typeGrid}>
                 {INCIDENT_TYPES.map((type) => (
                   <TouchableOpacity
@@ -126,18 +127,18 @@ export function IncidentReportPanel({ visible, onClose, position }: IncidentRepo
               </View>
 
               {/* Description */}
-              <Text style={styles.sectionLabel}>Description (optional)</Text>
+              <Text style={styles.sectionLabel}>{t('Description (optional)')}</Text>
               <TextInput
                 style={styles.descriptionInput}
                 value={description}
                 onChangeText={setDescription}
-                placeholder="Add details..."
+                placeholder={t('Add details...')}
                 placeholderTextColor="rgba(255,255,255,0.3)"
                 multiline
                 numberOfLines={3}
                 maxLength={200}
-                accessibilityLabel="Incident description"
-                accessibilityHint="Optional details about the incident"
+                accessibilityLabel={t('Incident description')}
+                accessibilityHint={t('Optional details about the incident')}
               />
 
               {/* Submit button */}
@@ -151,13 +152,13 @@ export function IncidentReportPanel({ visible, onClose, position }: IncidentRepo
                 onPress={handleSubmit}
                 disabled={!selectedType || submitting}
                 activeOpacity={0.85}
-                accessibilityLabel="Submit report"
+                accessibilityLabel={t('Submit report')}
                 accessibilityRole="button"
               >
                 {submitting ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={styles.submitText}>Submit Report</Text>
+                  <Text style={styles.submitText}>{t('Submit Report')}</Text>
                 )}
               </TouchableOpacity>
             </ScrollView>

@@ -27,6 +27,8 @@ import type {
 } from '../../services/poi/externalRatings/types';
 import { borderRadius, spacing, typography } from '../../constants/theme';
 import { hiddenBrowserHandlers, setHiddenBrowserSpec } from './HiddenRatingsBrowserHost';
+import { t } from '@/i18n';
+import { useSettingsStore } from '../../stores/settingsStore';
 
 /**
  * Aggregate ratings for a place, wrapped in a bordered "Reviews" section.
@@ -94,7 +96,12 @@ export function ExternalRatingsSection({
     [poi, enrichedFormattedAddress, website],
   );
 
-  const { states, handleMessage, handleError } = useExternalRatings(query, poi.id, enabled);
+  // Yelp / TripAdvisor pages are commercial sites loaded in a hidden WebView
+  // (outside the native network gate): only in the `full` network mode.
+  // Mangrove (community, plain HTTP) stays.
+  const networkMode = useSettingsStore((s) => s.networkMode);
+  const scrapedEnabled = enabled && networkMode === 'full';
+  const { states, handleMessage, handleError } = useExternalRatings(query, poi.id, scrapedEnabled);
 
   // Mangrove answers over plain HTTP, so it resolves independently of the hidden
   // browser pass and contributes even when both scraped providers fail.
@@ -105,15 +112,15 @@ export function ExternalRatingsSection({
   // so a stale rating can't flash before the new pass starts. While the same
   // place is closing, keep showing what its pass last settled on, so the card
   // does not flash "Loading ratings…" as the sheet slides away.
-  const activeStates = enabled ? states : NO_STATES;
+  const activeStates = scrapedEnabled ? states : NO_STATES;
   const lastShownRef = useRef<{
     placeId: string | number;
     states: ExternalRatingProviderState[];
   } | null>(null);
   useEffect(() => {
-    if (enabled) lastShownRef.current = { placeId: poi.id, states };
-  }, [enabled, states, poi.id]);
-  const shownStates = enabled
+    if (scrapedEnabled) lastShownRef.current = { placeId: poi.id, states };
+  }, [scrapedEnabled, states, poi.id]);
+  const shownStates = scrapedEnabled
     ? states
     : lastShownRef.current?.placeId === poi.id
       ? lastShownRef.current.states
@@ -222,7 +229,7 @@ export function ExternalRatingsSection({
     >
       <View style={styles.titleRow}>
         <MaterialCommunityIcons name="star-outline" size={16} color={colors.textSecondary} />
-        <Text style={[styles.title, { color: colors.text }]}>Reviews</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{t('Reviews')}</Text>
       </View>
 
       {combined ? (
@@ -303,7 +310,7 @@ function CombinedRatingBlock({
                 key={summary.provider}
                 onPress={onPress}
                 accessibilityRole="button"
-                accessibilityLabel="Open Mangrove reviews"
+                accessibilityLabel={t('Open Mangrove reviews')}
                 hitSlop={8}
                 style={({ pressed }) => [
                   styles.chevronButton,
@@ -341,7 +348,9 @@ function LoadingBlock({ colors }: { colors: ReturnType<typeof useTheme>['colors'
   return (
     <View style={styles.statusRow} testID="external-ratings-loading">
       <ActivityIndicator size="small" color={colors.textSecondary} />
-      <Text style={[styles.statusText, { color: colors.textSecondary }]}>Loading ratings…</Text>
+      <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+        {t('Loading ratings…')}
+      </Text>
     </View>
   );
 }
@@ -351,7 +360,7 @@ function UnavailableBlock({ colors }: { colors: ReturnType<typeof useTheme>['col
     <View style={styles.statusRow} testID="external-ratings-unavailable">
       <MaterialCommunityIcons name="wifi-off" size={16} color={colors.textSecondary} />
       <Text style={[styles.statusText, { color: colors.textSecondary, flexShrink: 1 }]}>
-        Ratings couldn’t load right now. Reopen this place to try again.
+        {t('Ratings couldn’t load right now. Reopen this place to try again.')}
       </Text>
     </View>
   );
@@ -372,7 +381,7 @@ function EmptyBlock({
         onPress={onWriteReview}
         disabled={!onWriteReview}
         accessibilityRole="button"
-        accessibilityLabel="No ratings yet. Write the first review"
+        accessibilityLabel={t('No ratings yet. Write the first review')}
         style={({ pressed }) => [
           styles.writeCta,
           { borderColor: colors.border, opacity: pressed ? 0.6 : 1 },
@@ -381,7 +390,7 @@ function EmptyBlock({
       >
         <MaterialCommunityIcons name="star-outline" size={18} color={colors.primary} />
         <Text style={[styles.writeCtaText, { color: colors.primary }]}>
-          No ratings yet — write the first review
+          {t('No ratings yet — write the first review')}
         </Text>
       </Pressable>
       {note ? (

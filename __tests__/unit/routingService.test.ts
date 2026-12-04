@@ -177,9 +177,11 @@ const destination = { lat: 40.758, lng: -73.9855 };
 
 // A fresh module instance per test resets the `initialized` flag and the
 // last-tier record.
-function loadRoutingService() {
+function loadRoutingService(language: 'en' | 'fr' = 'en') {
   let mod: typeof import('../../src/services/routing/routingService');
   jest.isolateModules(() => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('../../src/i18n').__setAppLanguageForTests(language);
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     mod = require('../../src/services/routing/routingService');
   });
@@ -427,6 +429,34 @@ describe('routing cascade', () => {
         (mockFetchImpl.mock.calls[0][1] as { body: string }).body as string,
       ) as { locations: Array<Record<string, unknown>> };
       expect(body.locations[0]).toMatchObject({ heading: 90 });
+    });
+
+    it('asks the online tier for French maneuvers on a French device', async () => {
+      const svc = loadRoutingService('fr');
+      mockOsrmFailure();
+      mockMapKitFailure();
+      mockOnlineSuccess();
+
+      await svc.reroute(reroutePos, destination, 'auto');
+
+      const body = JSON.parse(
+        (mockFetchImpl.mock.calls[0][1] as { body: string }).body as string,
+      ) as { directions_options: Record<string, unknown> };
+      expect(body.directions_options).toEqual({ units: 'kilometers', language: 'fr-FR' });
+    });
+
+    it('leaves the online tier in its default language otherwise', async () => {
+      const svc = loadRoutingService();
+      mockOsrmFailure();
+      mockMapKitFailure();
+      mockOnlineSuccess();
+
+      await svc.reroute(reroutePos, destination, 'auto');
+
+      const body = JSON.parse(
+        (mockFetchImpl.mock.calls[0][1] as { body: string }).body as string,
+      ) as { directions_options: Record<string, unknown> };
+      expect(body.directions_options).not.toHaveProperty('language');
     });
 
     it('omits heading when unknown', async () => {

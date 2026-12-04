@@ -10,6 +10,7 @@ import { startPeerMonitor, stopPeerMonitor } from '../../services/sync/peerMonit
 import { NodeDashboard } from '../dashboard';
 import { spacing, typography, borderRadius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
+import { t } from '@/i18n';
 
 const DRAWER_SNAP_POINTS = [0.78] as const;
 
@@ -84,7 +85,7 @@ export function NodeDashboardDrawer({ visible, onClose }: NodeDashboardDrawerPro
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text style={[styles.heading, { color: colors.text }]}>
-            {showDashboard ? 'Node Dashboard' : 'Menu'}
+            {showDashboard ? t('Node Dashboard') : t('Menu')}
           </Text>
           {showDashboard && (
             <Text style={[styles.pubkey, { color: colors.textSecondary }]}>{pubkeyShort}</Text>
@@ -96,7 +97,7 @@ export function NodeDashboardDrawer({ visible, onClose }: NodeDashboardDrawerPro
             hitSlop={12}
             style={styles.closeBtn}
             accessibilityRole="button"
-            accessibilityLabel="Back to menu"
+            accessibilityLabel={t('Back to menu')}
           >
             <GlassView material="clear" isInteractive style={styles.closeCircle}>
               <Ionicons name="arrow-back" size={20} color={colors.textSecondary} />
@@ -108,7 +109,7 @@ export function NodeDashboardDrawer({ visible, onClose }: NodeDashboardDrawerPro
             hitSlop={12}
             style={styles.closeBtn}
             accessibilityRole="button"
-            accessibilityLabel="Close menu"
+            accessibilityLabel={t('Close menu')}
           >
             <GlassView material="clear" isInteractive style={styles.closeCircle}>
               <Ionicons name="close" size={20} color={colors.textSecondary} />
@@ -145,9 +146,9 @@ export function NodeDashboardDrawer({ visible, onClose }: NodeDashboardDrawerPro
               <Ionicons name="settings-outline" size={22} color={colors.primary} />
             </View>
             <View style={styles.menuBtnText}>
-              <Text style={[styles.menuBtnTitle, { color: colors.text }]}>Settings</Text>
+              <Text style={[styles.menuBtnTitle, { color: colors.text }]}>{t('Settings')}</Text>
               <Text style={[styles.menuBtnSub, { color: colors.textSecondary }]}>
-                Resources, theme, permissions
+                {t('Resources, theme, permissions')}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
@@ -165,9 +166,11 @@ export function NodeDashboardDrawer({ visible, onClose }: NodeDashboardDrawerPro
               <Ionicons name="pulse-outline" size={22} color={colors.primary} />
             </View>
             <View style={styles.menuBtnText}>
-              <Text style={[styles.menuBtnTitle, { color: colors.text }]}>Node Dashboard</Text>
+              <Text style={[styles.menuBtnTitle, { color: colors.text }]}>
+                {t('Node Dashboard')}
+              </Text>
               <Text style={[styles.menuBtnSub, { color: colors.textSecondary }]}>
-                Peers, feeds, network status
+                {t('Peers, feeds, network status')}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
@@ -185,9 +188,11 @@ export function NodeDashboardDrawer({ visible, onClose }: NodeDashboardDrawerPro
               <Ionicons name="map-outline" size={22} color={colors.primary} />
             </View>
             <View style={styles.menuBtnText}>
-              <Text style={[styles.menuBtnTitle, { color: colors.text }]}>Manage Regions</Text>
+              <Text style={[styles.menuBtnTitle, { color: colors.text }]}>
+                {t('Manage Regions')}
+              </Text>
               <Text style={[styles.menuBtnSub, { color: colors.textSecondary }]}>
-                Download offline maps & routing
+                {t('Download offline maps & routing')}
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />

@@ -1,6 +1,7 @@
 import Gun from 'gun';
 import { storage } from '../storage/mmkv';
 import { isRelayHealthStale, primeRelayHealth, resolveRelayPeers } from './relayHealth';
+import { allowsPeerNetwork, subscribeNetworkMode } from '../network/networkMode';
 
 const MMKV_GUN_PREFIX = 'gun:';
 const RELAY_CACHE_KEY = 'gun:cached_relays';
@@ -70,7 +71,8 @@ export function getGun(): ReturnType<typeof Gun> {
 
   // Cached-healthy set, then seeds; probing happens in the background below so
   // Gun's constructor never blocks on a relay that may be dead.
-  const peers = resolveRelayPeers(SEED_RELAYS);
+  // Offline network mode: a local-only graph, no relay connection.
+  const peers = allowsPeerNetwork() ? resolveRelayPeers(SEED_RELAYS) : [];
 
   gunInstance = Gun({
     peers,
@@ -79,7 +81,9 @@ export function getGun(): ReturnType<typeof Gun> {
     store: getMMKVAdapter(),
   });
 
-  if (isRelayHealthStale()) {
+  watchNetworkMode();
+
+  if (peers.length > 0 && isRelayHealthStale()) {
     // Self-healing seed list: whatever answers now becomes the next launch's
     // working set, without adding relays the project does not already ship.
     void primeRelayHealth(peers)
@@ -94,6 +98,38 @@ export function getGun(): ReturnType<typeof Gun> {
   return gunInstance;
 }
 
+let unwatchNetworkMode: (() => void) | null = null;
+
+/** Drop the relay connections when the mode goes offline, reconnect when it comes back. */
+function watchNetworkMode(): void {
+  if (unwatchNetworkMode) return;
+  unwatchNetworkMode = subscribeNetworkMode(() => {
+    const gun = gunInstance as unknown as {
+      _?: { opt?: { peers?: Record<string, { wire?: { close?: () => void } }> } };
+      opt?: (options: { peers: string[] }) => void;
+    } | null;
+    if (!gun) return;
+    if (!allowsPeerNetwork()) {
+      const peers = gun._?.opt?.peers ?? {};
+      for (const [url, peer] of Object.entries(peers)) {
+        // Remove first so Gun's mesh does not schedule a reconnect.
+        delete peers[url];
+        try {
+          peer.wire?.close?.();
+        } catch {
+          // Already closed.
+        }
+      }
+      console.log('[Gun] relays disconnected (offline mode)');
+    } else {
+      gun.opt?.({ peers: resolveRelayPeers(SEED_RELAYS) });
+      console.log('[Gun] relays reconnected');
+    }
+  });
+}
+
 export function resetGun(): void {
   gunInstance = null;
+  unwatchNetworkMode?.();
+  unwatchNetworkMode = null;
 }

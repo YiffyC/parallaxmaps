@@ -3,6 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View, Platform } from 'react-native
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useTransitStore } from '../../stores/transitStore';
+import { t } from '@/i18n';
 
 export default function TransitTimeSelector() {
   const { colors, isDark } = useTheme();
@@ -76,7 +77,7 @@ export default function TransitTimeSelector() {
     ? isToday
       ? formatTime(selectedTime)
       : `${formatDate(selectedTime)}, ${formatTime(selectedTime)}`
-    : 'Now';
+    : t('Now');
 
   return (
     <View style={styles.container}>
@@ -97,7 +98,7 @@ export default function TransitTimeSelector() {
           onPress={() => setIsDepartAt(true)}
         >
           <Text style={[styles.toggleText, { color: isDepartAt ? '#fff' : colors.textSecondary }]}>
-            Depart
+            {t('Depart')}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -110,7 +111,7 @@ export default function TransitTimeSelector() {
           onPress={() => setIsDepartAt(false)}
         >
           <Text style={[styles.toggleText, { color: !isDepartAt ? '#fff' : colors.textSecondary }]}>
-            Arrive
+            {t('Arrive')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -138,7 +139,7 @@ export default function TransitTimeSelector() {
           ]}
           onPress={handleResetToNow}
         >
-          <Text style={[styles.resetText, { color: colors.textSecondary }]}>Now</Text>
+          <Text style={[styles.resetText, { color: colors.textSecondary }]}>{t('Now')}</Text>
         </TouchableOpacity>
       )}
 

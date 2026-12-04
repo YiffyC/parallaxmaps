@@ -39,7 +39,7 @@ describe('planMotisTrip', () => {
     expect(url).toContain('toPlace=52.53%2C13.41');
     expect(url).toContain('numItineraries=3');
     expect(url).toContain('maxTransfers=2');
-    expect(init.headers['User-Agent']).toMatch(/PolarisMaps/);
+    expect(init.headers['User-Agent']).toMatch(/^ParallaxMaps\//);
   });
 
   it('returns null on a non-ok response', async () => {

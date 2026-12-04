@@ -22,6 +22,7 @@ import {
 } from '../regions/mirrorHealth';
 import { REGION_CATALOG, boundsIntersect, type CatalogEntry } from '../../constants/regionCatalog';
 import { getDownloadedRegions, getRegionById } from '../regions/regionRepository';
+import { getCatalogRegionBounds } from '../regions/catalogService';
 import type { DownloadProgress } from '../regions/downloadService';
 import type { Region } from '../../models/region';
 import {
@@ -442,10 +443,14 @@ export async function listInstalledRoutingGraphs(): Promise<RoutingGraphCandidat
     for (const region of regions) {
       const uri = `${root}${region.id}/routing/`;
       if (await exists(uri)) {
+        // Widened by the current catalog's bounds: the row keeps those of the
+        // install day. Over-claiming is harmless — a point the graph does not
+        // hold fails on-device and the cascade moves on to the network.
+        const latest = getCatalogRegionBounds(region.id);
         candidates.push({
           id: `region:${region.id}`,
           dir: toNativePath(uri),
-          bounds: region.bounds,
+          bounds: latest ? unionBounds(region.bounds, latest) : region.bounds,
         });
       }
     }

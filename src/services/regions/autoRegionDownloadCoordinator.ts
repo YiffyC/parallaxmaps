@@ -1,3 +1,4 @@
+import { allowsAutomaticNetwork } from '../network/networkMode';
 import NetInfo from '@react-native-community/netinfo';
 import { getFreeDiskStorageAsync } from 'expo-file-system/legacy';
 import { useMapStore } from '../../stores/mapStore';
@@ -95,7 +96,8 @@ async function evaluate(lat: number, lng: number): Promise<AutoDownloadDecision>
     at: Date.now(),
   };
 
-  if (decision.start && region) {
+  // Offline network mode: only downloads the user starts.
+  if (decision.start && region && allowsAutomaticNetwork()) {
     attempts.set(decision.regionId, (attempts.get(decision.regionId) ?? 0) + 1);
     started = decision.regionId;
     logDiagnostic('regions', 'info', describeDecision(decision), {

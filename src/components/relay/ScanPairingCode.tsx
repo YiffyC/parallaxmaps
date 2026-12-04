@@ -8,6 +8,7 @@ import { parsePairingPayload, type PairingCode } from '../../services/relay/prot
 import { pairRelayDevice } from '../../services/relay/relayClient';
 import { addPairedRelay } from '../../services/relay/pairedRelays';
 import { describeRefusal } from '../../services/relay/protocol';
+import { t } from '@/i18n';
 
 /**
  * Scan the pairing QR code the Mac shows.
@@ -121,20 +122,22 @@ export function ScanPairingCode({
           />
         ) : (
           <View style={[styles.overlay, { position: 'relative' }]}>
-            <Text style={styles.title}>Camera access needed</Text>
+            <Text style={styles.title}>{t('Camera access needed')}</Text>
             <Text style={styles.body}>
-              Scanning the code on your Mac is how this phone is authorized to control the relay.
+              {t(
+                'Scanning the code on your Mac is how this phone is authorized to control the relay.',
+              )}
             </Text>
-            <Button title="Allow camera" onPress={() => void requestPermission()} />
+            <Button title={t('Allow camera')} onPress={() => void requestPermission()} />
           </View>
         )}
 
         {permission?.granted ? <View style={styles.frame} pointerEvents="none" /> : null}
 
         <View style={styles.overlay}>
-          <Text style={styles.title}>Point at the QR code on your Mac</Text>
+          <Text style={styles.title}>{t('Point at the QR code on your Mac')}</Text>
           <Text style={styles.body}>
-            On the Mac: Polaris Relay → Link a phone. The code works once, for two minutes.
+            {t('On the Mac: Polaris Relay → Link a phone. The code works once, for two minutes.')}
           </Text>
           {status ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
@@ -143,7 +146,7 @@ export function ScanPairingCode({
             </View>
           ) : null}
           <View style={styles.close}>
-            <Button title="Close" variant="outline" onPress={onClose} />
+            <Button title={t('Close')} variant="outline" onPress={onClose} />
           </View>
         </View>
       </View>

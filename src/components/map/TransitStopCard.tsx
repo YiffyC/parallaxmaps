@@ -56,6 +56,7 @@ import {
 } from '../../services/transit/otpEndpointRegistry';
 import type { OtpItinerary, OtpLeg, TransitMode } from '../../models/transit';
 import TransitTimeSelector from './TransitTimeSelector';
+import { t } from '@/i18n';
 
 const { height: SCREEN_H } = Dimensions.get('window');
 const CARD_H = Math.min(SCREEN_H * 0.55, 480);
@@ -102,7 +103,7 @@ function isLightColor(hex: string): boolean {
 function DepartureRow({ departure, onPress }: { departure: Departure; onPress?: () => void }) {
   const { colors } = useTheme();
 
-  const timeLabel = departure.isRealtime ? 'Live' : 'Scheduled';
+  const timeLabel = departure.isRealtime ? t('Live') : t('Scheduled');
   const departureTime = new Date(departure.realtimeTime ?? departure.scheduledTime);
   const timeStr = departureTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
@@ -177,7 +178,7 @@ function TripDetailView({
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       >
         <Ionicons name="arrow-back" size={18} color={colors.primary} />
-        <Text style={[styles.backLabel, { color: colors.primary }]}>Departures</Text>
+        <Text style={[styles.backLabel, { color: colors.primary }]}>{t('Departures')}</Text>
       </TouchableOpacity>
 
       {/* Trip header: line badge + terminal, origin station */}
@@ -198,7 +199,7 @@ function TripDetailView({
           <View style={styles.loadingRow}>
             <ActivityIndicator size="small" color={colors.primary} />
             <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-              Loading stops…
+              {t('Loading stops…')}
             </Text>
           </View>
         )}
@@ -207,7 +208,7 @@ function TripDetailView({
           <View style={styles.emptyRow}>
             <Ionicons name="train-outline" size={20} color={colors.textSecondary} />
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-              No stop information available
+              {t('No stop information available')}
             </Text>
           </View>
         )}
@@ -226,7 +227,7 @@ function TripDetailView({
                   color={colors.primary}
                 />
                 <Text style={[tripStyles.prevToggleText, { color: colors.primary }]}>
-                  {showPrev ? 'Hide previous stops' : 'Show previous stops'}
+                  {showPrev ? t('Hide previous stops') : t('Show previous stops')}
                 </Text>
               </TouchableOpacity>
             )}
@@ -464,7 +465,7 @@ export function TransitStopCard() {
       } catch (e) {
         // OTP unavailable — fall through to local planner, but remember the
         // reason so a double failure doesn't misreport as a local-only miss.
-        otpError = e instanceof Error ? e.message : 'Trip planner unavailable';
+        otpError = e instanceof Error ? e.message : t('Trip planner unavailable');
       }
 
       // Local planner using cached transit line data
@@ -480,7 +481,7 @@ export function TransitStopCard() {
         if (localRoutes.length === 0) {
           setDirError(
             departureIso
-              ? 'No transit routes found for selected time'
+              ? t('No transit routes found for selected time')
               : (otpError ?? 'No direct routes found between these stations'),
           );
           setDirItineraries(null);
@@ -797,7 +798,7 @@ export function TransitStopCard() {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Ionicons name="arrow-back" size={18} color={colors.primary} />
-              <Text style={[styles.backLabel, { color: colors.primary }]}>Routes</Text>
+              <Text style={[styles.backLabel, { color: colors.primary }]}>{t('Routes')}</Text>
             </TouchableOpacity>
             <DirRouteDetail itinerary={selectedItinerary} />
           </>
@@ -812,7 +813,7 @@ export function TransitStopCard() {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <Ionicons name="arrow-back" size={18} color={colors.primary} />
-              <Text style={[styles.backLabel, { color: colors.primary }]}>Departures</Text>
+              <Text style={[styles.backLabel, { color: colors.primary }]}>{t('Departures')}</Text>
             </TouchableOpacity>
 
             {/* Origin */}
@@ -841,7 +842,7 @@ export function TransitStopCard() {
                   <TextInput
                     ref={destInputRef}
                     style={[dirStyles.destInput, { color: colors.text }]}
-                    placeholder="Search destination station"
+                    placeholder={t('Search destination station')}
                     placeholderTextColor={colors.textSecondary}
                     value={destQuery}
                     onChangeText={handleDestQueryChange}
@@ -890,7 +891,7 @@ export function TransitStopCard() {
                 <View style={styles.loadingRow}>
                   <ActivityIndicator size="small" color={colors.primary} />
                   <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-                    Planning route...
+                    {t('Planning route...')}
                   </Text>
                 </View>
               )}
@@ -923,7 +924,7 @@ export function TransitStopCard() {
                       <Text
                         style={[dirStyles.resultText, { color: colors.primary, fontWeight: '600' }]}
                       >
-                        Your location
+                        {t('Your location')}
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -940,7 +941,7 @@ export function TransitStopCard() {
                   {destQuery.length > 0 && stationResults.length === 0 && (
                     <View style={styles.emptyRow}>
                       <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                        No stations found
+                        {t('No stations found')}
                       </Text>
                     </View>
                   )}
@@ -958,14 +959,14 @@ export function TransitStopCard() {
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <Ionicons name="arrow-back" size={18} color={colors.primary} />
-            <Text style={[styles.backLabel, { color: colors.primary }]}>Departures</Text>
+            <Text style={[styles.backLabel, { color: colors.primary }]}>{t('Departures')}</Text>
           </TouchableOpacity>
 
           {detailsLoading && (
             <View style={styles.loadingRow}>
               <ActivityIndicator size="small" color={colors.primary} />
               <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-                Loading details…
+                {t('Loading details…')}
               </Text>
             </View>
           )}
@@ -1005,12 +1006,12 @@ export function TransitStopCard() {
                     color={colors.textSecondary}
                   />
                   <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                    No additional details found in OpenStreetMap
+                    {t('No additional details found in OpenStreetMap')}
                   </Text>
                 </View>
               )}
               <Text style={[detailStyles.source, { color: colors.textSecondary }]}>
-                Data from OpenStreetMap contributors
+                {t('Data from OpenStreetMap contributors')}
               </Text>
             </ScrollView>
           )}
@@ -1033,14 +1034,14 @@ export function TransitStopCard() {
           <View style={styles.actions}>
             <ActionButton
               icon="navigate"
-              label="Directions"
+              label={t('Directions')}
               color={colors.primary}
               textColor={colors.text}
               onPress={handleDirectionsPress}
             />
             <ActionButton
               icon="information-circle"
-              label="Details"
+              label={t('Details')}
               color={colors.surface}
               textColor={colors.text}
               border={colors.border}
@@ -1073,7 +1074,7 @@ export function TransitStopCard() {
               <View style={styles.loadingRow}>
                 <ActivityIndicator size="small" color={colors.primary} />
                 <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-                  Loading departures…
+                  {t('Loading departures…')}
                 </Text>
               </View>
             )}
@@ -1082,7 +1083,7 @@ export function TransitStopCard() {
               <View style={styles.emptyRow}>
                 <Ionicons name="train-outline" size={20} color={colors.textSecondary} />
                 <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                  No departure times available
+                  {t('No departure times available')}
                 </Text>
               </View>
             )}
@@ -1166,7 +1167,7 @@ function buildDetailRows(tags: Record<string, string>): Array<{
   if (tags.operator || tags.network) {
     rows.push({
       icon: 'business-outline',
-      label: 'Operator',
+      label: t('Operator'),
       value: tags.operator ?? tags.network,
     });
   }
@@ -1178,44 +1179,48 @@ function buildDetailRows(tags: Record<string, string>): Array<{
     tags['addr:postcode'],
   ].filter(Boolean);
   if (addrParts.length) {
-    rows.push({ icon: 'location-outline', label: 'Address', value: addrParts.join(', ') });
+    rows.push({ icon: 'location-outline', label: t('Address'), value: addrParts.join(', ') });
   }
 
   if (tags.platforms) {
-    rows.push({ icon: 'trail-sign-outline', label: 'Platforms', value: tags.platforms });
+    rows.push({ icon: 'trail-sign-outline', label: t('Platforms'), value: tags.platforms });
   }
 
   if (tags.wheelchair) {
     const wc =
       tags.wheelchair === 'yes'
-        ? 'Wheelchair accessible'
+        ? t('Wheelchair accessible')
         : tags.wheelchair === 'limited'
-          ? 'Limited wheelchair access'
+          ? t('Limited wheelchair access')
           : tags.wheelchair === 'no'
-            ? 'Not wheelchair accessible'
+            ? t('Not wheelchair accessible')
             : tags.wheelchair;
-    rows.push({ icon: 'accessibility-outline', label: 'Accessibility', value: wc });
+    rows.push({ icon: 'accessibility-outline', label: t('Accessibility'), value: wc });
   }
 
   const website = tags.website ?? tags['contact:website'] ?? tags.url;
   if (website) {
-    rows.push({ icon: 'globe-outline', label: 'Website', value: website, url: website });
+    rows.push({ icon: 'globe-outline', label: t('Website'), value: website, url: website });
   }
 
   if (tags.description || tags['description:en']) {
     rows.push({
       icon: 'information-circle-outline',
-      label: 'Description',
+      label: t('Description'),
       value: tags.description ?? tags['description:en'],
     });
   }
 
   if (tags.alt_name) {
-    rows.push({ icon: 'swap-horizontal-outline', label: 'Also known as', value: tags.alt_name });
+    rows.push({ icon: 'swap-horizontal-outline', label: t('Also known as'), value: tags.alt_name });
   }
 
   if (tags.note || tags['note:en']) {
-    rows.push({ icon: 'chatbubble-outline', label: 'Note', value: tags.note ?? tags['note:en'] });
+    rows.push({
+      icon: 'chatbubble-outline',
+      label: t('Note'),
+      value: tags.note ?? tags['note:en'],
+    });
   }
 
   return rows;

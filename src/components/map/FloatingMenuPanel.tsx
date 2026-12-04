@@ -21,6 +21,7 @@ import { SettingsCategories } from '../settings/SettingsCategories';
 import { RegionsContent } from '../regions';
 import { spacing, typography, borderRadius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
+import { t } from '@/i18n';
 
 const PANEL_WIDTH = 360;
 
@@ -176,7 +177,7 @@ export function FloatingMenuPanel({
                   hitSlop={12}
                   style={styles.layerCloseBtn}
                   accessibilityRole="button"
-                  accessibilityLabel="Back to settings"
+                  accessibilityLabel={t('Back to settings')}
                 >
                   <Ionicons name="chevron-back" size={20} color={colors.text} />
                 </TouchableOpacity>
@@ -188,7 +189,7 @@ export function FloatingMenuPanel({
               hitSlop={12}
               style={styles.layerCloseBtn}
               accessibilityRole="button"
-              accessibilityLabel="Close settings"
+              accessibilityLabel={t('Close settings')}
             >
               <GlassView material="clear" isInteractive style={styles.closeCircle}>
                 <Ionicons name="close" size={18} color={colors.text} />

@@ -34,6 +34,7 @@ import {
   planParkAndRide,
   type ParkAndRideResult,
 } from '../../services/routing/parkAndRideService';
+import { t } from '@/i18n';
 
 export function LocationActionPanel() {
   const selectedLocation = useMapStore((s) => s.selectedLocation);
@@ -367,7 +368,7 @@ export function LocationActionPanel() {
           activeOpacity={0.8}
         >
           <Ionicons name="navigate" size={18} color={colors.white} />
-          <Text style={styles.primaryBtnText}>Navigate</Text>
+          <Text style={styles.primaryBtnText}>{t('Navigate')}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -415,7 +416,7 @@ export function LocationActionPanel() {
           ) : (
             <Ionicons name="navigate" size={18} color={colors.white} />
           )}
-          <Text style={styles.primaryBtnText}>{isRouting ? 'Routing…' : 'Directions'}</Text>
+          <Text style={styles.primaryBtnText}>{isRouting ? t('Routing…') : t('Directions')}</Text>
         </TouchableOpacity>
       </View>
     </View>

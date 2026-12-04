@@ -7,6 +7,7 @@ import { useMapStore } from '../../stores/mapStore';
 import { useToast } from '../../contexts/ToastContext';
 import { GlassView } from '../common/GlassView';
 import { spacing } from '../../constants/theme';
+import { t } from '@/i18n';
 
 function formatParkedDuration(savedAt: number): string {
   const mins = Math.max(1, Math.round((Date.now() - savedAt) / 60000));
@@ -37,11 +38,11 @@ export function ParkingSpotCard(): React.ReactElement | null {
           <Ionicons name="car-sport" size={20} color="#0A84FF" />
         </View>
         <View style={styles.textWrap}>
-          <Text style={styles.title}>My parked car</Text>
+          <Text style={styles.title}>{t('My parked car')}</Text>
           <Text style={styles.subtitle}>{subtitle}</Text>
         </View>
         <TouchableOpacity
-          accessibilityLabel="Navigate to parked car"
+          accessibilityLabel={t('Navigate to parked car')}
           accessibilityRole="button"
           style={styles.goBtn}
           activeOpacity={0.7}
@@ -51,10 +52,10 @@ export function ParkingSpotCard(): React.ReactElement | null {
           }}
         >
           <Ionicons name="navigate" size={16} color="#fff" />
-          <Text style={styles.goText}>Go</Text>
+          <Text style={styles.goText}>{t('Go')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          accessibilityLabel="Clear parking spot"
+          accessibilityLabel={t('Clear parking spot')}
           accessibilityRole="button"
           style={styles.clearBtn}
           activeOpacity={0.7}
@@ -62,7 +63,7 @@ export function ParkingSpotCard(): React.ReactElement | null {
             const previous = spot;
             clearSpot();
             showToast({
-              message: 'Parking spot cleared',
+              message: t('Parking spot cleared'),
               actionLabel: 'Undo',
               onAction: () => saveSpot(previous.lat, previous.lng, previous.label),
             });

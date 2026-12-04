@@ -5,6 +5,7 @@ jest.mock('../../src/services/config/remoteConfig', () => ({
 
 import { isFeatureEnabled } from '../../src/services/config/remoteConfig';
 import { __resetDiagnosticsForTests } from '../../src/services/diagnostics/diagnosticsLog';
+import { useSettingsStore } from '../../src/stores/settingsStore';
 import {
   TOMTOM_FAILURE_THRESHOLD,
   TOMTOM_QUOTA_BLOCK_MS,
@@ -18,10 +19,33 @@ import {
 
 const flagMock = isFeatureEnabled as jest.Mock;
 
+function setOptIn(enabled: boolean): void {
+  const { permissions } = useSettingsStore.getState();
+  useSettingsStore.setState({ permissions: { ...permissions, tomtomTrafficEnabled: enabled } });
+}
+
+describe('tomtom opt-in', () => {
+  afterEach(() => setOptIn(false));
+
+  it('is off by default even with a key and the remote flag on', () => {
+    flagMock.mockReturnValue(true);
+    expect(useSettingsStore.getState().permissions.tomtomTrafficEnabled).toBe(false);
+    expect(isTomTomConfigured()).toBe(false);
+    expect(canCallTomTom(0)).toBe(false);
+  });
+
+  it('turns on only when the user opts in', () => {
+    flagMock.mockReturnValue(true);
+    setOptIn(true);
+    expect(isTomTomConfigured()).toBe(true);
+  });
+});
+
 describe('tomtom access guards', () => {
   beforeEach(() => {
     __resetTomTomAccessForTests();
     flagMock.mockReturnValue(true);
+    setOptIn(true);
   });
 
   afterEach(() => {
