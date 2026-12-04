@@ -292,43 +292,9 @@ jobs:
             "${{ matrix.id }}"
           echo "Geocoding DB size: $(du -h work/${{ matrix.id }}/geocoding.db | cut -f1)"
 
-      # Scheduled connections for offline journey planning (Tier 0). Optional:
-      # a region without a mapped feed ships without a timetable and the planner
-      # falls through to a live source.
-      #
-      # This is the *only* place a whole GTFS feed is downloaded. At runtime the
-      # app refuses anything over GTFS_MAX_FEED_BYTES, because a national feed
-      # buffered on a phone is a crash and a volunteer host is not a CDN.
-      # Per-feed headers (SPTrans 403s a bare curl), presigned redirects and
-      # "200 but the body is an HTML error page" all live in the script rather
-      # than in shell, so the quoting cannot be got wrong here.
-      - name: Build transit timetable
-        # A timetable is optional; losing the whole region because its GTFS
-        # import failed (or the runner ran out of memory doing it) is not a
-        # trade worth making. ar-buenos-aires lost its pack that way.
-        continue-on-error: true
-        run: |
-          mkdir -p "work/${{ matrix.id }}"
-          set +e
-          node scripts/fetch-gtfs-feed.mjs "${{ matrix.id }}" "work/${{ matrix.id }}/gtfs.zip"
-          fetch_status=$?
-          set -e
-
-          if [ "$fetch_status" -eq 3 ]; then
-            echo "no GTFS feed mapped for ${{ matrix.id }} — skipping timetable"
-            exit 0
-          fi
-          if [ "$fetch_status" -ne 0 ]; then
-            echo "::warning::no usable GTFS feed for ${{ matrix.id }}; shipping without a timetable"
-            exit 0
-          fi
-
-          python3 scripts/build-transit-timetable.py \
-            "work/${{ matrix.id }}/gtfs.zip" \
-            "work/${{ matrix.id }}" \
-            --region-id "${{ matrix.id }}"
-          rm -f "work/${{ matrix.id }}/gtfs.zip"
-          echo "Timetable size: $(du -h work/${{ matrix.id }}/transit-timetable.sqlite | cut -f1)"
+      # No transit timetable: transit was removed from the app, and importing a
+      # metro GTFS feed is what got the fr-paris, nl-amsterdam and
+      # ar-buenos-aires runners killed.
 
       - name: Record asset sizes for the catalog
         run: |
