@@ -111,8 +111,12 @@ describe('update-region-asset-urls.mjs', () => {
     expect(ny.searchIndexUrl).toBe(
       'https://github.com/ghobs91/polaris-maps/releases/download/map-data-2026-01/us-ny-new-york-search.sqlite',
     );
-    expect(ny.transitIndexUrl).toContain('us-ny-new-york-transit.sqlite');
-    expect(catalog.include[1]!.transitIndexUrl).toContain('jp-tokyo-transit.sqlite');
+    // The address bundle: the app skips it entirely without this URL.
+    expect(ny.geocodingUrl).toBe(
+      'https://github.com/ghobs91/polaris-maps/releases/download/map-data-2026-01/us-ny-new-york-geocoding.db',
+    );
+    // Transit was removed from the app; nothing advertises it any more.
+    expect(ny.transitIndexUrl).toBeUndefined();
 
     // Sizes are unknown here, so they must not be invented.
     expect(ny.searchIndexSizeBytes).toBeUndefined();
@@ -165,7 +169,7 @@ describe('update-region-asset-urls.mjs', () => {
     writeFileSync(
       sizesPath,
       JSON.stringify({
-        'us-ny-new-york': { searchIndexSizeBytes: 12_345, transitIndexSizeBytes: 678 },
+        'us-ny-new-york': { searchIndexSizeBytes: 12_345, geocodingSizeBytes: 678 },
       }),
     );
 
@@ -179,7 +183,10 @@ describe('update-region-asset-urls.mjs', () => {
       include: Array<Record<string, unknown>>;
     };
     expect(catalog.include[0]!.searchIndexSizeBytes).toBe(12_345);
-    expect(catalog.include[0]!.transitIndexSizeBytes).toBe(678);
+    const geocoding = (
+      catalog.include[0]!.assets as Array<{ name: string; sizeBytes?: number }>
+    ).find((a) => a.name === 'geocoding-data.sqlite');
+    expect(geocoding?.sizeBytes).toBe(678);
     expect(catalog.include[1]!.searchIndexSizeBytes).toBeUndefined();
   });
 
@@ -448,12 +455,21 @@ describe('per-asset sizes and availability', () => {
         'us-ny-new-york-routing.tar',
         'us-ny-new-york-tiles.pmtiles',
         'us-ny-new-york-search.sqlite',
+        'us-ny-new-york-geocoding.db',
       ]),
     );
 
     const catalog = stamp(['--assets', assetsPath]);
 
-    expect(assetsOf(catalog).map((a) => a.name)).toEqual(['tiles.pmtiles', 'search.sqlite']);
+    // The geocoding bundle is matched under its release name, `-geocoding.db`.
+    expect(assetsOf(catalog).map((a) => a.name)).toEqual([
+      'tiles.pmtiles',
+      'search.sqlite',
+      'geocoding-data.sqlite',
+    ]);
+    const geocoding = assetsOf(catalog).find((a) => a.name === 'geocoding-data.sqlite')!;
+    expect(geocoding.url).toMatch(/us-ny-new-york-geocoding\.db$/);
+    expect(geocoding.gzip).toBe(false);
   });
 
   it('leaves the manifest alone when no asset list is given', () => {

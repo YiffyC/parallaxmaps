@@ -73,6 +73,7 @@
     ["tourism", "hotel"],
     ["tourism", "motel"],
     ["tourism", "museum"],
-    ["tourism", "viewpoint"]
+    ["tourism", "viewpoint"],
+    ["highway", "speed_camera"]
   ]
 }

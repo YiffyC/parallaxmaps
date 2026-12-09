@@ -29,6 +29,8 @@
     "ref",
     "brand",
     "operator",
+    "maxspeed",
+    "direction",
 
     "amenity",
     "shop",
