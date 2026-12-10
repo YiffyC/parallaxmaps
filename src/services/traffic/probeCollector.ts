@@ -7,9 +7,10 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { useTrafficStore } from '../../stores/trafficStore';
 import type { TrafficProbe } from '../../models/traffic';
 import { consumePublishBudget } from './publishBudget';
-import { TripEndpointBuffer, coarsenTimestamp } from './probePrivacy';
+import { ProbeIdRotation, TripEndpointBuffer, coarsenTimestamp } from './probePrivacy';
 import { rotateEphemeralKeys } from '../identity/ephemeralIdentity';
 import { logDiagnostic } from '../diagnostics/diagnosticsLog';
+import { onDrivingPosition } from './topicManager';
 
 const PUBLISH_INTERVAL_MS = 5_000;
 /**
@@ -19,18 +20,24 @@ const PUBLISH_INTERVAL_MS = 5_000;
  */
 const NOSTR_PUBLISH_MIN_INTERVAL_MS = 30_000;
 const MIN_SPEED_MPH = 3;
-/** A probe id links probes together: short-lived, and renewed at each trip start. */
-const PROBE_ID_ROTATION_MS = 10 * 60 * 1000;
 
 let intervalId: ReturnType<typeof setInterval> | null = null;
 let lastNostrPublishAt = 0;
+/**
+ * A probe id links probes together: renewed at each trip start, and every
+ * 2.5 km or 10 min at the next segment boundary (see ProbeIdRotation).
+ */
 let currentProbeId: Uint8Array = randomBytes(32);
-let probeIdCreatedAt: number = Date.now();
+const rotation = new ProbeIdRotation(Date.now());
+
+function renewIdentity(): void {
+  currentProbeId = randomBytes(32);
+  rotateEphemeralKeys('traffic');
+}
 
 function newTripIdentity(): void {
-  currentProbeId = randomBytes(32);
-  probeIdCreatedAt = Date.now();
-  rotateEphemeralKeys('traffic');
+  renewIdentity();
+  rotation.reset(Date.now());
 }
 
 /** Trip start and end stay private: see probePrivacy.ts. */
@@ -51,11 +58,8 @@ export function getProbePrivacyStats() {
   return { ...endpointBuffer.stats, held: endpointBuffer.heldCount };
 }
 
-function getProbeId(): Uint8Array {
-  if (Date.now() - probeIdCreatedAt > PROBE_ID_ROTATION_MS) {
-    currentProbeId = randomBytes(32);
-    probeIdCreatedAt = Date.now();
-  }
+function getProbeId(segmentId: string, lat: number, lng: number): Uint8Array {
+  if (rotation.update(segmentId, lat, lng, Date.now())) renewIdentity();
   return currentProbeId;
 }
 
@@ -132,9 +136,10 @@ async function collectAndPublish(): Promise<void> {
       speedMph: Math.round(speedMph * 10) / 10,
       bearing,
       timestamp: coarsenTimestamp(Math.floor(Date.now() / 1000)),
-      probeId: getProbeId(),
+      probeId: getProbeId(geohash6, location.coords.latitude, location.coords.longitude),
     };
 
+    onDrivingPosition(location.coords.latitude, location.coords.longitude);
     const ready = endpointBuffer.push(probe, location.coords.latitude, location.coords.longitude);
     for (const released of ready) await publish(released);
   } catch {

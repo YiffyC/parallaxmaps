@@ -104,3 +104,49 @@ export class TripEndpointBuffer<T> {
     return this.held.length;
   }
 }
+
+/** Distance after which the probe id is due for renewal. */
+export const PROBE_ID_ROTATION_METERS = 2_500;
+/** Time after which the probe id is due for renewal, however slow the car. */
+export const PROBE_ID_ROTATION_MS = 10 * 60_000;
+
+/**
+ * Decides when to renew the probe id (and the ephemeral traffic key).
+ *
+ * A key that lasts a whole commute keeps its middle recognisable day after
+ * day, so it is renewed every PROBE_ID_ROTATION_METERS or PROBE_ID_ROTATION_MS.
+ * The renewal waits for the next segment boundary: switching mid-segment would
+ * count one car as two voters on that segment.
+ */
+export class ProbeIdRotation {
+  private odometer = 0;
+  private startedAt: number;
+  private last: { lat: number; lng: number; segmentId: string } | null = null;
+
+  constructor(
+    now: number,
+    private readonly rotateMeters = PROBE_ID_ROTATION_METERS,
+    private readonly rotateMs = PROBE_ID_ROTATION_MS,
+  ) {
+    this.startedAt = now;
+  }
+
+  /** Start over (new trip: the caller has just renewed the id). */
+  reset(now: number): void {
+    this.odometer = 0;
+    this.startedAt = now;
+    this.last = null;
+  }
+
+  /** Record a fix; true when the id must be renewed before this probe. */
+  update(segmentId: string, lat: number, lng: number, now: number): boolean {
+    const previous = this.last;
+    if (previous) this.odometer += meters(previous.lat, previous.lng, lat, lng);
+    this.last = { lat, lng, segmentId };
+    const due = this.odometer >= this.rotateMeters || now - this.startedAt >= this.rotateMs;
+    if (!due || !previous || previous.segmentId === segmentId) return false;
+    this.odometer = 0;
+    this.startedAt = now;
+    return true;
+  }
+}

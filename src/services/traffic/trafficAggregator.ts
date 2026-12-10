@@ -1,82 +1,64 @@
-import type { TrafficProbe, AggregatedTrafficState, CongestionLevel } from '../../models/traffic';
+import type { TrafficProbe, AggregatedTrafficState } from '../../models/traffic';
+import { ProbeAggregator, type IngestResult } from './probeAggregation';
 
-const WINDOW_MS = 5 * 60 * 1000; // 5-minute rolling window
+/**
+ * App-side aggregation of probes that reach React Native directly (the Nostr
+ * relay fallback). Mesh probes are aggregated in the worklet with the same
+ * rules (`backend/probe-aggregator.mjs`). See probeAggregation.ts.
+ */
+const aggregator = new ProbeAggregator();
 
-interface ProbeEntry {
-  speedMph: number;
-  timestamp: number;
+function hex(bytes: Uint8Array | number[] | string | undefined): string {
+  if (typeof bytes === 'string') return bytes;
+  if (!bytes) return '';
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const segmentProbes = new Map<string, ProbeEntry[]>();
-const aggregated = new Map<string, AggregatedTrafficState>();
-
-export function ingestProbe(probe: TrafficProbe): AggregatedTrafficState | null {
-  // Validate
-  if (probe.speedMph < 0 || probe.speedMph > 190) return null;
-  if (probe.bearing < 0 || probe.bearing >= 360) return null;
-  const now = Math.floor(Date.now() / 1000);
-  if (Math.abs(probe.timestamp - now) > 300) return null; // >5 min off
-  if (!probe.segmentId) return null;
-
-  // Store probe
-  let entries = segmentProbes.get(probe.segmentId);
-  if (!entries) {
-    entries = [];
-    segmentProbes.set(probe.segmentId, entries);
-  }
-  entries.push({ speedMph: probe.speedMph, timestamp: probe.timestamp });
-
-  // Evict old probes
-  const cutoff = now - WINDOW_MS / 1000;
-  const fresh = entries.filter((e) => e.timestamp > cutoff);
-  segmentProbes.set(probe.segmentId, fresh);
-
-  if (fresh.length === 0) {
-    aggregated.delete(probe.segmentId);
-    return null;
-  }
-
-  // Compute rolling average
-  const totalSpeed = fresh.reduce((sum, e) => sum + e.speedMph, 0);
-  const avgSpeed = totalSpeed / fresh.length;
-  const congestion = classifyCongestion(avgSpeed);
-
-  const state: AggregatedTrafficState = {
-    segmentId: probe.segmentId,
-    avgSpeedMph: Math.round(avgSpeed * 10) / 10,
-    sampleCount: fresh.length,
-    congestionLevel: congestion,
-    lastUpdated: now,
-  };
-
-  aggregated.set(probe.segmentId, state);
-  return state;
+/**
+ * Ingest one probe. `source` is what the per-source budget is charged to (the
+ * relay event's pubkey); the probe id, or that pubkey when the probe has none,
+ * is its vote.
+ */
+export function ingestProbeDetailed(
+  probe: TrafficProbe,
+  source: string | null = null,
+  now: number = Math.floor(Date.now() / 1000),
+): IngestResult {
+  const key = hex(probe.probeId) || source || '';
+  return aggregator.ingest(
+    {
+      segmentId: probe.segmentId,
+      geohash6: probe.geohash6,
+      speedMph: probe.speedMph,
+      timestamp: probe.timestamp,
+      key,
+      source,
+    },
+    now,
+  );
 }
 
-function classifyCongestion(avgSpeedMph: number): CongestionLevel {
-  if (avgSpeedMph < 3) return 'stopped';
-  if (avgSpeedMph < 15) return 'congested';
-  if (avgSpeedMph < 30) return 'slow';
-  return 'free_flow';
+export function ingestProbe(
+  probe: TrafficProbe,
+  source: string | null = null,
+): AggregatedTrafficState | null {
+  return ingestProbeDetailed(probe, source).state;
 }
 
 export function getSegmentTraffic(segmentId: string): AggregatedTrafficState | undefined {
-  return aggregated.get(segmentId);
+  return aggregator.get(segmentId);
 }
 
 export function getAllTrafficStates(): AggregatedTrafficState[] {
-  return Array.from(aggregated.values());
+  return aggregator.all();
 }
 
 export function getTrafficSpeedMap(): Record<string, number> {
   const map: Record<string, number> = {};
-  for (const [segmentId, state] of aggregated) {
-    map[segmentId] = state.avgSpeedMph;
-  }
+  for (const state of aggregator.all()) map[state.segmentId] = state.avgSpeedMph;
   return map;
 }
 
 export function clearTrafficData(): void {
-  segmentProbes.clear();
-  aggregated.clear();
+  aggregator.clear();
 }

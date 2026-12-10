@@ -10,8 +10,10 @@ import { schnorr } from '@noble/curves/secp256k1';
  * one person for life. Those now carry a key that lives in memory only, is
  * never written anywhere, and is replaced:
  *
- * - `traffic`: probes and incidents — every 10 minutes and at each trip start
- *   or end, so a drive splits into unlinkable pieces;
+ * - `traffic`: probes and incidents — renewed by the probe collector at each
+ *   trip start and every 2.5 km or 10 min at a segment boundary (so one car is
+ *   never two voters on a segment); 15 min is only the backstop when no trip
+ *   is collecting;
  * - `profile`: weekly traffic profiles (stored relay events, replaced per key
  *   and `d` tag) — daily, so a day's republishes still replace each other;
  * - `contribution`: proof-of-presence and imagery — a fresh key per use.
@@ -20,7 +22,7 @@ import { schnorr } from '@noble/curves/secp256k1';
 export type EphemeralScope = 'traffic' | 'profile' | 'contribution';
 
 export const EPHEMERAL_ROTATION_MS: Record<EphemeralScope, number> = {
-  traffic: 10 * 60_000,
+  traffic: 15 * 60_000,
   profile: 24 * 60 * 60_000,
   contribution: 0,
 };

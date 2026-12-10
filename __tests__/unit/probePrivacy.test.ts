@@ -1,4 +1,8 @@
-import { TripEndpointBuffer, coarsenTimestamp } from '../../src/services/traffic/probePrivacy';
+import {
+  ProbeIdRotation,
+  TripEndpointBuffer,
+  coarsenTimestamp,
+} from '../../src/services/traffic/probePrivacy';
 
 // Along the equator, 0.001° of longitude ≈ 111 m.
 const STEP = 0.001;
@@ -63,5 +67,39 @@ describe('coarsenTimestamp', () => {
     expect(coarsenTimestamp(1_700_000_029)).toBe(1_700_000_010);
     expect(coarsenTimestamp(1_700_000_010)).toBe(1_700_000_010);
     expect(coarsenTimestamp(0)).toBe(0);
+  });
+});
+
+describe('ProbeIdRotation', () => {
+  // ~111 m per 0.001° of latitude.
+  const step = (rot: ProbeIdRotation, seg: string, lat: number, t: number) =>
+    rot.update(seg, lat, 2.35, t);
+
+  it('waits for a segment boundary once the distance is due', () => {
+    const rot = new ProbeIdRotation(0, 2_500, 600_000);
+    let lat = 48.8;
+    for (let i = 0; i < 30; i++) {
+      lat += 0.001;
+      expect(step(rot, 'seg-a', lat, i * 5_000)).toBe(false);
+    }
+    // 3.3 km driven inside one segment: due, but no boundary yet.
+    expect(step(rot, 'seg-b', lat + 0.001, 155_000)).toBe(true);
+    // Fresh id: the next boundary right after is not due.
+    expect(step(rot, 'seg-c', lat + 0.002, 160_000)).toBe(false);
+  });
+
+  it('renews after the time limit even in a jam', () => {
+    const rot = new ProbeIdRotation(0, 2_500, 600_000);
+    expect(step(rot, 'seg-a', 48.8, 0)).toBe(false);
+    expect(step(rot, 'seg-a', 48.8001, 599_000)).toBe(false);
+    expect(step(rot, 'seg-b', 48.8002, 601_000)).toBe(true);
+  });
+
+  it('starts over on reset', () => {
+    const rot = new ProbeIdRotation(0, 2_500, 600_000);
+    step(rot, 'seg-a', 48.8, 0);
+    step(rot, 'seg-a', 48.83, 1_000);
+    rot.reset(2_000);
+    expect(step(rot, 'seg-b', 48.86, 3_000)).toBe(false);
   });
 });
