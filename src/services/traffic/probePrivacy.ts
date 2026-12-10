@@ -12,11 +12,19 @@
  * - a trip ends when no probe arrives for `idleResetMs` (parked, or app in the
  *   background): held probes are dropped, and the next probe starts a new trip.
  *
+ * In guided navigation the end is known: probes within `bufferMeters` of the
+ * destination and of every stop are dropped, and the rest are held only
+ * NAV_HOLD_METERS (enough to cover an unplanned stop on the way). In a jam at
+ * 5 km/h, 800 m of holding took ~10 min and the probes reached peers too old
+ * to count; 300 m is ~3.5 min.
+ *
  * Probe timestamps are coarsened to `timestampStepS` so a released probe cannot
  * be lined up to the second with other observations of the same car.
  */
 
 export const TRIP_BUFFER_METERS = 800;
+/** Holding distance when the trip's end is known (guided navigation). */
+export const NAV_HOLD_METERS = 300;
 export const TRIP_IDLE_RESET_MS = 5 * 60_000;
 export const PROBE_TIMESTAMP_STEP_S = 30;
 
@@ -43,11 +51,20 @@ export interface TripBufferStats {
   released: number;
   droppedNearStart: number;
   droppedAtEnd: number;
+  droppedNearDestination: number;
 }
 
 export class TripEndpointBuffer<T> {
   /** Running totals, for diagnostics: shows the buffer working on a real drive. */
-  readonly stats: TripBufferStats = { trips: 0, released: 0, droppedNearStart: 0, droppedAtEnd: 0 };
+  readonly stats: TripBufferStats = {
+    trips: 0,
+    released: 0,
+    droppedNearStart: 0,
+    droppedAtEnd: 0,
+    droppedNearDestination: 0,
+  };
+  /** Destination and stops of the guided trip; empty in free driving. */
+  private endpoints: Array<{ lat: number; lng: number }> = [];
   private origin: { lat: number; lng: number } | null = null;
   private last: { lat: number; lng: number; at: number } | null = null;
   private odometer = 0;
@@ -62,6 +79,18 @@ export class TripEndpointBuffer<T> {
     private readonly onTripEnd?: (droppedAtEnd: number) => void,
   ) {}
 
+  /**
+   * The guided trip's destination and stops (empty: free driving). Probes near
+   * them are dropped, and holding shrinks to NAV_HOLD_METERS.
+   */
+  setEndpoints(endpoints: Array<{ lat: number; lng: number }>): void {
+    this.endpoints = endpoints;
+  }
+
+  private get holdMeters(): number {
+    return this.endpoints.length > 0 ? NAV_HOLD_METERS : this.bufferMeters;
+  }
+
   /** Adds a probe taken at (lat, lng); returns the probes now safe to publish. */
   push(item: T, lat: number, lng: number, now: number = Date.now()): T[] {
     if (this.last && now - this.last.at > this.idleResetMs) this.reset();
@@ -74,13 +103,18 @@ export class TripEndpointBuffer<T> {
     }
     this.last = { lat, lng, at: now };
 
-    if (meters(this.origin.lat, this.origin.lng, lat, lng) >= this.bufferMeters) {
-      this.held.push({ item, odometer: this.odometer });
-    } else {
+    const nearEndpoint = this.endpoints.some(
+      (e) => meters(e.lat, e.lng, lat, lng) < this.bufferMeters,
+    );
+    if (meters(this.origin.lat, this.origin.lng, lat, lng) < this.bufferMeters) {
       this.stats.droppedNearStart += 1;
+    } else if (nearEndpoint) {
+      this.stats.droppedNearDestination += 1;
+    } else {
+      this.held.push({ item, odometer: this.odometer });
     }
     const released: T[] = [];
-    while (this.held.length && this.odometer - this.held[0].odometer >= this.bufferMeters) {
+    while (this.held.length && this.odometer - this.held[0].odometer >= this.holdMeters) {
       released.push(this.held.shift()!.item);
     }
     this.stats.released += released.length;

@@ -29,6 +29,24 @@ describe('TripEndpointBuffer', () => {
     expect(buffer.heldCount).toBeGreaterThan(0);
   });
 
+  it('in guided navigation, hides the destination and holds probes only 300 m', () => {
+    const buffer = new TripEndpointBuffer<number>(800, 300_000);
+    // Destination at probe 40 (~4.4 km east of the start).
+    buffer.setEndpoints([{ lat: 0, lng: 40 * STEP }]);
+    const released = drive(buffer, 0, 50);
+    expect(released[0]).toBe(8);
+    // Nothing within 800 m of the destination (probes 33–47) is ever held.
+    expect(released.some((p) => p > 32 && p < 48)).toBe(false);
+    expect(buffer.stats.droppedNearDestination).toBe(15);
+  });
+
+  it('releases a guided probe after 300 m of driving, not 800 m', () => {
+    const buffer = new TripEndpointBuffer<number>(800, 300_000);
+    buffer.setEndpoints([{ lat: 0, lng: 100 * STEP }]);
+    const released = drive(buffer, 0, 12);
+    expect(released).toEqual([8]);
+  });
+
   it('never publishes the approach to the destination', () => {
     const buffer = new TripEndpointBuffer<number>(800, 300_000);
     const released = drive(buffer, 0, 30);

@@ -5,11 +5,13 @@ import { publishProbe as hyperswarmPublish, isStarted as isSwarmStarted } from '
 import { publishProbe as nostrPublish } from './nostrFallback';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useTrafficStore } from '../../stores/trafficStore';
+import { useNavigationStore } from '../../stores/navigationStore';
 import type { TrafficProbe } from '../../models/traffic';
 import { consumePublishBudget } from './publishBudget';
 import { ProbeIdRotation, TripEndpointBuffer, coarsenTimestamp } from './probePrivacy';
 import { rotateEphemeralKeys } from '../identity/ephemeralIdentity';
 import { logDiagnostic } from '../diagnostics/diagnosticsLog';
+import { PROBE_PROTOCOL_VERSION } from './probeAggregation';
 import { onDrivingPosition } from './topicManager';
 
 const PUBLISH_INTERVAL_MS = 5_000;
@@ -58,9 +60,32 @@ export function getProbePrivacyStats() {
   return { ...endpointBuffer.stats, held: endpointBuffer.heldCount };
 }
 
-function getProbeId(segmentId: string, lat: number, lng: number): Uint8Array {
-  if (rotation.update(segmentId, lat, lng, Date.now())) renewIdentity();
+/**
+ * After a renewal the first segment under the new id stays silent: an
+ * observer collecting every probe could otherwise link the old id to the new
+ * one by continuity (adjacent segment, same speed, seconds apart). Where
+ * other cars drive, the gap blurs that link; on an empty road nothing will.
+ */
+let silentSegment: string | null = null;
+
+/** The probe id for this fix, or null while the post-renewal silence lasts. */
+function getProbeId(segmentId: string, lat: number, lng: number): Uint8Array | null {
+  if (rotation.update(segmentId, lat, lng, Date.now())) {
+    renewIdentity();
+    silentSegment = segmentId;
+  }
+  if (silentSegment !== null) {
+    if (segmentId === silentSegment) return null;
+    silentSegment = null;
+  }
   return currentProbeId;
+}
+
+/** Destination and stops of the guided trip, so the buffer can hide them. */
+function guidedTripEndpoints(): Array<{ lat: number; lng: number }> {
+  const nav = useNavigationStore.getState();
+  if (!nav.isNavigating || !nav.destination) return [];
+  return [nav.destination, ...nav.waypoints].map(({ lat, lng }) => ({ lat, lng }));
 }
 
 function encodeTrafficProbe(probe: TrafficProbe): string {
@@ -72,6 +97,7 @@ function encodeTrafficProbe(probe: TrafficProbe): string {
     brg: probe.bearing,
     ts: probe.timestamp,
     pid: Array.from(probe.probeId),
+    v: PROBE_PROTOCOL_VERSION,
   });
 }
 
@@ -130,16 +156,20 @@ async function collectAndPublish(): Promise<void> {
     const bearing = Math.round(location.coords.heading ?? 0) % 360;
     const geohash6 = geohashEncode(location.coords.latitude, location.coords.longitude, 6);
 
+    onDrivingPosition(location.coords.latitude, location.coords.longitude);
+    const probeId = getProbeId(geohash6, location.coords.latitude, location.coords.longitude);
+    if (!probeId) return;
+
     const probe: TrafficProbe = {
       geohash6,
       segmentId: geohash6, // use geohash6 as segment ID until nearest-segment lookup (T042)
       speedMph: Math.round(speedMph * 10) / 10,
       bearing,
       timestamp: coarsenTimestamp(Math.floor(Date.now() / 1000)),
-      probeId: getProbeId(geohash6, location.coords.latitude, location.coords.longitude),
+      probeId,
     };
 
-    onDrivingPosition(location.coords.latitude, location.coords.longitude);
+    endpointBuffer.setEndpoints(guidedTripEndpoints());
     const ready = endpointBuffer.push(probe, location.coords.latitude, location.coords.longitude);
     for (const released of ready) await publish(released);
   } catch {

@@ -178,3 +178,34 @@ describe('MockWebSocket relay connection', () => {
     expect(JSON.parse(ws.sent[1])[0]).toBe('CLOSE');
   });
 });
+
+describe('NIP-13 proof of work on probe events', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const nostr = require('../../src/services/traffic/nostrFallback');
+
+  it('counts leading zero bits of a hex id', () => {
+    expect(nostr.leadingZeroBits('ffff')).toBe(0);
+    expect(nostr.leadingZeroBits('0fff')).toBe(4);
+    expect(nostr.leadingZeroBits('00ff')).toBe(8);
+    expect(nostr.leadingZeroBits('001f')).toBe(11);
+    expect(nostr.leadingZeroBits('0000')).toBe(16);
+  });
+
+  it('mines an event whose id meets the target, and verifies it', async () => {
+    const event = await nostr.createMinedEvent(20100, '{}', [['g', 'u09t']], 1_800_000_000, 8);
+    expect(nostr.leadingZeroBits(event.id)).toBeGreaterThanOrEqual(8);
+    expect(event.tags.at(-1)).toEqual(['nonce', expect.any(String), '8']);
+    expect(nostr.hasProofOfWork(event, 8)).toBe(true);
+    // Mined for 8 bits: not enough where 16 are required, even if lucky.
+    expect(nostr.hasProofOfWork(event, 16)).toBe(false);
+  });
+
+  it('refuses an event without a nonce commitment', () => {
+    const event = { id: '0000' + 'f'.repeat(60), tags: [['g', 'u09t']] };
+    expect(nostr.hasProofOfWork(event, 16)).toBe(false);
+    const committed = { ...event, tags: [['nonce', '1', '16']] };
+    expect(nostr.hasProofOfWork(committed, 16)).toBe(true);
+    const short = { ...committed, id: '0001' + 'f'.repeat(60) };
+    expect(nostr.hasProofOfWork(short, 16)).toBe(false);
+  });
+});

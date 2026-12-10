@@ -12,6 +12,7 @@
  *   content: JSON-encoded TrafficProbe
  */
 
+import { PROBE_PROTOCOL_VERSION } from './probeAggregation';
 import { schnorr } from '@noble/curves/secp256k1';
 import { sha256 } from '@noble/hashes/sha256';
 import {
@@ -29,6 +30,17 @@ const TRAFFIC_PROBE_KIND = 20100;
 
 /** Ephemeral event kind for signed incident reports. */
 const INCIDENT_KIND = 20101;
+
+/**
+ * NIP-13 proof of work required on probe events, in leading zero bits of the
+ * event id. A relay is open to anyone with free keys and has no notion of a
+ * device, so the only lever on relay spam is cost: 2^16 hashes per probe is
+ * about a second on a phone (once per 30 s at most, see probeCollector) and
+ * still adds up for a spammer. It does not replace attested tokens.
+ */
+export const PROBE_POW_BITS = 16;
+/** Hashes between yields to the JS thread while mining (keeps the UI smooth). */
+const POW_YIELD_EVERY = 2_000;
 
 /** Probe TTL in seconds — relays should discard after this. */
 const PROBE_EXPIRATION_S = 300; // 5 minutes
@@ -202,6 +214,7 @@ export async function publishProbe(probe: TrafficProbe, geohash4: string): Promi
     spd: probe.speedMph,
     brg: probe.bearing,
     ts: probe.timestamp,
+    v: PROBE_PROTOCOL_VERSION,
   });
 
   const tags: string[][] = [
@@ -209,7 +222,7 @@ export async function publishProbe(probe: TrafficProbe, geohash4: string): Promi
     ['expiration', expiration],
   ];
 
-  const event = await createSignedEvent(TRAFFIC_PROBE_KIND, content, tags, now);
+  const event = await createMinedEvent(TRAFFIC_PROBE_KIND, content, tags, now, PROBE_POW_BITS);
 
   const msg = JSON.stringify(['EVENT', event]);
   for (const ws of sockets.values()) {
@@ -270,6 +283,8 @@ function processIncomingEvent(event: NostrEvent): void {
 
   // Verify NIP-01 event ID and Schnorr signature
   if (!verifyEvent(event)) return;
+  // Probes must carry the proof of work (NIP-13): cheap keys, costly events.
+  if (event.kind === TRAFFIC_PROBE_KIND && !hasProofOfWork(event, PROBE_POW_BITS)) return;
 
   // Check expiration
   const expirationTag = event.tags.find((t) => t[0] === 'expiration');
@@ -307,6 +322,72 @@ function processIncomingEvent(event: NostrEvent): void {
     }
   } catch {
     // Invalid probe content
+  }
+}
+
+// ── Proof of work (NIP-13) ──────────────────────────────────────────
+
+/** Leading zero bits of a hex id. */
+export function leadingZeroBits(hexId: string): number {
+  let bits = 0;
+  for (const char of hexId) {
+    const nibble = parseInt(char, 16);
+    if (Number.isNaN(nibble)) return bits;
+    if (nibble === 0) {
+      bits += 4;
+      continue;
+    }
+    return bits + Math.clz32(nibble) - 28;
+  }
+  return bits;
+}
+
+/**
+ * True when the event id has at least `minBits` zero bits AND its nonce tag
+ * commits to at least that target: a lucky id mined for a lower target does
+ * not count (NIP-13). Call after verifyEvent, which checks the id.
+ */
+export function hasProofOfWork(event: NostrEvent, minBits: number): boolean {
+  const nonce = event.tags.find((t) => t[0] === 'nonce');
+  const target = nonce ? parseInt(nonce[2] ?? '', 10) : NaN;
+  if (!Number.isFinite(target) || target < minBits) return false;
+  return leadingZeroBits(event.id) >= minBits;
+}
+
+/**
+ * Sign an event after mining a nonce for `bits` of proof of work (NIP-13).
+ * The key is taken once, before mining, so a rotation during the loop cannot
+ * split the id from the signature.
+ */
+export async function createMinedEvent(
+  kind: number,
+  content: string,
+  tags: string[][],
+  createdAt: number,
+  bits: number,
+  scope: EphemeralScope = 'traffic',
+): Promise<NostrEvent> {
+  const { privateKey, publicKey } = getEphemeralKeypair(scope);
+  const encoder = new TextEncoder();
+  for (let nonce = 0; ; nonce++) {
+    const minedTags = [...tags, ['nonce', String(nonce), String(bits)]];
+    const serialized = JSON.stringify([0, publicKey, createdAt, kind, minedTags, content]);
+    const idBytes = sha256(encoder.encode(serialized));
+    const id = bytesToHex(idBytes);
+    if (leadingZeroBits(id) >= bits) {
+      return {
+        id,
+        pubkey: publicKey,
+        created_at: createdAt,
+        kind,
+        tags: minedTags,
+        content,
+        sig: bytesToHex(schnorr.sign(idBytes, privateKey)),
+      };
+    }
+    if (nonce % POW_YIELD_EVERY === POW_YIELD_EVERY - 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
   }
 }
 

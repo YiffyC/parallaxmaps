@@ -3,8 +3,9 @@ import { ProbeAggregator, type IngestResult } from './probeAggregation';
 
 /**
  * App-side aggregation of probes that reach React Native directly (the Nostr
- * relay fallback). Mesh probes are aggregated in the worklet with the same
- * rules (`backend/probe-aggregator.mjs`). See probeAggregation.ts.
+ * relay fallback). Mesh probes are aggregated in the worklet by the same module
+ * (backend/probe-aggregator.js). Everything here is a relay vote: it weighs
+ * less, and relay votes alone never confirm a jam.
  */
 const aggregator = new ProbeAggregator();
 
@@ -15,16 +16,17 @@ function hex(bytes: Uint8Array | number[] | string | undefined): string {
 }
 
 /**
- * Ingest one probe. `source` is what the per-source budget is charged to (the
- * relay event's pubkey); the probe id, or that pubkey when the probe has none,
- * is its vote.
+ * Ingest one relay probe. `eventKey` (the relay event's pubkey) is the vote
+ * when the probe has no id. No per-source budget: relay keys are free and the
+ * relay is shared by everyone, so spam is priced by proof of work instead
+ * (nostrFallback.ts).
  */
 export function ingestProbeDetailed(
   probe: TrafficProbe,
-  source: string | null = null,
+  eventKey: string | null = null,
   now: number = Math.floor(Date.now() / 1000),
 ): IngestResult {
-  const key = hex(probe.probeId) || source || '';
+  const key = hex(probe.probeId) || eventKey || '';
   return aggregator.ingest(
     {
       segmentId: probe.segmentId,
@@ -32,21 +34,24 @@ export function ingestProbeDetailed(
       speedMph: probe.speedMph,
       timestamp: probe.timestamp,
       key,
-      source,
+      origin: 'relay',
     },
     now,
   );
 }
 
+/** The confirmed state after this probe; null below quorum (never routed on). */
 export function ingestProbe(
   probe: TrafficProbe,
-  source: string | null = null,
+  eventKey: string | null = null,
 ): AggregatedTrafficState | null {
-  return ingestProbeDetailed(probe, source).state;
+  const { state } = ingestProbeDetailed(probe, eventKey);
+  return state?.confirmed ? state : null;
 }
 
 export function getSegmentTraffic(segmentId: string): AggregatedTrafficState | undefined {
-  return aggregator.get(segmentId);
+  const state = aggregator.get(segmentId);
+  return state?.confirmed ? state : undefined;
 }
 
 export function getAllTrafficStates(): AggregatedTrafficState[] {
