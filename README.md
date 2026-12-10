@@ -68,8 +68,9 @@ favorites, recents and nearby categories one tap away.
 ### 🚦 [Speed limits](src/services/speedLimits/README.md) & [speed cameras →](src/services/speedCameras/README.md)
 
 Posted limits from OpenStreetMap read on the phone, with or without a route,
-and a warning when you go over. Fixed cameras and average-speed zones come from
-an offline database.
+and a warning when you go over. Fixed speed cameras and their
+speed-check zones come from an offline database (mobile radars and
+average-speed sections are not covered yet).
 
 ### 🚗 [Live traffic →](src/services/traffic/README.md)
 
