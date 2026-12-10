@@ -49,7 +49,8 @@ Each heading links to the technical README of that service.
 
 One download per region (or a whole country) gives the vector map, places,
 addresses, towns and villages with their postcodes, and the on-device routing
-graph. Routes along which a region is missing offer to download it. Downloaded
+graph. Routes along which a region is missing offer to download it, and a
+region whose routing graph is missing repairs itself at launch. Downloaded
 regions are seeded back to nearby peers, so they can fetch them from you
 instead of a CDN.
 
@@ -57,7 +58,8 @@ instead of a CDN.
 
 Turn-by-turn guidance with an on-device [Valhalla](https://github.com/valhalla/valhalla)
 engine, lane guidance, snap-to-route, off-route detection and automatic
-rerouting. ETAs follow live traffic.
+rerouting. ETAs follow live traffic. Spoken guidance in French or English,
+with a choice of voice, lowering the music while it speaks.
 
 ### 🚘 [CarPlay →](src/services/carplay/README.md)
 
@@ -67,9 +69,12 @@ favorites, recents and nearby categories one tap away.
 
 ### 🚦 [Speed limits](src/services/speedLimits/README.md) & [speed cameras →](src/services/speedCameras/README.md)
 
-Posted limits from OpenStreetMap read on the phone, with or without a route,
-and a warning when you go over. Fixed speed cameras and their
-speed-check zones come from an offline database (mobile radars and
+Posted limits read on the phone from the offline routing graph (nothing leaves
+the phone), with online OpenStreetMap sources as fallback. A speedometer and the
+limit sign show while driving, with or without a route, and turn red with a
+haptic warning when you go over. Fixed speed cameras and their
+speed-check zones show on the map and during guidance, from an offline
+database per country (mobile radars and
 average-speed sections are not covered yet).
 
 ### 🚗 [Live traffic →](src/services/traffic/README.md)
@@ -86,8 +91,9 @@ never hold back local results.
 
 ### 📍 [Places →](src/services/poi/README.md) · ⭐ [Lists & favorites →](src/services/places/README.md) · ✏️ [OSM editing →](src/services/osm/README.md)
 
-Place cards with hours and contact details, Home/Work and saved lists (import
-from Google Takeout, iCloud sync), and direct OpenStreetMap edits.
+Place cards with hours and contact details, community reviews from
+[Mangrove](https://mangrove.reviews), Home/Work and saved lists (import from
+Google Takeout, iCloud sync), and direct OpenStreetMap edits.
 
 ### 📷 [Street-level imagery →](src/services/imagery/README.md)
 
@@ -96,8 +102,15 @@ browse Panoramax and Mapillary panoramas.
 
 ### 🌐 Network modes
 
-**Normal**, **No APIs** (peer-to-peer and your own downloads only) or
-**Offline** (nothing leaves the phone), switchable in the settings.
+Switchable in the settings, enforced by a native gate on every request:
+
+- **Normal**: everything, including commercial services (Mapillary imagery,
+  Apple search, TomTom traffic if you turn it on).
+- **No APIs**: no commercial or keyed service; the peer-to-peer network and
+  open community services (OpenStreetMap, OpenFreeMap, Panoramax, Mangrove)
+  keep working.
+- **Offline**: no network at all; maps, routes and search come from downloaded
+  regions. A download you start yourself still runs.
 
 ---
 
@@ -105,7 +118,11 @@ browse Panoramax and Mapillary panoramas.
 
 - No account: identity is a secp256k1 keypair generated on the device and kept
   in the iOS Keychain.
-- Traffic probes are anonymous, Schnorr-signed and only sent once you opt in.
+- Traffic probes are only sent once you opt in, signed with short-lived
+  identities, and the start and end of each trip are trimmed so they do not
+  reveal where you live.
+- Online search sends a position rounded to about 1 km; TomTom traffic is off
+  unless you turn it on.
 - Crash reports (when enabled at build time) carry **no personal data**: no
   user, IP, device name, position, search query or screenshot
   ([details](src/services/diagnostics/README.md)).
