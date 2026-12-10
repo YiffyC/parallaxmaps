@@ -218,6 +218,11 @@ export function unsubscribeAll(): void {
   activeNostrTopics.clear();
 }
 
+/** Relay (Nostr) cells currently subscribed, for diagnostics. */
+export function getNostrTopicCount(): number {
+  return activeNostrTopics.size;
+}
+
 export function getActiveTopicCount(): number {
   return activeSwarmTopics.size + activeNostrTopics.size;
 }

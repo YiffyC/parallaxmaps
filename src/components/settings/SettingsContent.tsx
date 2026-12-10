@@ -15,6 +15,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSettingsStore, type NetworkMode, type ThemeMode } from '../../stores/settingsStore';
+import { getNostrTopicCount, isLiveTrafficActive } from '../../services/traffic/topicManager';
 import { useTrafficStore } from '../../stores/trafficStore';
 import { summarizeTrafficBreakdown } from '../../services/traffic/trafficCoverage';
 import {
@@ -637,6 +638,16 @@ export function SettingsContent({
                   />
                 ) : null}
                 <SettingsRow title={t('Nostr Relays')} value={String(nostrRelayCount)} />
+                <SettingsRow
+                  title={t('Live Traffic')}
+                  value={
+                    isLiveTrafficActive()
+                      ? t('On the road ({count} relay cells)', {
+                          count: getNostrTopicCount(),
+                        })
+                      : t('Off (not driving on cellular)')
+                  }
+                />
                 <SettingsRow
                   title={t('Contributing Probes')}
                   value={
