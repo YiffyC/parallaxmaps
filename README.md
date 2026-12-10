@@ -1,135 +1,113 @@
 <div align="center">
 
-<img src="assets/icon.png" width="96" alt="Polaris Maps app icon" />
+<img src="assets/icon.png" width="96" alt="Parallax Maps app icon" />
 
-# Polaris Maps
+# Parallax Maps
 
-**Maps owned by the people who use them.**
+**Navigation that keeps working without a signal — and without a corporate cloud.**
 
-Turn-by-turn navigation, live traffic, place search, transit, and offline maps —
-shared directly between devices instead of a corporate cloud.
+Turn-by-turn navigation, CarPlay, speed limits and speed cameras, place search
+and offline maps, computed on the phone and shared between devices.
 
 [![iOS](https://img.shields.io/badge/iOS-16.4%2B-black?logo=apple&logoColor=white)](#-getting-started)
-[![Android](https://img.shields.io/badge/Android-7%2B-3DDC84?logo=android&logoColor=white)](#-getting-started)
 [![Expo SDK 57](https://img.shields.io/badge/Expo_SDK-57-4630EB?logo=expo&logoColor=white)](#tech-stack)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](#tech-stack)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6C5CE7.svg)](LICENSE)
 
-[Features](#-features) · [How it works](#-how-the-p2p-layer-works) · [Architecture](#-architecture) · [Getting started](#-getting-started)
+[Website](https://parallaxmaps.voidnode.zip) · [Privacy](https://parallaxmaps.voidnode.zip/privacy/) · [Features](#-features) · [Getting started](#-getting-started)
 
 </div>
 
 <table align="center">
   <tr>
     <td align="center"><img src="docs/screenshots/search.jpg" width="220" alt="Search and category results" /><br /><sub><b>Search that stays out of the way</b></sub></td>
-    <td align="center"><img src="docs/screenshots/satellite.jpg" width="220" alt="Satellite map with place markers" /><br /><sub><b>Satellite, traffic, and transit layers</b></sub></td>
+    <td align="center"><img src="docs/screenshots/satellite.jpg" width="220" alt="Satellite map with place markers" /><br /><sub><b>Satellite and traffic layers</b></sub></td>
     <td align="center"><img src="docs/screenshots/offline-regions.jpg" width="220" alt="Offline region download screen" /><br /><sub><b>Maps that work without a signal</b></sub></td>
   </tr>
 </table>
 
 ---
 
-## 💡 Why Polaris?
+## 💡 Why Parallax?
 
-Google Maps and Apple Maps are remarkable products — but they work by funneling the world's location data through a single company's servers. Polaris Maps inverts that model. Your device doesn't just _consume_ map data; it _contributes_ it. Traffic speeds, place information, map tiles, street imagery — all shared directly between devices over an encrypted peer-to-peer mesh.
+Mainstream map apps send every search, route and position to one company's
+servers. Parallax does the opposite: download a region once and the map, the
+search and the routing run **on the phone**, in airplane mode if need be. What
+does go over the network — anonymous traffic speeds, place edits, map data —
+is shared directly between devices over an encrypted peer-to-peer mesh.
 
-The result is a mapping app that gets better the more people use it, where no company owns the data, and where the whole thing keeps working even when the internet doesn't.
+No account, no tracking, no ads. The interface is available in French and
+English.
 
 ---
 
 ## ✨ Features
 
-Every feature heading links to the technical README for that service — architecture diagrams, file maps, data flows, and design notes.
+Each heading links to the technical README of that service.
 
-### 🧭 [Navigation & Routing →](src/services/routing/README.md)
+### 📥 [Offline regions →](src/services/regions/README.md)
 
-Turn-by-turn directions via [Valhalla](https://github.com/valhalla/valhalla) with GPS snap-to-route, off-route detection, automatic rerouting, and park-and-ride suggestions that combine driving + transit. Route ETAs adjust in real time based on live traffic from both commercial feeds and peer-reported congestion.
+One download per region (or a whole country) gives the vector map, places,
+addresses, towns and villages with their postcodes, and the on-device routing
+graph. Routes along which a region is missing offer to download it. Downloaded
+regions are seeded back to nearby peers, so they can fetch them from you
+instead of a CDN.
 
-### 🚗 [Live Traffic & Incidents →](src/services/traffic/README.md)
+### 🧭 [Navigation & routing →](src/services/routing/README.md)
 
-Color-coded congestion overlays fused from TomTom traffic flow, open feeds, and crowd-sourced speed probes broadcast by nearby peers. Once onboarding is complete and traffic telemetry is on, your phone contributes anonymous speed data on geohash topic channels. Reports are Schnorr-signed, shared over the peer mesh (with a Nostr relay fallback), verified and de-duplicated by receivers, and surfaced as map markers plus a non-blocking warning ahead when you're navigating. When significant congestion builds up ahead on your route, Polaris suggests a faster route instead of rerouting silently.
-
-### 📍 [Places & POI →](src/services/poi/README.md)
-
-A 3-phase search that returns results in milliseconds: local Overture Maps SQLite first, then parallel Overpass + Overture network queries, then Nominatim fallback. Apple MapKit enriches selected POIs with phone, hours, and photos on iOS. Zoom-adaptive spatial filtering keeps the map readable at every zoom level.
-
-### 🔎 [Search & Geocoding →](src/services/search/README.md)
-
-Natural-language queries ("coffee shops open now near me") are parsed for brand, cuisine, and modifier hints, then run in parallel across local FTS5 indexes, Photon geocoding, Overpass, and address search. Results stream in by stage, are deduplicated, and are scored 0–100 by distance, name similarity, category match, and popularity.
-
-### 🚇 [Public Transit →](src/services/transit/README.md)
-
-Multi-modal trip planning via OpenTripPlanner with route line rendering, stop departures, and dedicated integrations for Amtrak and MBTA. An endpoint registry maps geographic regions to the correct OTP deployment automatically.
-
-### 📥 [Offline Regions →](src/services/regions/README.md)
-
-Download region packs (vector tiles, Overture places, routing graphs, geocoding indexes) and use them without connectivity. Downloaded regions are automatically seeded back to the P2P network so nearby peers can grab them from you instead of a CDN. Canonical pack keys come from signed manifests, with peer-discovered manifests verified before merge.
-
-### 📷 [Street-Level Imagery →](src/services/imagery/README.md)
-
-Capture geotagged street photos with automatic interval shooting, privacy blur, and Schnorr-signed metadata. Images are appended to your Hypercore feed and discoverable by other peers through Gun.js spatial queries. An online street-view layer also merges Google Street View, Panoramax, and Mapillary panoramas.
-
-### ⭐ [Place Lists & Favorites →](src/services/places/README.md)
-
-Curate place lists with full CRUD, import from Google Maps Takeout (CSV, JSON, GeoJSON, KML, GPX), sync across iOS devices via iCloud, and set Home/Work favorites. Shared lists replicate over Gun.js with per-list keys and revoke-by-rotation.
-
-### ✏️ [OSM Editing →](src/services/osm/README.md)
-
-Edit OpenStreetMap directly — OAuth 2.0 + PKCE login, fetch live node state, edit tags (name, hours, wheelchair access, Wi-Fi, cuisine, etc.), and submit changesets via OSM API v0.6.
+Turn-by-turn guidance with an on-device [Valhalla](https://github.com/valhalla/valhalla)
+engine, lane guidance, snap-to-route, off-route detection and automatic
+rerouting. ETAs follow live traffic.
 
 ### 🚘 [CarPlay →](src/services/carplay/README.md)
 
-Navigation state, maneuvers, lane guidance, traffic, incidents, and search forwarded to CarPlay templates in real time — including the Dashboard and instrument-cluster scenes, a phone-style route preview, and an add-stop search flow.
+Full navigation on the car screen: maneuvers, lanes, traffic, speed limit,
+route previews, the Dashboard and the instrument cluster. Search by voice, with
+favorites, recents and nearby categories one tap away.
+
+### 🚦 [Speed limits](src/services/speedLimits/README.md) & [speed cameras →](src/services/speedCameras/README.md)
+
+Posted limits from OpenStreetMap read on the phone, with or without a route,
+and a warning when you go over. Fixed cameras and average-speed zones come from
+an offline database.
+
+### 🚗 [Live traffic →](src/services/traffic/README.md)
+
+Congestion fused from anonymous, signed speed probes broadcast by nearby
+devices, free open feeds, and an optional cold-start bridge. Your phone only
+contributes once you opt in.
+
+### 🔎 [Search →](src/services/search/README.md)
+
+Places, addresses, towns, villages and postcodes ("58170") answered from local
+SQLite FTS5 indexes in milliseconds. Network sources only fill the gaps, and
+never hold back local results.
+
+### 📍 [Places →](src/services/poi/README.md) · ⭐ [Lists & favorites →](src/services/places/README.md) · ✏️ [OSM editing →](src/services/osm/README.md)
+
+Place cards with hours and contact details, Home/Work and saved lists (import
+from Google Takeout, iCloud sync), and direct OpenStreetMap edits.
+
+### 📷 [Street-level imagery →](src/services/imagery/README.md)
+
+Capture geotagged street photos with privacy blur and signed metadata, and
+browse Panoramax and Mapillary panoramas.
+
+### 🌐 Network modes
+
+**Normal**, **No APIs** (peer-to-peer and your own downloads only) or
+**Offline** (nothing leaves the phone), switchable in the settings.
 
 ---
 
-## 🌐 How the P2P Layer Works
+## 🔒 Privacy
 
-Polaris treats every running instance as a **node** in a decentralized physical infrastructure network (DePIN). There are three interlocking P2P systems, each chosen for what it does best:
-
-### Hyperswarm — Real-Time Peer Discovery
-
-```
-Your phone                           Nearby phones
-    │                                     │
-    ├─ SHA-256(geohash4) ──► topic ◄── SHA-256(geohash4) ─┤
-    │      "u4pr"                "u4pr"                    │
-    │                                                     │
-    └──── encrypted connection ◄──────────────────────────┘
-              (traffic probes, POI updates)
-```
-
-[Hyperswarm](https://docs.holepunch.to/building-blocks/hyperswarm) runs inside a [Bare](https://bare.pears.com/) worklet via `react-native-bare-kit`, giving us a full DHT-based peer discovery layer on a phone. Devices join **geohash4 topic channels** (~39 km cells) — if you're in the same metro area, you'll find each other.
-
-Once connected, peers exchange **traffic probes** (anonymous GPS-derived speed packets), POI edits, and attestations over encrypted streams. Communication is bidirectional and direct — no relay server in the loop.
-
-When Hyperswarm peer count drops below 3, Polaris seamlessly falls back to **Nostr relays** (event kind `20100`) to maintain data flow with full Schnorr signature verification. The network degrades gracefully rather than failing.
-
-### Hyperdrive — File Replication
-
-When you download a region pack (tiles, routing graphs, place data), your device starts **seeding it via Hyperdrive** — the same way a BitTorrent client seeds after downloading. Other nearby peers can then download the region directly from you rather than hitting a CDN.
-
-This creates an organic content delivery network where popular regions (say, the SF Bay Area) are served by dozens of local devices, while the CDN only handles cold starts for rarely-requested areas.
-
-A Node.js sidecar process ([`nodejs-assets/`](nodejs-assets/nodejs-project/)) manages Hyperdrive feeds, tar extraction, and bridge IPC with the React Native layer.
-
-### Gun.js — Conflict-Free Data Sync
-
-[Gun.js](https://gun.eco/) handles all structured data that needs eventual consistency across the network: POI edits, reviews, ratings, attestations, and reputation scores. Its CRDT (Conflict-free Replicated Data Type) model means two users can edit the same café's hours simultaneously without conflicts — both edits merge deterministically.
-
-Gun runs with an MMKV storage adapter for fast local persistence and discovers relay peers automatically for data propagation beyond the local swarm.
-
-### Identity Without Accounts
-
-There are no usernames, passwords, or account servers. On first launch, Polaris generates a **secp256k1 keypair** using a cryptographic random number generator and stores it in the OS secure enclave (iOS Keychain / Android Keystore). Your public key _is_ your identity.
-
-Every action you take — editing a POI, submitting a review, broadcasting a traffic probe — is **Schnorr-signed** with your private key. Other peers can verify authorship without trusting any central authority. Reputation scores are computed from your contribution history (edits, confirmations, traffic probe accuracy) and stored in Gun.js with signature verification.
-
-**Proof-of-presence attestation** lets you cryptographically prove you were within 100 meters of a POI — confirming a business exists at its claimed location without revealing your exact position.
-
-### Offline Resilience
-
-All outbound actions (probes, edits, reviews) are queued in MMKV (capped at 500 entries) when offline and replayed automatically when connectivity returns. Combined with offline region packs and local FTS5 search, Polaris is fully functional without an internet connection — and catches back up when you're online.
+- No account: identity is a secp256k1 keypair generated on the device and kept
+  in the iOS Keychain.
+- Traffic probes are anonymous, Schnorr-signed and only sent once you opt in.
+- Crash reports (when enabled at build time) carry **no personal data**: no
+  user, IP, device name, position, search query or screenshot
+  ([details](src/services/diagnostics/README.md)).
 
 ---
 
@@ -137,112 +115,95 @@ All outbound actions (probes, edits, reviews) are queued in MMKV (capped at 500 
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  Expo Router (app/)             React Native UI          │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐  │
-│  │  (tabs)  │  │   poi/   │  │ regions/ │  │imagery/│  │
-│  └──────────┘  └──────────┘  └──────────┘  └────────┘  │
+│  Expo Router (app/)              React Native UI         │
 ├─────────────────────────────────────────────────────────┤
-│  Components    src/components/                           │
-│  map · navigation · search · poi · regions              │
-│  imagery · dashboard · places · common                  │
+│  Components (src/components) · Zustand stores            │
 ├─────────────────────────────────────────────────────────┤
-│  State         Zustand stores                            │
-│  map · traffic · osmPoi · navigation                    │
-│  transit · poi · placeList · peer                       │
+│  Services (src/services)                                 │
+│  routing · search · regions · traffic · carplay          │
+│  speedLimits · speedCameras · poi · places · osm         │
+│  imagery · sync · identity · network · diagnostics       │
 ├─────────────────────────────────────────────────────────┤
-│  Services      src/services/                             │
-│  traffic · routing · geocoding · poi · search           │
-│  transit · imagery · regions · sync · identity          │
-│  osm · carplay · places · favorites · icloud            │
+│  On device: SQLite FTS5 · Valhalla · MapLibre · CarPlay  │
 ├─────────────────────────────────────────────────────────┤
-│  P2P Bridge                                              │
-│  nodejs-assets/  → Hyperdrive (file replication)         │
-│  backend/        → Hyperswarm  (Bare worklet, DHT)       │
-│  Gun.js          → CRDT sync   (edits, reviews, rep)     │
+│  Peer-to-peer                                            │
+│  backend/        → Hyperswarm (Bare worklet, DHT)        │
+│  nodejs-assets/  → Hyperdrive (region replication)       │
+│  Gun.js          → CRDT sync (edits, reviews)            │
 ├─────────────────────────────────────────────────────────┤
-│  External APIs (fallback / enrichment)                   │
-│  P2P peers · open feeds · TomTom (cold-start)            │
-│  Valhalla · Overpass · Nominatim · Photon · Nostr        │
+│  Network fallbacks: Photon · Nominatim · Overpass · OSRM │
 └─────────────────────────────────────────────────────────┘
 ```
 
-### Tech Stack
+How the peer-to-peer layer works: [docs/architecture.md](docs/architecture.md).
 
-| Layer      | Technology                                                    |
-| ---------- | ------------------------------------------------------------- |
-| Framework  | React Native 0.86.0 + Expo SDK 57 (bare workflow)             |
-| Language   | TypeScript ~6.0.3 (strict)                                    |
-| Navigation | Expo Router (SDK 57) + React Navigation 7                     |
-| Maps       | MapLibre React Native 10 + OpenFreeMap tiles                  |
-| Imagery    | USGS NAIP · Sentinel-2 cloudless (EOX) · regional orthophotos |
-| State      | Zustand 5                                                     |
-| Storage    | expo-sqlite (FTS5) · react-native-mmkv · expo-secure-store    |
-| Identity   | @noble/curves secp256k1 · @noble/hashes SHA-256               |
-| P2P        | Hyperswarm · Hyperdrive · Hypercore · Gun.js                  |
-| Traffic    | P2P probes · free open feeds · TomTom (optional cold-start)   |
-| Routing    | Valhalla (online + offline graph tiles)                       |
-| Geocoding  | FTS5 local · Photon · Nominatim                               |
-| Transit    | OpenTripPlanner · MBTA V3 · Amtrak BTS                        |
-| Testing    | Jest 29 · @testing-library/react-native 13                    |
+### Tech stack
+
+| Layer     | Technology                                             |
+| --------- | ------------------------------------------------------ |
+| Framework | React Native 0.86 + Expo SDK 57 (bare workflow)        |
+| Language  | TypeScript (strict)                                    |
+| Maps      | MapLibre React Native + vector tiles from region packs |
+| Routing   | Valhalla on device (graph tiles in region packs)       |
+| Search    | SQLite FTS5 on device · Photon / Nominatim as fallback |
+| State     | Zustand                                                |
+| Storage   | expo-sqlite · react-native-mmkv · expo-secure-store    |
+| P2P       | Hyperswarm · Hyperdrive · Hypercore · Gun.js           |
+| Identity  | @noble/curves secp256k1 (Schnorr)                      |
+| Crashes   | Sentry (anonymous, optional)                           |
+| Testing   | Jest 29 · @testing-library/react-native                |
 
 ---
 
-## 🚀 Getting Started
+## 🚀 Getting started
 
 ### Prerequisites
 
-- Node.js ≥ 20
-- pnpm ≥ 9
-- Xcode 16 (iOS) or Android Studio (Android)
-- CocoaPods (iOS: `sudo gem install cocoapods`)
+- Node.js ≥ 20 (CI uses 22), pnpm ≥ 9
+- Xcode with the iOS SDK, CocoaPods
 
-### Install
+### Install & run
 
 ```bash
-git clone https://github.com/nicepolarismaps/polaris-maps.git
-cd polaris-maps
+git clone https://github.com/YiffyC/parallaxmaps.git
+cd parallaxmaps
 pnpm install
-# iOS only
-cd ios && pod install && cd ..
+pnpm ios:pods
+pnpm ios           # iOS Simulator
+pnpm ios:device    # connected iPhone
 ```
 
-### Run
+### Environment
 
-```bash
-pnpm ios          # iOS Simulator
-pnpm android      # Android Emulator
-pnpm start        # Metro bundler only
-```
-
-### Environment Variables
-
-Create a `.env` file in the project root (never commit):
+Copy `.env.example` to `.env` (never commit it). No key is required; all are
+optional:
 
 ```env
-# Optional — TomTom is a bounded cold-start traffic bridge only.
-EXPO_PUBLIC_TOMTOM_API_KEY=
-# Optional — free open traffic feeds (comma-separated URLs).
-# EXPO_PUBLIC_OPEN_TRAFFIC_FEEDS=https://example.gov/traffic.json
+EXPO_PUBLIC_TOMTOM_API_KEY=      # bounded cold-start traffic bridge
+EXPO_PUBLIC_OPEN_TRAFFIC_FEEDS=  # comma-separated free traffic feeds
+EXPO_PUBLIC_SENTRY_DSN=          # anonymous crash reports (Sentry or GlitchTip)
 ```
 
-### Testing
+### Quality checks
 
 ```bash
-pnpm test                 # Unit tests
-pnpm test:integration     # Integration tests
-pnpm test:benchmark       # Performance benchmarks
-pnpm typecheck            # TypeScript
-pnpm lint                 # ESLint
-pnpm check                # All of the above
+pnpm check         # lint + format + typecheck + tests
+pnpm test          # unit tests
 ```
 
+### Releases
+
+Versions follow [Conventional Commits](https://www.conventionalcommits.org/):
+release-please opens a release PR on `main` (version, `CHANGELOG.md`), and
+Fastlane builds and uploads to TestFlight. See [docs/ios-release.md](docs/ios-release.md).
+
 ---
 
-## 🔒 Security
+## 🙏 Credits
 
-Full OWASP Top 10:2025 audit with 50 regression tests. See the [Security Review](SECURITY.md) for findings, fixes, and reproduction steps.
-
----
+Parallax Maps is a fork of [Polaris Maps](https://github.com/ghobs91/polaris-maps).
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors;
+French postcodes from La Poste (Licence Ouverte).
 
 ## 📄 License
 
