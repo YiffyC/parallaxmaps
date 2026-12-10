@@ -789,6 +789,32 @@ describe('unifiedSearch', () => {
       }
     });
 
+    it('lists the communes of a postcode (58170) offline', async () => {
+      (globalGeocoder.isGeonamesReady as jest.Mock).mockReturnValue(false);
+      const commune = (id: number, name: string, lat: number, lng: number) => ({
+        id,
+        name,
+        lat,
+        lng,
+        addressCount: 100,
+        regionId: 'europe-france-bourgogne',
+        postcode: '58170',
+      });
+      mockLocalities.value = [
+        commune(2_000_000_010, 'Luzy', 46.79, 3.971),
+        commune(2_000_000_011, 'Millay', 46.842, 4.001),
+        commune(2_000_000_012, 'Poil', 46.867, 4.073),
+      ];
+      try {
+        const results = await unifiedSearch('58170', { lat: 46.83, lng: 3.46, zoom: 13 });
+        expect(results.map((r) => r.name)).toEqual(
+          expect.arrayContaining(['Luzy', 'Millay', 'Poil']),
+        );
+      } finally {
+        mockLocalities.value = [];
+      }
+    });
+
     it('does not duplicate a city the bundled tier already answered', async () => {
       (globalGeocoder.isGeonamesReady as jest.Mock).mockReturnValue(false);
       mockLocalities.value = [

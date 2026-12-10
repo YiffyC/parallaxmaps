@@ -128,3 +128,46 @@ describe('searchLocalLocalities', () => {
     expect(await searchLocalLocalities('jouy en josas', BOURGOGNE_USER)).toEqual([]);
   });
 });
+
+describe('place nodes from the address pack (type city)', () => {
+  beforeEach(() => {
+    const insert = mockHolder.db!.prepare(
+      `INSERT INTO geocoding_data (text, type, city, postcode, country, lat, lng, region_id)
+       VALUES (?, 'city', ?, ?, 'FR', ?, ?, 'europe-france-bourgogne')`,
+    );
+    // Values from the real Bourgogne build (osm-to-geocoding-sqlite.py + La Poste).
+    insert.run('Poil', 'Poil', '58170', 46.867, 4.073);
+    insert.run('Luzy', 'Luzy', '58170', 46.79, 3.971);
+    insert.run('Millay', 'Millay', '58170', 46.842, 4.001);
+    insert.run('Chiddes', 'Chiddes', '58170', 46.861, 3.942);
+    insert.run('Chiddes', 'Chiddes', '71220', 46.457, 4.514);
+    // A hamlet: searchable by name, no inferred postcode.
+    insert.run('Les Granges', 'Les Granges', null, 46.85, 4.0);
+  });
+
+  it('uses the place node centre instead of the address centroid', async () => {
+    const hits = await searchLocalLocalities('poil', BOURGOGNE_USER);
+    expect(hits.map((h) => h.name)).toEqual(['Poil']);
+    expect(hits[0].lat).toBeCloseTo(46.867, 3);
+    expect(hits[0].postcode).toBe('58170');
+  });
+
+  it('keeps homonyms in different départements apart, nearest first', async () => {
+    const hits = await searchLocalLocalities('chiddes', BOURGOGNE_USER, 10);
+    expect(hits.map((h) => h.postcode)).toEqual(['58170', '71220']);
+  });
+
+  it('finds a village with no addresses at all', async () => {
+    const hits = await searchLocalLocalities('les granges', BOURGOGNE_USER);
+    expect(hits.map((h) => h.name)).toEqual(['Les Granges']);
+  });
+
+  it('lists every commune of a postcode, nearest first', async () => {
+    const hits = await searchLocalLocalities('58170', { lat: 46.79, lng: 3.97 });
+    expect(hits.map((h) => h.name)).toEqual(['Luzy', 'Millay', 'Chiddes', 'Poil']);
+  });
+
+  it('answers nothing for an unknown postcode', async () => {
+    expect(await searchLocalLocalities('99999', BOURGOGNE_USER)).toEqual([]);
+  });
+});
