@@ -1,4 +1,5 @@
 import { logDiagnostic } from './diagnosticsLog';
+import { reportError } from './crashReporting';
 
 /**
  * Global JS error handler.
@@ -100,6 +101,7 @@ export function installGlobalErrorHandler(): boolean {
       fatal: isFatal,
       ...describeError(error),
     });
+    reportError(error, isFatal);
 
     // Non-fatal: keep the runtime's own behaviour (console noise, dev warning).
     if (!isFatal) {

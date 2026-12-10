@@ -34,3 +34,18 @@ with the _reason_ a feature degraded, which crash reports do not capture.
 | ---------------------- | --------------------------------------------------------------- |
 | `diagnosticsLog.ts`    | Pure ring buffer + redaction + lazy MMKV persistence            |
 | `diagnosticsExport.ts` | JSON file + share sheet (native imports kept out of the logger) |
+
+## Crash reporting (`crashReporting.ts`)
+
+Anonymous crash reports through Sentry, or any Sentry-compatible server (e.g. a
+self-hosted GlitchTip). Off unless `EXPO_PUBLIC_SENTRY_DSN` is set at bundle
+time.
+
+- `initCrashReporting()` runs first in `index.js`; native crashes are caught by
+  the native SDK, JS errors are forwarded by `globalErrorHandler.ts`
+  (`reportError`), so Sentry's own ErrorUtils hook is disabled.
+- No personal data: `sendDefaultPii: false`, no screenshots, no view
+  hierarchy, no traces. `scrubEvent` removes user, IP, request, device name and
+  `extra`; `scrubText` replaces coordinate pairs, e-mails and URL queries;
+  network breadcrumbs (which carry search queries and positions) are dropped.
+- Source maps are not uploaded yet: JS stack traces show bundle positions.

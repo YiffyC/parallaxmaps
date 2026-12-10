@@ -62,6 +62,7 @@
     "@react-native-community/slider": "5.2.0",
     "@react-navigation/bottom-tabs": "7.3.0",
     "@react-navigation/native": "7.3.14",
+    "@sentry/react-native": "~7.11.0",
     "@shopify/flash-list": "^2.0.2",
     "babel-preset-expo": "57.0.4",
     "bare-rpc": "1.2.0",

@@ -17,8 +17,11 @@ import './src/polyfills/abortSignal';
 // the default handler kill a release build. Installed here, before the router
 // mounts, so errors from native-invoked callbacks (RAF, location watchers,
 // emitters) during navigation are captured. Idempotent.
+import { initCrashReporting } from './src/services/diagnostics/crashReporting';
 import { installGlobalErrorHandler } from './src/services/diagnostics/globalErrorHandler';
 
+// Anonymous crash reports (no-op without EXPO_PUBLIC_SENTRY_DSN).
+initCrashReporting();
 installGlobalErrorHandler();
 
 // Push the user's network mode (Normal / No APIs / Offline) to the native gate
