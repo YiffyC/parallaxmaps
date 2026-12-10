@@ -7,7 +7,7 @@
 
 import { storage } from '../storage/mmkv';
 import { isOnline } from './connectivityService';
-import { upsertRegion, getRegionById } from './regionRepository';
+import { upsertRegion, getAllRegions, sameStoredRegion } from './regionRepository';
 import { setRemoteRegionManifests } from './regionManifestResolver';
 import { REGION_CATALOG_URL } from '../../constants/config';
 import { logDiagnostic } from '../diagnostics/diagnosticsLog';
@@ -100,9 +100,37 @@ export function isRegionCatalogConfigured(url: string = REGION_CATALOG_URL): boo
  * - Then fetches fresh catalog from network and updates MMKV + DB.
  * - Only creates region rows for regions that are NOT already downloaded (complete).
  */
-export async function fetchAndSeedCatalog(): Promise<void> {
+/** The seed in progress, shared by concurrent callers. */
+let seedInFlight: Promise<void> | null = null;
+/** The cached catalog was already applied in this session. */
+let cachedSeedDone = false;
+
+/** Test hook: forget the session state above. */
+export function resetCatalogSeedState(): void {
+  seedInFlight = null;
+  cachedSeedDone = false;
+}
+
+/**
+ * Seed the regions table from the cached catalog, then from a fresh fetch.
+ *
+ * Four callers (launch, the region gate, the auto-download coordinator, the
+ * regions screen) start this within seconds of each other. Each run used to
+ * walk all 355 catalog regions twice, and on a device up to eight runs
+ * overlapped at launch. Concurrent calls now share one run, and the cached
+ * catalog is applied once per session.
+ */
+export function fetchAndSeedCatalog(): Promise<void> {
+  seedInFlight ??= runCatalogSeed().finally(() => {
+    seedInFlight = null;
+  });
+  return seedInFlight;
+}
+
+async function runCatalogSeed(): Promise<void> {
   // 1. Seed from MMKV cache first (instant, offline-safe)
-  const cached = storage.getString(MMKV_CATALOG_KEY);
+  const cached = cachedSeedDone ? undefined : storage.getString(MMKV_CATALOG_KEY);
+  cachedSeedDone = true;
   if (cached) {
     try {
       const manifest: CatalogManifest = JSON.parse(cached);
@@ -253,6 +281,50 @@ function orphanedDownloading(existing: Region | null): boolean {
   return existing?.downloadStatus === 'downloading';
 }
 
+/**
+ * Where a region's address bundle lives.
+ *
+ * Catalogs published before 2026-12-09 never named it, although every pack
+ * release carries it beside the search index as `<region>-geocoding.db`.
+ * Without a URL the app skipped the bundle, so a downloaded region had no
+ * offline address search at all. Derive it from the search index then.
+ */
+export function catalogGeocodingUrl(entry: {
+  geocodingUrl?: string | null;
+  searchIndexUrl?: string | null;
+  assets?: RegionAsset[];
+}): string | null {
+  if (entry.geocodingUrl) return entry.geocodingUrl;
+  const search =
+    entry.searchIndexUrl ?? entry.assets?.find((asset) => asset.name === 'search.sqlite')?.url;
+  if (!search || !/-search\.sqlite$/.test(search)) return null;
+  return search.replace(/-search\.sqlite$/, '-geocoding.db');
+}
+
+/** Copy the catalog-owned URLs onto an installed region, nothing else. */
+async function refreshInstalledRegionUrls(
+  existing: Region,
+  entry: CatalogManifest['regions'][number],
+): Promise<boolean> {
+  const geocodingUrl = catalogGeocodingUrl(entry) ?? existing.geocodingUrl;
+  const searchIndexUrl = entry.searchIndexUrl ?? existing.searchIndexUrl;
+  const assets = entry.assets ?? existing.assets;
+  const next = { ...existing, geocodingUrl, searchIndexUrl, assets };
+  // `searchIndexUrl` is not a stored column: comparing it re-wrote every
+  // installed region on every launch.
+  if (sameStoredRegion(existing, next)) return false;
+  try {
+    await upsertRegion(next);
+    return true;
+  } catch (error) {
+    logDiagnostic('regions', 'warn', 'failed to refresh installed region urls', {
+      id: existing.id,
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return false;
+  }
+}
+
 async function seedFromManifest(manifest: CatalogManifest): Promise<void> {
   // Feed any signed manifests into the resolver (verified lazily on merge; the
   // bundled manifest always wins). Root-level entries plus per-region ones.
@@ -264,10 +336,30 @@ async function seedFromManifest(manifest: CatalogManifest): Promise<void> {
   ];
   setRemoteRegionManifests(remoteManifests);
 
+  // One read for every row, then writes only for rows that changed. The old
+  // loop made a SELECT and an INSERT OR REPLACE per catalog region (355 on a
+  // real device, twice per launch), and those queued ahead of route and search
+  // reads on the shared connection.
+  const startedAt = Date.now();
+  let written = 0;
+  const existingById = new Map<string, Region>();
+  try {
+    for (const row of await getAllRegions()) existingById.set(row.id, row);
+  } catch {
+    // Table unavailable: every entry seeds as new, as before.
+  }
+
   for (const entry of manifest.regions) {
     // Only seed if the region is not already fully downloaded
-    const existing = await getRegionById(entry.id);
-    if (existing?.downloadStatus === 'complete') continue;
+    const existing = existingById.get(entry.id) ?? null;
+    if (existing?.downloadStatus === 'complete') {
+      // An installed pack keeps its state, but the catalog still owns where its
+      // files live: a URL the publisher adds later (the address bundle was
+      // never stamped before) must reach the installed row, or
+      // `repairInstalledPacks` has nothing to fetch.
+      if (await refreshInstalledRegionUrls(existing, entry)) written++;
+      continue;
+    }
 
     // The catalog is generated, so a field the generator forgets is a data bug
     // that must not take the whole catalog with it: one throw inside this loop
@@ -301,7 +393,7 @@ async function seedFromManifest(manifest: CatalogManifest): Promise<void> {
       downloadedAt: existing?.downloadedAt ?? null,
       lastUpdated: existing?.lastUpdated ?? null,
       driveKey: existing?.driveKey ?? null,
-      geocodingUrl: entry.geocodingUrl ?? null,
+      geocodingUrl: catalogGeocodingUrl(entry),
       placesUrl: entry.placesUrl ?? null,
       placesSizeBytes: entry.placesSizeBytes ?? null,
       searchIndexUrl: entry.searchIndexUrl ?? null,
@@ -315,8 +407,11 @@ async function seedFromManifest(manifest: CatalogManifest): Promise<void> {
       assets: entry.assets,
     };
 
+    if (existing && sameStoredRegion(existing, region)) continue;
+
     try {
       await upsertRegion(region);
+      written++;
     } catch (error) {
       logDiagnostic('regions', 'warn', 'failed to seed catalog region', {
         id: entry.id,
@@ -324,4 +419,10 @@ async function seedFromManifest(manifest: CatalogManifest): Promise<void> {
       });
     }
   }
+
+  logDiagnostic('regions', 'info', 'catalog seeded', {
+    regions: manifest.regions.length,
+    written,
+    ms: Date.now() - startedAt,
+  });
 }

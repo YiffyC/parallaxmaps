@@ -5,6 +5,9 @@ import {
   deleteRegionCameras,
   downloadCamerasForRegions,
   downloadRegionCameras,
+  loadOfflineCameraPacks,
+  packCovers,
+  type OfflineCameraPack,
   type RegionLike,
 } from './offlineCameraStore';
 
@@ -40,4 +43,42 @@ export function onRegionDownloaded(region: RegionLike): void {
 /** A region was deleted: its cameras go with it. */
 export function onRegionDeleted(regionId: string): void {
   deleteRegionCameras(regionId).catch(() => {});
+}
+
+/**
+ * Store the packs a downloaded region is still missing.
+ *
+ * A pack is fetched once, right after its region downloads; when Overpass is
+ * down at that moment (it often is) the region simply never gets one, and
+ * nothing retried. A region already inside a stored pack (a whole-country pack,
+ * say) is left alone. Returns the ids it stored.
+ */
+export async function storeMissingCameraPacks(
+  deps: {
+    enabled?: () => boolean;
+    regions?: () => Promise<RegionLike[]>;
+    packs?: () => Promise<OfflineCameraPack[]>;
+    download?: (region: RegionLike) => Promise<unknown>;
+  } = {},
+): Promise<string[]> {
+  const enabled = deps.enabled ?? (() => useSettingsStore.getState().speedCameraOfflineEnabled);
+  if (!enabled()) return [];
+  const regions = await (deps.regions ?? getDownloadedRegions)();
+  const packs = await (deps.packs ?? loadOfflineCameraPacks)();
+  const download = deps.download ?? ((region: RegionLike) => downloadRegionCameras(region));
+
+  const stored: string[] = [];
+  for (const region of regions) {
+    const { minLat, maxLat, minLng, maxLng } = region.bounds;
+    const centre: [number, number] = [(minLng + maxLng) / 2, (minLat + maxLat) / 2];
+    const covered = packs.some((pack) => pack.regionId === region.id || packCovers(pack, centre));
+    if (covered) continue;
+    try {
+      await download(region);
+      stored.push(region.id);
+    } catch {
+      // Logged by the store; tried again next launch.
+    }
+  }
+  return stored;
 }

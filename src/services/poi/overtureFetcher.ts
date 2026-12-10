@@ -13,7 +13,6 @@ import type { OverturePlace, OverturePlaceCollection } from '../../types/overtur
 import type { SQLiteBindValue, SQLiteDatabase } from 'expo-sqlite';
 import { throwIfAborted, withSourceTimeout, withTimeout } from '../search/abortUtils';
 import { invalidateSearchCacheForBbox } from '../search/searchCache';
-import { canonicalYelpListingUrl } from './externalRatings/yelpProvider';
 import { isFeatureEnabled } from '../config/remoteConfig';
 
 /** Preferred place-tile zoom; clamped to the archive header's `maxZoom` at runtime. */
@@ -1329,21 +1328,6 @@ function mapStatus(status?: string): 'open' | 'closed_temporarily' | 'closed_per
 }
 
 /**
- * First web link that is a canonical Yelp business listing, or undefined.
- * Overture exposes Yelp listings via its `socials`/`websites` arrays.
- */
-export function extractYelpListingUrl(
-  links: readonly (string | undefined)[] | undefined,
-): string | undefined {
-  for (const link of links ?? []) {
-    if (!link) continue;
-    const canonical = canonicalYelpListingUrl(link.trim());
-    if (canonical) return canonical;
-  }
-  return undefined;
-}
-
-/**
  * Convert a single Overture GeoJSON feature to a Polaris Place.
  * Returns null if the feature lacks required fields.
  */
@@ -1376,7 +1360,6 @@ export function overtureFeatureToPlace(feature: OverturePlace): Place | null {
     addressCountry: addr?.country ?? undefined,
     phone: props.phones?.[0] ?? undefined,
     website: props.websites?.[0] ?? undefined,
-    yelp: extractYelpListingUrl([...(props.socials ?? []), ...(props.websites ?? [])]),
     socials: props.socials?.length ? props.socials : undefined,
     emails: props.emails?.length ? props.emails : undefined,
     hours: undefined, // Overture doesn't include opening hours

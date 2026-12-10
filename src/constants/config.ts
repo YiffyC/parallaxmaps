@@ -109,34 +109,7 @@ export const OVERTURE_PLACES_PM_TILES_URL: string =
   process.env.EXPO_PUBLIC_OVERTURE_PLACES_PM_TILES_URL ?? overturePmtilesUrl(OVERTURE_RELEASE);
 
 /** Overture GeoParquet S3 path for places. */
-/**
- * Pack asset name for the scheduled transit timetable.
- *
- * Lives here rather than in `services/transit/transitTimetable` so the download
- * path can name the asset without pulling the SQLite/storage stack into its
- * module graph.
- */
-export const TRANSIT_TIMETABLE_ASSET = 'transit-timetable.sqlite';
-
 export const OVERTURE_PLACES_S3 = `s3://overturemaps-us-west-2/release/${OVERTURE_RELEASE}/theme=places/type=place/*`;
-
-// ── Transit ─────────────────────────────────────────────────────────
-
-/** MobilityData Mobility Database API base URL. */
-export const MOBILITY_DB_API_URL = 'https://api.mobilitydatabase.org';
-
-/** MobilityData API key — set EXPO_PUBLIC_MOBILITY_DB_API_KEY in .env */
-export const mobilityDbRefreshToken: string =
-  process.env.EXPO_PUBLIC_MOBILITY_DB_API_KEY ??
-  process.env.MOBILITY_DATABASE_SERVICE_API_KEY ??
-  '';
-
-/** OpenTripPlanner GTFS GraphQL API base URL — set EXPO_PUBLIC_OTP_BASE_URL in .env */
-export const OTP_BASE_URL: string = process.env.EXPO_PUBLIC_OTP_BASE_URL ?? '';
-
-/** Transitous MOTIS 2 API base URL — set EXPO_PUBLIC_TRANSITOUS_BASE_URL in .env */
-export const TRANSITOUS_BASE_URL: string =
-  process.env.EXPO_PUBLIC_TRANSITOUS_BASE_URL ?? 'https://api.transitous.org/api';
 
 // ── Street-level imagery ────────────────────────────────────────────
 
@@ -198,60 +171,6 @@ export const MAPILLARY_TILES_URL_TEMPLATE =
 export function mapillaryCoverageTileUrl(token: string): string {
   return `${MAPILLARY_TILES_URL_TEMPLATE}?access_token=${encodeURIComponent(token)}`;
 }
-
-/**
- * Google Street View — default-on source, no API key required.
- *
- * Queried through Google's internal ("streetlevel") endpoints, the same ones
- * the Map web client uses; the request/response shape was mapped from the
- * `sk-zk/streetlevel` project (MIT). Like Mapillary this is an explicit
- * exception to the no-corporate-cloud rule: it is online-only and never cached,
- * but unlike Mapillary it needs no token, so it is enabled by default and every
- * result carries the `© Google` copyright line for attribution.
- *
- * These internal endpoints are undocumented and can change without notice, so
- * the lookup is best-effort and falls back to Mapillary/Panoramax on failure.
- */
-export const STREETLEVEL_PANO_SEARCH_URL =
-  'https://maps.googleapis.com/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/SingleImageSearch';
-
-/** Google Street View equirectangular image tiles (512×512 JPEG). */
-export const STREETLEVEL_TILE_BASE_URL = 'https://streetviewpixels-pa.googleapis.com/v1/tile';
-
-/** Google Street View flat preview crop (used for thumbnails / fallback). */
-export const STREETLEVEL_THUMBNAIL_BASE_URL =
-  'https://streetviewpixels-pa.googleapis.com/v1/thumbnail';
-
-/**
- * The tile/thumbnail endpoints reject unrecognised user agents (a bare `curl`
- * UA is denied), so requests send a browser-like UA explicitly.
- */
-export const STREETLEVEL_USER_AGENT =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
-
-/** OTP GraphQL endpoint path. */
-export const OTP_GRAPHQL_PATH = '/otp/gtfs/v1';
-
-/** Debounce delay (ms) for transit stop fetch when viewport changes. */
-export const TRANSIT_FETCH_DEBOUNCE_MS = 500;
-
-/** Cache TTL (ms) for transit feed discovery results. */
-export const TRANSIT_FEED_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
-
-/**
- * Largest GTFS zip the app will download at runtime.
- *
- * Consolidated country feeds are far past this: Germany's is 495 MiB, the
- * Netherlands' 159 MiB, Switzerland's 209 MiB. Fetching one buffers the whole
- * zip in memory before a single row is parsed, which terminates the app on a
- * phone — and it lands on a volunteer host. Feeds above the cap are skipped
- * and the caller falls through to the on-device timetable, a regional OTP
- * endpoint, or the DOT registry, all of which are bounded.
- *
- * A city feed is a few MB, so 32 MiB leaves room for a large metro without
- * admitting a national one.
- */
-export const GTFS_MAX_FEED_BYTES = 32 * 1024 * 1024;
 
 // ── Offline Region Data ─────────────────────────────────────────────
 

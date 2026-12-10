@@ -18,6 +18,7 @@ import {
   type AutoDownloadSkipReason,
 } from './autoRegionDownload';
 import type { Region } from '../../models/region';
+import { downloadedAssets } from './packSummary';
 
 /**
  * Watches the map viewport and downloads the offline pack for the region the
@@ -39,7 +40,7 @@ let started: string | null = null;
 
 /** Total pack size, preferring the manifest over the coarse tile size field. */
 export function packSizeOf(region: Region): number | null {
-  const assets = region.assets ?? [];
+  const assets = downloadedAssets(region);
   if (assets.length > 0) {
     const sizes = assets.map((a) => a.sizeBytes ?? 0);
     const total = sizes.reduce((sum, n) => sum + n, 0);

@@ -54,10 +54,10 @@ const NETWORK_OPTIONS: { label: string; value: NetworkMode }[] = [
 
 const NETWORK_FOOTERS: Record<NetworkMode, string> = {
   full: t(
-    'Everything is on: the peer-to-peer network, open community services and commercial services (TomTom traffic, Google and Mapillary imagery, Apple search, Yelp and TripAdvisor ratings).',
+    'Everything is on: the peer-to-peer network, open community services and commercial services (Mapillary imagery, Apple search, and TomTom traffic if you turn it on).',
   ),
   open: t(
-    'No commercial or keyed service. The peer-to-peer network and open community services (OpenStreetMap, OpenFreeMap, Transitous, Mangrove) keep working.',
+    'No commercial or keyed service. The peer-to-peer network and open community services (OpenStreetMap, OpenFreeMap, Panoramax, Mangrove) keep working.',
   ),
   offline: t(
     'No network at all: maps, routes and search come from downloaded regions. A download you start yourself still runs.',
@@ -753,7 +753,8 @@ export function SettingsContent({
                   t('Map data © OpenStreetMap contributors (ODbL).\n\n') +
                     'Satellite imagery: USGS The National Map (NAIP, public domain) and Sentinel-2 cloudless by EOX (CC BY-SA).\n\n' +
                     'Places: Overture Maps Foundation (CDLA-Permissive-2.0).\n\n' +
-                    'Transit data: respective agencies via GTFS/GTFS-RT.',
+                    'Street-level imagery: Panoramax (CC BY-SA) and Mapillary (CC BY-SA).\n\n' +
+                    'Reviews: Mangrove Reviews (open data).',
                 )
               }
             />

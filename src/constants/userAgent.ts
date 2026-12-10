@@ -1,6 +1,6 @@
 /**
  * How the app introduces itself to the free public services it calls
- * (Nominatim, Photon, Overpass, FOSSGIS Valhalla, Transitous, OpenFreeMap).
+ * (Nominatim, Photon, Overpass, FOSSGIS Valhalla, OpenFreeMap).
  * Their usage policies ask for an identifiable client with a way to reach the
  * operator; a shared generic UA (or React Native's default) is what gets
  * rate-limited or blocked first. It names the app and its site only — nothing

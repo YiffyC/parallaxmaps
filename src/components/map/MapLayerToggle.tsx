@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Switch, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMapStore } from '../../stores/mapStore';
-import { useTransitStore } from '../../stores/transitStore';
 import { useTheme } from '../../contexts/ThemeContext';
 import { GlassView } from '../common/GlassView';
 import { spacing, borderRadius, shadow } from '../../constants/theme';
@@ -15,9 +14,6 @@ export function MapLayerToggle() {
   const { isDark } = useTheme();
   const trafficLayerVisible = useMapStore((s) => s.trafficLayerVisible);
   const setTrafficLayerVisible = useMapStore((s) => s.setTrafficLayerVisible);
-  const transitLayerVisible = useTransitStore((s) => s.transitLayerVisible);
-  const setTransitLayerVisible = useTransitStore((s) => s.setTransitLayerVisible);
-  const isLoadingLines = useTransitStore((s) => s.isLoadingLines);
   const mapStyle = useMapStore((s) => s.mapStyle);
   const setMapStyle = useMapStore((s) => s.setMapStyle);
 
@@ -43,9 +39,6 @@ export function MapLayerToggle() {
               isDark={isDark}
               trafficVisible={trafficLayerVisible}
               onTrafficToggle={setTrafficLayerVisible}
-              transitVisible={transitLayerVisible}
-              onTransitToggle={setTransitLayerVisible}
-              transitLoading={transitLayerVisible && isLoadingLines}
               mapStyle={mapStyle}
               onMapStyleChange={setMapStyle}
             />
@@ -60,18 +53,12 @@ function CardContent({
   isDark,
   trafficVisible,
   onTrafficToggle,
-  transitVisible,
-  onTransitToggle,
-  transitLoading,
   mapStyle,
   onMapStyleChange,
 }: {
   isDark: boolean;
   trafficVisible: boolean;
   onTrafficToggle: (v: boolean) => void;
-  transitVisible: boolean;
-  onTransitToggle: (v: boolean) => void;
-  transitLoading: boolean;
   mapStyle: 'default' | 'satellite' | 'terrain';
   onMapStyleChange: (style: 'default' | 'satellite' | 'terrain') => void;
 }) {
@@ -146,25 +133,6 @@ function CardContent({
           onValueChange={onTrafficToggle}
           trackColor={{ false: isDark ? '#555' : '#767577', true: isDark ? '#409CFF' : '#007AFF' }}
         />
-      </View>
-
-      {/* Transit toggle */}
-      <View style={styles.divider} />
-      <View style={styles.row}>
-        <Ionicons name="bus" size={18} color="#1A5BA5" style={styles.rowIcon} />
-        <Text style={[styles.rowLabel, { color: textColor }]}>{t('Transit')}</Text>
-        {transitLoading ? (
-          <ActivityIndicator size="small" color={isDark ? '#409CFF' : '#007AFF'} />
-        ) : (
-          <Switch
-            value={transitVisible}
-            onValueChange={onTransitToggle}
-            trackColor={{
-              false: isDark ? '#555' : '#767577',
-              true: isDark ? '#409CFF' : '#007AFF',
-            }}
-          />
-        )}
       </View>
     </>
   );

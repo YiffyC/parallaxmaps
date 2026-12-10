@@ -19,6 +19,13 @@ jest.mock('../../src/services/storage/mmkv', () => ({
 jest.mock('../../src/services/database/init', () => ({
   getDatabase: jest.fn(),
 }));
+// Towns from the address index: a plain function (not jest.fn) so the suites
+// that call resetAllMocks keep an empty default.
+const mockLocalities: { value: unknown[] } = { value: [] };
+jest.mock('../../src/services/search/searchIndex', () => ({
+  ...jest.requireActual('../../src/services/search/searchIndex'),
+  searchLocalLocalities: async () => mockLocalities.value,
+}));
 jest.mock('../../src/services/gun/init', () => ({
   getGun: jest.fn(),
 }));
@@ -730,6 +737,78 @@ describe('unifiedSearch', () => {
 
       expect(globalGeocoder.searchGlobalPlaces).toHaveBeenCalled();
       expect(results.some((r) => r.name === 'Paris')).toBe(true);
+    });
+
+    it('answers a small town from the address index, far from the user', async () => {
+      (globalGeocoder.isGeonamesReady as jest.Mock).mockReturnValue(false);
+      mockLocalities.value = [
+        {
+          id: 2_012_345_678,
+          name: 'Jouy-en-Josas',
+          lat: 48.7618,
+          lng: 2.176,
+          addressCount: 45,
+          regionId: 'fr-paris',
+        },
+      ];
+      try {
+        // defaultOpts centres on New York: the town must survive the area gate.
+        const results = await unifiedSearch('Jouy en j', defaultOpts);
+        const jouy = results.find((r) => r.name === 'Jouy-en-Josas');
+        expect(jouy).toBeDefined();
+        expect(jouy!.osmSubtype).toBe('city');
+      } finally {
+        mockLocalities.value = [];
+      }
+    });
+
+    it('puts a nearby village above unrelated local places (Poil, from Decize)', async () => {
+      (globalGeocoder.isGeonamesReady as jest.Mock).mockReturnValue(false);
+      // What the device answered before: local places in the user's own town.
+      (poiService.searchPlacesFts as jest.Mock).mockResolvedValue([
+        makePlace({ uuid: 'd1', name: 'François MANCION', lat: 46.83, lng: 3.46 }),
+        makePlace({ uuid: 'd2', name: 'FF Automobile-Decize', lat: 46.831, lng: 3.462 }),
+      ]);
+      mockLocalities.value = [
+        {
+          id: 2_000_000_002,
+          name: 'Poil',
+          lat: 46.867,
+          lng: 4.073,
+          addressCount: 1,
+          regionId: 'r',
+        },
+      ];
+      try {
+        const results = await unifiedSearch('poil', { lat: 46.83, lng: 3.46, zoom: 13 });
+        expect(results[0]?.name).toBe('Poil');
+        expect(results[0]?.osmSubtype).toBe('city');
+      } finally {
+        mockLocalities.value = [];
+        (poiService.searchPlacesFts as jest.Mock).mockResolvedValue([]);
+      }
+    });
+
+    it('does not duplicate a city the bundled tier already answered', async () => {
+      (globalGeocoder.isGeonamesReady as jest.Mock).mockReturnValue(false);
+      mockLocalities.value = [
+        {
+          id: 2_000_000_001,
+          name: 'Paris',
+          lat: 48.858,
+          lng: 2.347,
+          addressCount: 1931,
+          regionId: 'fr-paris',
+        },
+      ];
+      try {
+        const results = await unifiedSearch('Paris', defaultOpts);
+        expect(results.filter((r) => r.name === 'Paris' && r.osmSubtype === 'city')).toHaveLength(
+          1,
+        );
+      } finally {
+        mockLocalities.value = [];
+      }
     });
 
     it('falls back to the bundled tier when the downloaded database fails', async () => {

@@ -13,16 +13,11 @@ import { POIInfoCard } from '@/components/map/POIInfoCard';
 import { StreetViewThumbOverlay } from '@/components/map/StreetViewThumbOverlay';
 import { TrafficCoverageBadge } from '@/components/map/TrafficCoverageBadge';
 import { RoutingTierBadge } from '@/components/navigation/RoutingTierBadge';
-import { TransitStopCard } from '@/components/map/TransitStopCard';
 import { useMapStore } from '@/stores/mapStore';
 import { useNavigationStore } from '@/stores/navigationStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useOsmPoiStore } from '@/stores/osmPoiStore';
-import { useTransitStops } from '@/hooks/useTransitStops';
 import { useNavigationTrafficRefresh } from '@/hooks/useNavigationTrafficRefresh';
-import { useTransitStore } from '@/stores/transitStore';
-import { prewarmTransitCache, prewarmOtpLines } from '@/services/transit/transitLineFetcher';
-import { preloadOtpStops } from '@/services/transit/otpEndpointRegistry';
 import { resolveMapSelectionPoi } from '@/services/poi/mapSelectionPoi';
 import { resolvePlaceAtAddress } from '@/services/poi/addressPlaceResolver';
 import { ErrorBoundary } from '@/components/common';
@@ -36,6 +31,8 @@ import {
 import { spacing } from '@/constants/theme';
 import { hapticImpact } from '@/utils/haptics';
 import { usePreviewControlZones } from '@/hooks/usePreviewControlZones';
+import { useFreeDriveSpeed } from '@/hooks/useFreeDriveSpeed';
+import { SpeedCluster } from '@/components/navigation/SpeedCluster';
 
 // Must match the place sheet's first snap point (POIInfoCard POI_SHEET_SNAPS[0])
 // so the floating street-view thumbnail sits just above the collapsed sheet.
@@ -59,6 +56,9 @@ export default function MapScreen() {
   const previewRouteGeometry = useNavigationStore((s) => s.routePreview?.geometry);
   const routeGeometry = activeRouteGeometry ?? previewRouteGeometry;
   const isNavigating = useNavigationStore((s) => s.isNavigating);
+  // The posted limit is always on: navigation draws its own sign, so the map
+  // only needs one while driving with no trip.
+  const freeDrive = useFreeDriveSpeed(!isNavigating);
   // Violet control zones on the previewed route, before Go.
   usePreviewControlZones(isNavigating ? undefined : previewRouteGeometry);
   const activeDestination = useNavigationStore((s) => s.destination);
@@ -75,9 +75,6 @@ export default function MapScreen() {
   );
   const [showMenuPanel, setShowMenuPanel] = useState(false);
 
-  // Fetch transit stops when transit layer is toggled on
-  useTransitStops();
-
   // Fetch route-aligned traffic when a route preview or active route is shown
   useNavigationTrafficRefresh();
 
@@ -90,12 +87,6 @@ export default function MapScreen() {
       if (status !== 'granted') return;
       const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setViewport({ lat: loc.coords.latitude, lng: loc.coords.longitude, zoom: 15 });
-      // Pre-warm transit cache for metro area in background — non-blocking
-      prewarmTransitCache(loc.coords.latitude, loc.coords.longitude).catch(() => {});
-      // Pre-warm OTP route lines so transit layer appears instantly in OTP regions
-      prewarmOtpLines(loc.coords.latitude, loc.coords.longitude);
-      // Pre-load OTP stops index so station search is instant
-      preloadOtpStops(loc.coords.latitude, loc.coords.longitude);
     })();
   }, [setViewport]);
 
@@ -128,8 +119,6 @@ export default function MapScreen() {
 
   const handleMapPress = useCallback((lat: number, lng: number) => {
     useMapStore.getState().setSelectedLocation({ lat, lng });
-    // Dismiss transit stop card on map tap
-    useTransitStore.getState().setSelectedStop(null);
   }, []);
 
   const handleMapLongPress = useCallback(async (lat: number, lng: number) => {
@@ -137,7 +126,6 @@ export default function MapScreen() {
     longPressRequestRef.current = requestId;
 
     useMapStore.getState().setSelectedLocation(null);
-    useTransitStore.getState().setSelectedStop(null);
 
     const selectedPoi = await resolveMapSelectionPoi(lat, lng);
     if (longPressRequestRef.current !== requestId) return;
@@ -152,7 +140,6 @@ export default function MapScreen() {
     addressPressRequestRef.current = requestId;
 
     useMapStore.getState().setSelectedLocation(null);
-    useTransitStore.getState().setSelectedStop(null);
 
     const poi = await resolvePlaceAtAddress(lat, lng);
     if (addressPressRequestRef.current !== requestId) return;
@@ -227,6 +214,19 @@ export default function MapScreen() {
             </View>
           ) : null}
 
+          {freeDrive.driving ? (
+            <View
+              pointerEvents="none"
+              style={[styles.freeDriveSign, { top: insets.top + spacing.sm, left: contentLeft }]}
+            >
+              <SpeedCluster
+                speedLimitMph={freeDrive.limitMph}
+                speedMph={freeDrive.speedMph}
+                over={freeDrive.over}
+              />
+            </View>
+          ) : null}
+
           <StreetViewThumbOverlay bottom={streetViewBottom} left={contentLeft} />
 
           {/* Bottom-anchored drawers and cards live in the content area beside
@@ -234,7 +234,6 @@ export default function MapScreen() {
               sliding underneath it. */}
           <View pointerEvents="box-none" style={[styles.mapContentOverlay, { left: contentLeft }]}>
             <POIInfoCard />
-            <TransitStopCard />
             <ParkingSpotCard />
           </View>
           <FloatingMenuPanel
@@ -265,6 +264,7 @@ export default function MapScreen() {
           profileIcon="settings"
           onProfilePress={() => router.push('/settings')}
           onLocatePress={handleLocate}
+          autoCollapseWhenIdle={freeDrive.driving || isNavigating}
         />
         {devMode ? (
           <View
@@ -276,9 +276,20 @@ export default function MapScreen() {
             <RoutingTierBadge />
           </View>
         ) : null}
+        {freeDrive.driving ? (
+          <View
+            pointerEvents="none"
+            style={[styles.freeDriveSign, { top: insets.top + spacing.sm, left: spacing.md }]}
+          >
+            <SpeedCluster
+              speedLimitMph={freeDrive.limitMph}
+              speedMph={freeDrive.speedMph}
+              over={freeDrive.over}
+            />
+          </View>
+        ) : null}
         <StreetViewThumbOverlay bottom={streetViewBottom} left={spacing.md} />
         <POIInfoCard />
-        <TransitStopCard />
         <ParkingSpotCard />
       </View>
     </ErrorBoundary>
@@ -329,4 +340,9 @@ const styles = StyleSheet.create({
     zIndex: 15,
   },
   devBadgeSpacer: { height: 6 },
+  freeDriveSign: {
+    position: 'absolute',
+    zIndex: 16,
+    elevation: 16,
+  },
 });

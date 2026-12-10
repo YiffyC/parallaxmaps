@@ -153,11 +153,19 @@ describe('NearbyRoadLimit', () => {
     ],
   };
 
+  // Overpass is the fallback: it only runs once the Valhalla trace missed.
+  const failingTrace = () => jest.fn().mockRejectedValue(new Error('valhalla down'));
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+
   it('fetches once around the car, then answers locally until it moves away', async () => {
     const fetchWays = jest.fn().mockResolvedValue(payload);
-    const nearby = new NearbyRoadLimit(fetchWays, () => 0);
-    expect(nearby.update(0, 0.001, 90)).toBeNull();
-    await new Promise((resolve) => setImmediate(resolve));
+    const nearby = new NearbyRoadLimit(fetchWays, () => 0, failingTrace());
+    nearby.update(0, 0.0005, 90);
+    expect(nearby.update(0, 0.001, 90)).toBeNull(); // trace in flight
+    await flush();
+    expect(fetchWays).not.toHaveBeenCalled();
+    expect(nearby.update(0, 0.001, 90)).toBeNull(); // trace missed: Overpass
+    await flush();
     expect(nearby.update(0, 0.002, 90)).toBe(80);
     expect(nearby.update(0, 0.009, 90)).toBe(80); // ~1 km: same area
     expect(fetchWays).toHaveBeenCalledTimes(1);
@@ -169,10 +177,13 @@ describe('NearbyRoadLimit', () => {
   it('waits before retrying a failed fetch', async () => {
     let now = 0;
     const fetchWays = jest.fn().mockRejectedValue(new Error('busy'));
-    const nearby = new NearbyRoadLimit(fetchWays, () => now);
+    const nearby = new NearbyRoadLimit(fetchWays, () => now, failingTrace());
     nearby.update(0, 0, 90);
-    await new Promise((resolve) => setImmediate(resolve));
-    nearby.update(0, 0, 90);
+    nearby.update(0, 0.001, 90);
+    await flush();
+    nearby.update(0, 0.001, 90);
+    await flush();
+    nearby.update(0, 0.001, 90);
     expect(fetchWays).toHaveBeenCalledTimes(1);
     now = 61_000;
     nearby.update(0, 0, 90);

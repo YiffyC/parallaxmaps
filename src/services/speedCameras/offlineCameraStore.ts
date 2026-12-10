@@ -2,7 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { haversineMetersLngLat } from '../../utils/routeSnap';
 import { overpassFetch } from '../overpassClient';
 import { logDiagnostic } from '../diagnostics/diagnosticsLog';
-import { parseSpeedCameras, type SpeedCamera } from './controlZones';
+import { parseMaxspeedKmh, parseSpeedCameras, type SpeedCamera } from './controlZones';
 
 /**
  * Speed cameras of downloaded regions, kept on the device so control zones
@@ -57,6 +57,55 @@ const REGION_QUERY_TIMEOUT_MS = 120_000;
 
 const defaultQuery: OverpassQueryFn = (query) =>
   overpassFetch({ query, timeoutMs: REGION_QUERY_TIMEOUT_MS });
+
+/**
+ * Cameras of a downloaded region read from its own map pack, or null when the
+ * pack predates camera indexing (it then never says "no cameras here").
+ */
+export type LocalCameraFn = (regionId: string) => Promise<SpeedCamera[] | null>;
+
+/**
+ * Packs built since 2026-12-09 index `highway=speed_camera` with their
+ * `maxspeed` in `search.sqlite`, which the app imports into `osm_pois`. A
+ * region then gets its cameras with no network at all; before that, each
+ * region needed one Overpass query, and when every public mirror was down
+ * (as on 2026-12-09) it simply got none.
+ */
+export const localPackCameras: LocalCameraFn = async (regionId) => {
+  const { getDatabase } = await import('../database/init');
+  const db = await getDatabase();
+  const indexed = await db.getFirstAsync<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM local_poi_shapes
+      WHERE region_id = ? AND key = 'highway' AND value = 'speed_camera'`,
+    [regionId],
+  );
+  if (!indexed?.n) return null;
+  const rows = await db.getAllAsync<{
+    osm_type: string;
+    osm_id: number;
+    lat: number;
+    lng: number;
+    tags_json: string;
+  }>(
+    `SELECT osm_type, osm_id, lat, lng, tags_json FROM osm_pois
+      WHERE region_id = ? AND primary_key = 'highway' AND subtype = 'speed_camera'`,
+    [regionId],
+  );
+  return rows.map((row) => {
+    let maxspeed: string | undefined;
+    try {
+      maxspeed = (JSON.parse(row.tags_json) as Record<string, string>).maxspeed;
+    } catch {
+      maxspeed = undefined;
+    }
+    return {
+      id: `${row.osm_type}/${row.osm_id}`,
+      lat: row.lat,
+      lng: row.lng,
+      maxspeedKmh: parseMaxspeedKmh(maxspeed),
+    };
+  });
+};
 
 /** Overpass QL for every speed camera inside a region's bounding box. */
 export function buildRegionCameraQuery(bounds: RegionBounds): string {
@@ -206,24 +255,37 @@ export async function listOfflineCameraPacks(): Promise<OfflineCameraPackSummary
 export async function downloadRegionCameras(
   region: RegionLike,
   query: OverpassQueryFn = defaultQuery,
+  local: LocalCameraFn = localPackCameras,
 ): Promise<OfflineCameraPackSummary> {
   const started = Date.now();
-  let payload: unknown;
+  let cameras: SpeedCamera[] | null = null;
+  let source: 'pack' | 'overpass' = 'pack';
   try {
-    payload = await query(buildRegionCameraQuery(region.bounds));
+    cameras = await local(region.id);
   } catch (error) {
-    logDiagnostic('speedCameras', 'warn', 'offline pack fetch failed', {
+    logDiagnostic('speedCameras', 'warn', 'pack camera read failed', {
       region: region.id,
       error: error instanceof Error ? error.message : String(error),
     });
-    throw error;
+  }
+  if (cameras === null) {
+    source = 'overpass';
+    try {
+      cameras = parseSpeedCameras(await query(buildRegionCameraQuery(region.bounds)));
+    } catch (error) {
+      logDiagnostic('speedCameras', 'warn', 'offline pack fetch failed', {
+        region: region.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
   }
   const pack: OfflineCameraPack = {
     regionId: region.id,
     regionName: region.name,
     bounds: region.bounds,
     fetchedAt: Date.now(),
-    cameras: parseSpeedCameras(payload),
+    cameras,
   };
   const raw = JSON.stringify(pack);
   await FileSystem.makeDirectoryAsync(storeDir(), { intermediates: true });
@@ -233,6 +295,7 @@ export async function downloadRegionCameras(
   sizes.set(region.id, raw.length);
   logDiagnostic('speedCameras', 'info', 'offline pack stored', {
     region: region.id,
+    source,
     cameras: pack.cameras.length,
     bytes: raw.length,
   });

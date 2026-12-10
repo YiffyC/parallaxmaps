@@ -29,13 +29,6 @@ import { StreetViewContribution } from '@/components/imagery/StreetViewContribut
 if (__DEV__) {
   void import('@/services/search/devSearchProbe');
 }
-// The place-card lag probe compiles into a build only when
-// `EXPO_PUBLIC_RATINGS_LAG_PROBE` is set — which is how a release/TestFlight
-// build gets instrumented. Unset (every shipping build) it installs nothing.
-// Imported for its side effects: publishes `globalThis.__polarisRatingsLag`.
-void import('@/services/poi/externalRatings/devRatingsLagProbe').then((m) =>
-  m.installRatingsLagProbe(),
-);
 import {
   initTrafficP2P,
   disposeTrafficP2P,
@@ -263,6 +256,36 @@ function RootLayoutInner() {
       task.cancel();
       stop?.();
     };
+  }, []);
+
+  useEffect(() => {
+    // Transit was removed: free the transit index and timetable files that
+    // regions downloaded earlier still hold (hundreds of MB for a metro pack).
+    const task = InteractionManager.runAfterInteractions(() => {
+      void import('@/services/regions/retiredPackAssets')
+        .then(({ removeRetiredPackAssets }) => removeRetiredPackAssets())
+        .catch(() => {})
+        // Then finish installed packs whose places or addresses never imported
+        // (see packRepair). The catalog refresh first, so an installed region
+        // picks up the address-bundle URL the catalog now publishes.
+        // Free the superseded address indexes (hundreds of MB) before packs
+        // are repaired, so a repair import does not pay to maintain them.
+        .then(() => import('@/services/database/init'))
+        .then(({ dropLegacyAddressIndexes }) => dropLegacyAddressIndexes())
+        .catch(() => {})
+        .then(() => import('@/services/regions/catalogService'))
+        .then(({ fetchAndSeedCatalog }) => fetchAndSeedCatalog())
+        .then(() => import('@/services/regions/packRepair'))
+        .then(({ repairInstalledPacks }) => repairInstalledPacks())
+        .catch(() => {})
+        // Offline speed cameras of a region whose pack fetch failed when it
+        // downloaded (Overpass was down): nothing retried, so the trip had no
+        // cameras there.
+        .then(() => import('@/services/speedCameras/offlineCameraSync'))
+        .then(({ storeMissingCameraPacks }) => storeMissingCameraPacks())
+        .catch(() => {});
+    });
+    return () => task.cancel();
   }, []);
 
   // Theme-aware header chrome so the nav bar matches dark/light Settings.

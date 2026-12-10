@@ -59,7 +59,7 @@ export function mapNativeManeuver(m: NativeManeuverFields): ValhallaManeuver {
     // Deliberately not rounded. The sign converts back to km/h for metric
     // users, and rounding to whole mph here turns a 30 km/h zone into 31 and
     // a 70 zone into 69 — a wrong number on a speed limit sign.
-    speedLimitMph: typeof m.speed_limit === 'number' ? m.speed_limit * 0.621371 : undefined,
+    speedLimitMph: typeof m.speed_limit === 'number' ? m.speed_limit / 1.609344 : undefined,
     laneGuidance: laneGuidanceFor(m.lanes, type),
   };
 }

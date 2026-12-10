@@ -3,6 +3,7 @@
  */
 
 const execCalls: string[] = [];
+let legacyIndexCount = 2;
 
 const mockExecAsync = jest.fn(async (sql: string) => {
   execCalls.push(sql);
@@ -14,8 +15,8 @@ const mockGetFirstAsync = jest.fn(async (sql: string) => {
       sql: 'CREATE TABLE reviews (id TEXT PRIMARY KEY, poi_uuid TEXT NOT NULL, FOREIGN KEY (poi_uuid) REFERENCES places(uuid))',
     };
   }
-  if (sql.includes("name = 'geocoding_trigram'")) {
-    return { name: 'geocoding_trigram' };
+  if (sql.includes("name IN ('geocoding_entries', 'geocoding_trigram')")) {
+    return { n: legacyIndexCount };
   }
   return null;
 });
@@ -26,7 +27,7 @@ jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: jest.fn(async () => mockDb),
 }));
 
-import { getDatabase } from '../../src/services/database/init';
+import { dropLegacyAddressIndexes, getDatabase } from '../../src/services/database/init';
 
 const SQLite = jest.requireMock('expo-sqlite') as { openDatabaseAsync: jest.Mock };
 
@@ -76,5 +77,35 @@ describe('reviews foreign-key migration', () => {
     expect(joined).toContain('CREATE TABLE IF NOT EXISTS streetview_uploads');
     expect(joined).toContain('CREATE TABLE IF NOT EXISTS street_imagery');
     expect(joined).toContain('idx_streetview_captures_drive');
+  });
+});
+
+describe('legacy address index removal', () => {
+  it('is not part of opening the database, and never recreates the indexes', async () => {
+    execCalls.length = 0;
+    await getDatabase();
+
+    const joined = execCalls.join('\n');
+    expect(joined).not.toContain('DROP TABLE IF EXISTS geocoding_entries');
+    expect(joined).not.toMatch(/CREATE VIRTUAL TABLE[^;]*geocoding_(entries|trigram)/);
+    expect(joined).not.toMatch(/CREATE TRIGGER[^;]*geocoding_trigram/);
+  });
+
+  it('drops both indexes and their triggers when they exist', async () => {
+    legacyIndexCount = 2;
+    execCalls.length = 0;
+    await dropLegacyAddressIndexes();
+
+    const joined = execCalls.join('\n');
+    expect(joined).toContain('DROP TABLE IF EXISTS geocoding_entries');
+    expect(joined).toContain('DROP TABLE IF EXISTS geocoding_trigram');
+    expect(joined).toContain('DROP TRIGGER IF EXISTS geocoding_trigram_insert');
+  });
+
+  it('does nothing once they are gone', async () => {
+    legacyIndexCount = 0;
+    execCalls.length = 0;
+    await dropLegacyAddressIndexes();
+    expect(execCalls).toHaveLength(0);
   });
 });

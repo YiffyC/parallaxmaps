@@ -19,7 +19,6 @@ const mockIsOnline = jest.fn().mockReturnValue(true);
 const mockFetchImpl = jest.fn() as jest.MockedFunction<typeof fetch>;
 
 const mockOsrmComputeRoute = jest.fn();
-const mockOsrmSupported = jest.fn().mockReturnValue(true);
 
 const mockMapKitComputeRoute = jest.fn();
 const mockMapKitReroute = jest.fn();
@@ -47,7 +46,6 @@ jest.mock('../../src/native/mapkit', () => ({
 
 jest.mock('../../src/services/routing/osrmClient', () => ({
   computeOsrmRoute: (...args: unknown[]) => mockOsrmComputeRoute(...args),
-  isOsrmSupported: (...args: unknown[]) => mockOsrmSupported(...args),
 }));
 
 jest.mock('../../src/services/regions/connectivityService', () => ({
@@ -191,7 +189,6 @@ function loadRoutingService(language: 'en' | 'fr' = 'en') {
 function baseBeforeEach() {
   jest.clearAllMocks();
   mockIsOnline.mockReturnValue(true);
-  mockOsrmSupported.mockReturnValue(true);
   mockInitialize.mockResolvedValue(undefined);
   mockMapKitAvailable.mockReturnValue(true);
   global.fetch = mockFetchImpl;
@@ -310,18 +307,6 @@ describe('routing cascade', () => {
       expect(mockFetchImpl).toHaveBeenCalled();
       expect(routes).toHaveLength(1);
       expect(svc.getRoutingTierState()).toMatchObject({ tier: 'fossgis', degraded: true });
-    });
-
-    it('skips OSRM for transit, which has no OSRM profile', async () => {
-      const svc = loadRoutingService();
-      mockOsrmSupported.mockReturnValue(false);
-      mockOnlineSuccess();
-
-      const routes = await svc.computeRoute(waypoints, 'transit');
-
-      expect(mockOsrmComputeRoute).not.toHaveBeenCalled();
-      expect(mockFetchImpl).toHaveBeenCalled();
-      expect(routes).toHaveLength(1);
     });
 
     it('skips OSRM while offline', async () => {

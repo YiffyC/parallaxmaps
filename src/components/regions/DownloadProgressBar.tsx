@@ -31,7 +31,7 @@ export function downloadStageLabel(progress: DownloadProgress): string {
     case 'routing':
       return t('Downloading routing data…');
     case 'geocoding':
-      return t('Downloading search index…');
+      return progress.percent >= 100 ? t('Importing addresses…') : t('Downloading addresses…');
     case 'indices':
       return t('Importing search index…');
     case 'complete':
@@ -87,12 +87,16 @@ export function DownloadProgressBar({ progress }: DownloadProgressBarProps) {
       </View>
       <View style={styles.barBackground}>
         <Animated.View
+          testID="download-progress-fill"
           style={[
             styles.barFill,
             {
               width: `${Math.min(100, Math.max(4, progress.percent))}%`,
               opacity: pulse,
-              backgroundColor: progress.stage === 'error' ? styles.errorColors.color : undefined,
+              // Only override on error: a `backgroundColor: undefined` here
+              // replaced barFill's colour when RN flattened the style array,
+              // so the fill grew but was transparent.
+              ...(progress.stage === 'error' ? { backgroundColor: styles.errorColors.color } : {}),
             },
           ]}
         />

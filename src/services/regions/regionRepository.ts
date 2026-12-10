@@ -72,6 +72,37 @@ export async function getDownloadedRegions(): Promise<Region[]> {
   return rows.map(rowToRegion);
 }
 
+/**
+ * True when writing `next` would leave the stored row unchanged: compares only
+ * the columns {@link upsertRegion} persists. Lets the catalog seed skip the
+ * hundreds of identical writes it used to make on every launch, each of which
+ * queued ahead of the app's own reads (route requests waited ~40 s).
+ */
+export function sameStoredRegion(stored: Region, next: Region): boolean {
+  const n = (v: unknown) => v ?? null;
+  return (
+    stored.id === next.id &&
+    stored.name === next.name &&
+    stored.bounds.minLat === next.bounds.minLat &&
+    stored.bounds.maxLat === next.bounds.maxLat &&
+    stored.bounds.minLng === next.bounds.minLng &&
+    stored.bounds.maxLng === next.bounds.maxLng &&
+    stored.version === next.version &&
+    stored.downloadStatus === next.downloadStatus &&
+    n(stored.tilesSizeBytes) === n(next.tilesSizeBytes) &&
+    n(stored.routingSizeBytes) === n(next.routingSizeBytes) &&
+    n(stored.geocodingSizeBytes) === n(next.geocodingSizeBytes) &&
+    n(stored.downloadedAt) === n(next.downloadedAt) &&
+    n(stored.lastUpdated) === n(next.lastUpdated) &&
+    n(stored.driveKey) === n(next.driveKey) &&
+    n(stored.geocodingUrl) === n(next.geocodingUrl) &&
+    n(stored.placesUrl) === n(next.placesUrl) &&
+    n(stored.placesSizeBytes) === n(next.placesSizeBytes) &&
+    n(stored.tileVersion) === n(next.tileVersion) &&
+    JSON.stringify(n(stored.assets)) === JSON.stringify(n(next.assets))
+  );
+}
+
 export async function upsertRegion(region: Region): Promise<void> {
   const db = await getDatabase();
   await db.runAsync(
@@ -140,8 +171,6 @@ export async function deleteRegion(id: string): Promise<void> {
 
   await db.runAsync('DELETE FROM regions WHERE id = ?', [id]);
   await db.runAsync('DELETE FROM geocoding_data WHERE region_id = ?', [id]);
-  await db.runAsync("INSERT INTO geocoding_entries(geocoding_entries) VALUES('rebuild')");
-  await db.runAsync("INSERT INTO geocoding_trigram(geocoding_trigram) VALUES('rebuild')");
 
   if (bounds) {
     invalidateSearchCacheForBbox({

@@ -3,7 +3,7 @@
  * normalisation, and shape-index continuity into the combined geometry.
  */
 
-import { computeOsrmRoute, isOsrmSupported } from '../../src/services/routing/osrmClient';
+import { computeOsrmRoute } from '../../src/services/routing/osrmClient';
 import { decodePolyline, encodePolyline } from '../../src/utils/polyline';
 import { __setAppLanguageForTests } from '../../src/i18n';
 
@@ -74,16 +74,6 @@ function ok(body: unknown) {
     text: async () => '',
   } as unknown as Response;
 }
-
-describe('isOsrmSupported', () => {
-  it('has no transit profile', () => {
-    expect(isOsrmSupported('transit')).toBe(false);
-  });
-
-  it.each(['auto', 'pedestrian', 'bicycle'] as const)('supports %s', (costing) => {
-    expect(isOsrmSupported(costing)).toBe(true);
-  });
-});
 
 describe('computeOsrmRoute', () => {
   const waypoints = [

@@ -103,4 +103,4 @@ export interface ValhallaRoute {
   boundingBox: [number, number, number, number]; // [minLng, minLat, maxLng, maxLat]
 }
 
-export type CostingModel = 'auto' | 'pedestrian' | 'bicycle' | 'transit';
+export type CostingModel = 'auto' | 'pedestrian' | 'bicycle';

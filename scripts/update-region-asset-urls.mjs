@@ -101,9 +101,16 @@ function assetEntry(fileName, releaseName, url, sizeBytes, checksums, mirrors) {
   return entry;
 }
 
+/**
+ * Manifest entries whose release file carries a different name. The app stores
+ * the address bundle as `geocoding-data.sqlite`; the pack builder publishes it
+ * as `<region>-geocoding.db`.
+ */
+const RELEASE_FILE_FOR = { 'geocoding-data.sqlite': 'geocoding.db' };
+
 /** Release asset name for a region's optional index. */
 export function assetName(regionId, asset) {
-  return `${regionId}-${asset}`;
+  return `${regionId}-${RELEASE_FILE_FOR[asset] ?? asset}`;
 }
 
 /**
@@ -143,18 +150,24 @@ export function stampCatalog(
         : mirrors.map((mirror) => `${String(mirror).replace(/\/+$/, '')}/${tagFor(region.id)}`);
     const size = sizes[region.id] ?? {};
     const searchName = assetName(region.id, 'search.sqlite');
-    const transitName = assetName(region.id, 'transit.sqlite');
-    const timetableName = assetName(region.id, 'transit-timetable.sqlite');
+    const geocodingName = assetName(region.id, 'geocoding-data.sqlite');
+    // Transit was removed from the app: whatever an older entry carried for it
+    // is not republished.
+    const {
+      transitIndexUrl: _transitUrl,
+      transitIndexSizeBytes: _transitSize,
+      timetableSizeBytes: _timetableSize,
+      ...rest
+    } = region;
     const stamped = {
-      ...region,
+      ...rest,
       searchIndexUrl: `${prefix}/${searchName}`,
-      transitIndexUrl: `${prefix}/${transitName}`,
+      // Without it the app never fetches the address bundle (it returns early
+      // on a missing `geocodingUrl`), so offline address search had no data.
+      geocodingUrl: `${prefix}/${geocodingName}`,
     };
     if (typeof size.searchIndexSizeBytes === 'number') {
       stamped.searchIndexSizeBytes = size.searchIndexSizeBytes;
-    }
-    if (typeof size.transitIndexSizeBytes === 'number') {
-      stamped.transitIndexSizeBytes = size.transitIndexSizeBytes;
     }
     // Per-asset manifest: enables resumable + mirror-aware + delta downloads
     // on the client (checksum/size let an unchanged asset be skipped).
@@ -178,22 +191,12 @@ export function stampCatalog(
         checksums,
         mirrorPrefixes,
       ),
+      // Address bundle, published uncompressed as `<region>-geocoding.db`.
       assetEntry(
-        'transit.sqlite',
-        transitName,
-        `${prefix}/${transitName}`,
-        size.transitIndexSizeBytes,
-        checksums,
-        mirrorPrefixes,
-      ),
-      // Scheduled timetable (connections). Optional: a region only lists it when
-      // the pack builder could produce one. Large enough that it is its own
-      // asset — see services/transit/transitTimetable.ts for why.
-      assetEntry(
-        'transit-timetable.sqlite',
-        timetableName,
-        `${prefix}/${timetableName}`,
-        size.timetableSizeBytes,
+        'geocoding-data.sqlite',
+        geocodingName,
+        `${prefix}/${geocodingName}`,
+        size.geocodingSizeBytes,
         checksums,
         mirrorPrefixes,
       ),

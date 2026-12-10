@@ -5,8 +5,9 @@
  * compute it separately. That is how New York Metro advertised itself as
  * "185 MB total": the legacy per-part columns were preferred over the asset
  * manifest, and that row carries only its 194 MB geocoding estimate — while the
- * pack that actually downloads is 93 MB (4 MB tiles + 50 MB search + 10 MB
- * transit + 28 MB timetable).
+ * pack that actually downloads is far smaller. Transit was removed from the
+ * app: published packs still list its two files, but they are neither
+ * downloaded nor counted.
  */
 
 import {
@@ -53,8 +54,9 @@ const NY_METRO = region({
 
 describe('packSizeBytes', () => {
   it('uses the asset manifest, not the legacy estimate', () => {
-    expect(packSizeBytes(NY_METRO)).toBe(92_624_022);
-    expect(formatPackSize(packSizeBytes(NY_METRO))).toBe('88 MB');
+    // Tiles + search only: the transit index and timetable are skipped.
+    expect(packSizeBytes(NY_METRO)).toBe(4_138_134 + 50_429_952);
+    expect(formatPackSize(packSizeBytes(NY_METRO))).toBe('52 MB');
   });
 
   it('falls back to the legacy columns when a pack has no sized assets', () => {
@@ -74,7 +76,7 @@ describe('packSizeBytes', () => {
 
 describe('packFeatureLabels', () => {
   it('lists the features the manifest ships, in order and deduped', () => {
-    expect(packFeatureLabels(NY_METRO)).toEqual(['Maps', 'Search', 'Transit', 'Timetable']);
+    expect(packFeatureLabels(NY_METRO)).toEqual(['Maps', 'Search']);
   });
 
   it('ignores assets it has no label for', () => {
@@ -84,19 +86,21 @@ describe('packFeatureLabels', () => {
   });
 
   it('renders a joined contents line', () => {
-    expect(packContentsLabel(NY_METRO)).toBe('Maps · Search · Transit · Timetable');
+    expect(packContentsLabel(NY_METRO)).toBe('Maps · Search');
   });
 
-  it('shows no Timetable for the state pack, which publishes three assets', () => {
+  it('lists the address bundle and never the retired transit files', () => {
     const state = region({
       id: 'north-america-us-new-york',
       assets: [
         { name: 'tiles.pmtiles', url: '', sizeBytes: 38_870_080 },
         { name: 'search.sqlite', url: '', sizeBytes: 94_879_744 },
+        { name: 'geocoding-data.sqlite', url: '', sizeBytes: 38_805_504 },
         { name: 'transit.sqlite', url: '', sizeBytes: 13_631_488 },
       ],
     });
-    expect(packContentsLabel(state)).toBe('Maps · Search · Transit');
+    expect(packContentsLabel(state)).toBe('Maps · Search · Geocoding');
+    expect(packSizeBytes(state)).toBe(38_870_080 + 94_879_744 + 38_805_504);
   });
 });
 

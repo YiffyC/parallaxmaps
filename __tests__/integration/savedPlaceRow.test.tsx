@@ -62,7 +62,7 @@ function place(overrides: Partial<SavedPlace> = {}): SavedPlace {
 }
 
 describe('SavedPlaceRow', () => {
-  it('renders an external rating with attribution', () => {
+  it('renders a Mangrove rating with attribution', () => {
     const screen = render(
       <SavedPlaceRow
         place={place()}
@@ -71,14 +71,14 @@ describe('SavedPlaceRow', () => {
           rating: 4.5,
           count: 2345,
           source: 'external',
-          providers: ['tripadvisor', 'yelp'],
+          providers: ['mangrove'],
         }}
       />,
     );
 
     expect(screen.getByText('4.5')).toBeTruthy();
     expect(screen.getByText(`(${(2345).toLocaleString()})`)).toBeTruthy();
-    expect(screen.getByText('Tripadvisor · Yelp')).toBeTruthy();
+    expect(screen.getByText('Mangrove')).toBeTruthy();
   });
 
   it('labels a community rating', () => {
@@ -98,6 +98,6 @@ describe('SavedPlaceRow', () => {
   it('renders no review line when there is no summary', () => {
     const screen = render(<SavedPlaceRow place={place()} onPress={() => {}} />);
     expect(screen.queryByText('Community')).toBeNull();
-    expect(screen.queryByText('Tripadvisor')).toBeNull();
+    expect(screen.queryByText('Mangrove')).toBeNull();
   });
 });

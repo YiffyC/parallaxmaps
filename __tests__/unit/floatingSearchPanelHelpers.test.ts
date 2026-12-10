@@ -71,31 +71,6 @@ describe('floatingSearchPanelHelpers', () => {
     expect(adapted.poi).toBeUndefined();
   });
 
-  it('preserves the transit-station variant', () => {
-    const station: GeocodingResult = {
-      entry: {
-        id: 9,
-        text: 'Grand Central',
-        type: 'station',
-        housenumber: null,
-        street: null,
-        city: null,
-        state: null,
-        postcode: null,
-        country: null,
-        lat: 40.7527,
-        lng: -73.9772,
-      },
-      rank: 5,
-    };
-
-    const adapted = geocodingResultToSearchResult(station);
-
-    expect(adapted.osmType).toBe('railway');
-    expect(adapted.osmSubtype).toBe('station');
-    expect(adapted.subtitle).toBe('Transit Station');
-  });
-
   it('matches destinations by coordinates', () => {
     const result = destinationToGeocodingResult({
       lat: 40.748433,

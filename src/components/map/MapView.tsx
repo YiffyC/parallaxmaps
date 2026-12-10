@@ -38,7 +38,6 @@ import {
   seedTrafficTilesForViewport,
 } from '../../services/traffic/trafficFlowService';
 import { onViewportChange } from '../../services/traffic/topicManager';
-import { TransitLayer } from './TransitLayer';
 import { POILayer } from './POILayer';
 import { IncidentLayer } from './IncidentLayer';
 import { StreetViewCoverageLayer } from './StreetViewCoverageLayer';
@@ -1445,12 +1444,9 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
           </MapLibreGL.ShapeSource>
         )}
 
-        <TransitLayer />
-
         {/* POI badges are hidden while navigating: the focus style strips the
             basemap's own POI labels, and pills on top of the route would
-            undo that. Transit stays mounted (toggled by style visibility) to
-            avoid a GPU re-upload. */}
+            undo that. */}
         {!navigationMode && <POILayer />}
 
         {/* Street-view coverage overlay — tapping a covered area opens the 3D

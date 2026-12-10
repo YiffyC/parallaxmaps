@@ -11,15 +11,13 @@ import {
 import { GlassView } from '../common/GlassView';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import { useMapStore } from '../../stores/mapStore';
 import { useNavigationStore } from '../../stores/navigationStore';
-import { useTransitStore } from '../../stores/transitStore';
 import { useTrafficStore } from '../../stores/trafficStore';
 import { computeRoute } from '../../services/routing/routingService';
 import { ensureOfflineRoutingForPoints } from '../../services/routing/offlineRouting';
-import { planTransitTrip } from '../../services/transit/transitRoutingService';
+import { ensureRouteLocationPermission, getRouteOrigin } from '../../services/routing/routeOrigin';
 import { fetchRouteTrafficEtaIfUnsaved } from '../../services/traffic/tomtomRouteEta';
 import { seedRoutePreviewTrafficEta } from '../../services/traffic/routePreviewEta';
 import { colors, spacing, typography, borderRadius, shadow } from '../../constants/theme';
@@ -29,11 +27,6 @@ import { ETA_COLOR_GREEN } from '../../services/traffic/routeTrafficService';
 import { getRouteTrafficColor } from '../../services/traffic/routeTrafficCache';
 import { fetchRouteTrafficImmediate } from '../../services/traffic/trafficFlowService';
 import { TransportModeSelector, type TransportMode } from './TransportModeSelector';
-import {
-  shouldOfferParkAndRide,
-  planParkAndRide,
-  type ParkAndRideResult,
-} from '../../services/routing/parkAndRideService';
 import { t } from '@/i18n';
 
 export function LocationActionPanel() {
@@ -59,8 +52,6 @@ export function LocationActionPanel() {
   const [isRouting, setIsRouting] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [transportMode, setTransportMode] = useState<TransportMode>('drive');
-  const [showParkAndRide, setShowParkAndRide] = useState(false);
-  const [parkAndRideResult, setParkAndRideResult] = useState<ParkAndRideResult | null>(null);
   const router = useRouter();
 
   const handleDismiss = useCallback(() => {
@@ -71,23 +62,19 @@ export function LocationActionPanel() {
 
   /** Compute route and show it on the map (directions preview) */
   const handleDirections = useCallback(
-    async (costingOverride?: 'auto' | 'pedestrian') => {
+    async (costingOverride?: 'auto' | 'pedestrian' | 'bicycle') => {
       const costing = costingOverride ?? 'auto';
       if (!selectedLocation) return;
       setIsRouting(true);
       setRouteError(null);
-      setParkAndRideResult(null);
       try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') {
+        const granted = await ensureRouteLocationPermission();
+        if (!granted) {
           setRouteError('Location permission required');
           return;
         }
-        const pos = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-
-        const origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const { lat, lng } = await getRouteOrigin();
+        const origin = { lat, lng };
         const destination = { lat: selectedLocation.lat, lng: selectedLocation.lng };
 
         // Load the downloaded routing graph covering this route first, so the
@@ -117,11 +104,6 @@ export function LocationActionPanel() {
         if (routes[0].boundingBox) {
           setFitBounds(routes[0].boundingBox);
         }
-
-        // Check if park-and-ride should be offered (runs in background)
-        shouldOfferParkAndRide(pos.coords.latitude, pos.coords.longitude)
-          .then((result) => setShowParkAndRide(result.offered))
-          .catch(() => setShowParkAndRide(false));
 
         // Fetch traffic-adjusted ETA in background
         fetchRouteTrafficEtaIfUnsaved(routes[0].geometry).then((result) => {
@@ -156,96 +138,12 @@ export function LocationActionPanel() {
     router.push('/(tabs)/navigation');
   }, [routePreview, startNavigation, setSelectedLocation, router]);
 
-  /** Handle transit directions */
-  const handleTransitDirections = useCallback(async () => {
-    if (!selectedLocation) return;
-    setIsRouting(true);
-    setRouteError(null);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setRouteError('Location permission required');
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      const dest = {
-        lat: selectedLocation.lat,
-        lng: selectedLocation.lng,
-        name: selectedLocation.name,
-      };
-
-      const enabledModes = useTransitStore.getState().enabledModes;
-      const timeState = useTransitStore.getState();
-      const itineraries = await planTransitTrip({
-        from: origin,
-        to: dest,
-        modes: enabledModes,
-        departureTime: timeState.departureTime?.toISOString(),
-        isDepartAt: timeState.isDepartAt,
-      });
-
-      if (itineraries.length === 0) {
-        setRouteError('No transit routes found');
-        return;
-      }
-      useTransitStore.getState().setTransitOrigin(origin);
-      useTransitStore.getState().setTransitDestination(dest);
-      useTransitStore.getState().setItineraries(itineraries);
-      useTransitStore.getState().setTransitLayerVisible(true);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setRouteError(msg || 'Transit routing failed');
-    } finally {
-      setIsRouting(false);
-    }
-  }, [selectedLocation]);
-
-  /** Handle park-and-ride routing */
-  const handleParkAndRide = useCallback(async () => {
-    if (!selectedLocation) return;
-    setIsRouting(true);
-    setRouteError(null);
-    setParkAndRideResult(null);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setRouteError('Location permission required');
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const result = await planParkAndRide(
-        pos.coords.latitude,
-        pos.coords.longitude,
-        selectedLocation.lat,
-        selectedLocation.lng,
-      );
-      setParkAndRideResult(result);
-      setRoutePreview(result.drivingLeg, [], selectedLocation, 'auto');
-      if (result.drivingLeg.boundingBox) setFitBounds(result.drivingLeg.boundingBox);
-
-      // Fetch traffic data for the park-and-ride driving leg
-      const routeCoords = decodePolyline(result.drivingLeg.geometry);
-      fetchRouteTrafficImmediate(routeCoords);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setRouteError(msg || 'Park & Ride routing failed');
-    } finally {
-      setIsRouting(false);
-    }
-  }, [selectedLocation, setRoutePreview, setFitBounds]);
-
   /** Handle transport mode change */
   const handleTransportModeChange = useCallback(
     (newMode: TransportMode) => {
       setTransportMode(newMode);
       clearRoutePreview();
       setRouteError(null);
-      setParkAndRideResult(null);
       switch (newMode) {
         case 'drive':
           handleDirections('auto');
@@ -253,15 +151,12 @@ export function LocationActionPanel() {
         case 'walk':
           handleDirections('pedestrian');
           break;
-        case 'transit':
-          handleTransitDirections();
-          break;
-        case 'park-and-ride':
-          handleParkAndRide();
+        case 'bicycle':
+          handleDirections('bicycle');
           break;
       }
     },
-    [handleDirections, handleTransitDirections, handleParkAndRide, clearRoutePreview],
+    [handleDirections, clearRoutePreview],
   );
 
   if (!selectedLocation && !routePreview) return null;
@@ -297,11 +192,7 @@ export function LocationActionPanel() {
         <View style={styles.summaryItem}>
           <Ionicons name="time-outline" size={14} color={etaDisplayColor} />
           <Text style={[styles.summaryText, { color: etaDisplayColor }]}>
-            {formatDuration(
-              parkAndRideResult
-                ? parkAndRideResult.totalDurationSeconds
-                : (routePreviewTrafficEta ?? routePreview.summary.durationSeconds),
-            )}
+            {formatDuration(routePreviewTrafficEta ?? routePreview.summary.durationSeconds)}
           </Text>
         </View>
         <View style={styles.summaryItem}>
@@ -316,29 +207,8 @@ export function LocationActionPanel() {
       <TransportModeSelector
         selected={transportMode}
         onSelect={handleTransportModeChange}
-        showParkAndRide={showParkAndRide}
         isDark={false}
       />
-
-      {/* Park-and-ride summary */}
-      {parkAndRideResult && transportMode === 'park-and-ride' && (
-        <View style={styles.parkAndRideSummary}>
-          <View style={styles.parkAndRideLeg}>
-            <Ionicons name="car" size={14} color={colors.primary} />
-            <Text style={styles.parkAndRideText}>
-              Drive to {parkAndRideResult.stationName} (
-              {formatDuration(parkAndRideResult.drivingLeg.summary.durationSeconds)})
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={12} color={colors.textSecondary} />
-          <View style={styles.parkAndRideLeg}>
-            <Ionicons name="train" size={14} color={colors.primary} />
-            <Text style={styles.parkAndRideText}>
-              Transit ({formatDuration(parkAndRideResult.transitLeg.duration)})
-            </Text>
-          </View>
-        </View>
-      )}
 
       {/* Direction steps */}
       <FlatList
@@ -400,7 +270,6 @@ export function LocationActionPanel() {
       <TransportModeSelector
         selected={transportMode}
         onSelect={handleTransportModeChange}
-        showParkAndRide={showParkAndRide}
         isDark={false}
       />
 
@@ -569,26 +438,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 11,
     marginTop: 1,
-  },
-  parkAndRideSummary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: spacing.xs,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    borderRadius: borderRadius.md,
-    backgroundColor: 'rgba(0,122,255,0.06)',
-  },
-  parkAndRideLeg: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  parkAndRideText: {
-    ...typography.caption,
-    color: colors.text,
-    fontWeight: '500',
   },
 });
 

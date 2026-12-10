@@ -158,40 +158,23 @@ describe('CarPlay iOS configuration', () => {
     );
   });
 
-  it('keeps staged search results connected to the CarPlay completion handler', () => {
+  it('runs dictated and category queries through the same CarPlay results list', () => {
     const nativeModule = readRepoFile('plugins/native/PolarisMaps/PolarisCarPlay.swift');
 
-    expect(nativeModule).toContain('private var pendingSearchCompletion');
-    expect(nativeModule).toContain('finishPendingSearch()');
-    // Staged batches are scoped to the query the driver is typing.
-    expect(nativeModule).toContain(
-      'func replaceSearchResults(_ items: [CarPlaySearchItem], query: String, isFinal: Bool)',
-    );
-    // The first non-empty batch completes early (local-first); the final batch
-    // completes again so the full ranked list replaces the partial one.
-    expect(nativeModule).toContain('completion(makeSearchListItems(from: items))');
-    expect(nativeModule).toContain('if isFinal {');
-    expect(nativeModule).toContain('pendingSearchCompletion = completionHandler');
-    expect(nativeModule).toContain('completionHandler: @escaping ([CPListItem]) -> Void');
-    // No client-side substring re-filtering of the ranked pipeline results.
-    expect(nativeModule).not.toContain('listItems(for searchText');
+    expect(nativeModule).toContain('CPVoiceControlTemplate(voiceControlStates: [state])');
+    expect(nativeModule).toContain('self.runSearchQuery(query)');
+    expect(nativeModule).toContain('self?.runSearchQuery(shortcut.query)');
+    expect(nativeModule).toContain('PolarisCarPlay.emitSearchQuery(query)');
+    expect(nativeModule).toContain('results.updateSections([searchResultsSection()])');
+    expect(nativeModule).not.toContain('CPSearchTemplate');
   });
 
-  it('never blanks the search list for an unanswered or partially answered query', () => {
-    for (const root of ['plugins/native/PolarisMaps', 'ios/PolarisMaps']) {
-      const nativeModule = readRepoFile(`${root}/PolarisCarPlay.swift`);
-      // An empty intermediate batch keeps the rows already on screen instead of
-      // clearing the list mid-query (only a non-empty or final batch replaces it).
-      expect(nativeModule).toContain('private var lastNonEmptySearchItems');
-      expect(nativeModule).toContain('searchItems = lastNonEmptySearchItems');
-      // Submit pushes what is on screen, not an empty "No Results" list, when
-      // the batch for the submitted text has not landed yet.
-      expect(nativeModule).toContain('if searchItems.isEmpty && !lastNonEmptySearchItems.isEmpty');
-      // A query that produced no answer at all is asked again: the debounced
-      // network merge cannot run while iOS has the JS timers frozen.
-      expect(nativeModule).toContain('private var searchReaskTimer');
-      expect(nativeModule).toContain('emitSearchQuery(self.activeSearchText)');
-    }
+  it('keeps intermediate results and retries an unanswered CarPlay query', () => {
+    const nativeModule = readRepoFile('plugins/native/PolarisMaps/PolarisCarPlay.swift');
+
+    expect(nativeModule).toContain('searchItems = lastNonEmptySearchItems');
+    expect(nativeModule).toContain('private var searchReaskTimer');
+    expect(nativeModule).toContain('emitSearchQuery(self.activeSearchText)');
   });
 
   it('buffers a search query typed before the RN module attaches', () => {
@@ -329,15 +312,6 @@ describe('CarPlay iOS configuration', () => {
       // A duration-based alert that auto-dismisses must clear the manager's
       // record, or it suppresses every later incident/reroute alert.
       expect(nativeModule).toContain('didDismiss navigationAlert: CPNavigationAlert');
-      // Empty search field shows Pinned/Recents above the add-stop shortcuts,
-      // the only pre-search surface on iOS < 27 where the floating map panel
-      // doesn't exist.
-      expect(nativeModule).toContain(
-        'let shortcutRows = searchShortcuts.map { makeShortcutListItem(from: $0) }',
-      );
-      expect(nativeModule).toContain(
-        'completionHandler(makeSearchListItems(from: homeSuggestions) + shortcutRows)',
-      );
     }
   });
 
@@ -437,17 +411,9 @@ describe('CarPlay iOS configuration', () => {
     expect(manager).toContain('reportIncident(position.lat, position.lng, type');
   });
 
-  it('dismisses the CarPlay search keyboard and marks End navigation red', () => {
+  it('marks End navigation red', () => {
     for (const root of ['plugins/native/PolarisMaps', 'ios/PolarisMaps']) {
       const nativeModule = readRepoFile(`${root}/PolarisCarPlay.swift`);
-
-      // Tapping the keyboard's search button pushes the results as a list,
-      // which leaves the search template and dismisses the keyboard.
-      expect(nativeModule).toContain('func searchTemplateSearchButtonPressed');
-      expect(nativeModule).toContain('showSearchResultsList()');
-      expect(nativeModule).toContain('CPListTemplate(title: "Results"');
-      // Later search batches keep the pushed list current.
-      expect(nativeModule).toContain('updateSections([searchResultsSection()])');
 
       // The End control is a red disc with a white × (opaque-colored, not the
       // template-tinted system symbol).

@@ -26,7 +26,9 @@ interface ErrorUtilsLike {
 const INSTALL_FLAG = '__polarisGlobalErrorHandlerInstalled';
 
 /** Cap on the stack we keep; diagnostics entries are bounded and persisted. */
-const MAX_STACK_CHARS = 2_000;
+const MAX_STACK_CHARS = 20_000;
+/** The diagnostics log keeps at most 20 array items. */
+const MAX_STACK_FRAMES = 20;
 
 function getErrorUtils(): ErrorUtilsLike | null {
   const candidate = (globalThis as unknown as { ErrorUtils?: unknown }).ErrorUtils;
@@ -43,12 +45,39 @@ export function isGlobalErrorHandlerInstalled(): boolean {
   return globals()[INSTALL_FLAG] === true;
 }
 
+/**
+ * Stack frames as short `function@line:col` strings.
+ *
+ * The diagnostics log caps every string at 300 characters, and a release
+ * bundle's file path alone is longer than that: the whole stack used to arrive
+ * as its first frame's path, cut off, which made a crash unattributable. Frames
+ * travel as an array instead (the log keeps 20 entries), with the path dropped.
+ */
+export function compactStackFrames(stack: string | undefined): string[] {
+  if (!stack) return [];
+  const frames: string[] = [];
+  for (const raw of stack.split('\n').slice(1)) {
+    const line = raw.trim().replace(/^at\s+/, '');
+    if (!line) continue;
+    // `fn (path:line:col)` or `fn@path:line:col` or a bare `path:line:col`.
+    const position = /:(\d+):(\d+)\)?$/.exec(line);
+    const name = line
+      .replace(/\s*\(.*\)$/, '')
+      .replace(/@.*$/, '')
+      .trim();
+    const fn = name && !name.includes('/') ? name : '<anonymous>';
+    frames.push(position ? `${fn}@${position[1]}:${position[2]}` : fn);
+    if (frames.length >= MAX_STACK_FRAMES) break;
+  }
+  return frames;
+}
+
 function describeError(error: unknown): Record<string, unknown> {
   if (error instanceof Error) {
     return {
       name: error.name,
       message: error.message,
-      stack: error.stack?.slice(0, MAX_STACK_CHARS),
+      frames: compactStackFrames(error.stack?.slice(0, MAX_STACK_CHARS)),
     };
   }
   return { value: String(error) };

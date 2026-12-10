@@ -32,6 +32,13 @@ jest.mock('expo-file-system/legacy', () => ({
     mockDirs.delete(from);
     mockDirs.add(to);
   },
+  readDirectoryAsync: async (uri: string) => {
+    const names = new Set<string>();
+    for (const dir of mockDirs) {
+      if (dir.startsWith(uri) && dir !== uri) names.add(dir.slice(uri.length).split('/')[0]);
+    }
+    return [...names];
+  },
   writeAsStringAsync: async (uri: string, data: string) => {
     mockFiles.set(uri, data);
   },
@@ -77,6 +84,8 @@ import {
   downloadRoutingGraphsForRegion,
   listInstalledRoutingGraphs,
   pruneUnusedRoutingGraphs,
+  regionMissingRoutingGraph,
+  invalidateInstalledRoutingGraphs,
 } from '../../src/services/routing/routingGraphs';
 import {
   getRoutingGraphInstallStatus,
@@ -108,6 +117,7 @@ const NYC_METRO: Region = {
 };
 
 beforeEach(() => {
+  invalidateInstalledRoutingGraphs();
   mockDirs.clear();
   mockFiles.clear();
   jest.clearAllMocks();
@@ -301,5 +311,112 @@ describe('pruneUnusedRoutingGraphs', () => {
     await pruneUnusedRoutingGraphs();
 
     expect(mockDirs.has(NYC_GRAPH_URI)).toBe(false);
+  });
+});
+
+describe('per-pack graphs outside the compiled-in catalog', () => {
+  // A state-sized pack: no compiled-in metro covers it, but the release
+  // publishes `europe-france-bourgogne-routing.tar` under the pack's own id.
+  const BOURGOGNE: Region = {
+    ...NYC_METRO,
+    id: 'europe-france-bourgogne',
+    name: 'Bourgogne',
+    bounds: { minLat: 46.15, maxLat: 48.41, minLng: 2.84, maxLng: 5.52 },
+  };
+  const GRAPH_URI = '/docs/regions/_routing/europe-france-bourgogne/';
+
+  it('downloads the graph published under the pack id', async () => {
+    mockGetRegionById.mockResolvedValue(BOURGOGNE);
+
+    const status = await downloadRoutingGraphsForRegion(BOURGOGNE);
+
+    expect(status.requested).toEqual(['europe-france-bourgogne']);
+    expect(status.skipped).toBeUndefined();
+    expect(status.installed).toEqual(['europe-france-bourgogne']);
+    const [call] = mockDownloadResumable.mock.calls[0] as [{ sources: string[] }];
+    expect(call.sources[0]).toMatch(/\/europe-france-bourgogne-routing\.tar$/);
+  });
+
+  it('lists the installed graph so routing can load it', async () => {
+    mockGetRegionById.mockResolvedValue(BOURGOGNE);
+    await downloadRoutingGraphsForRegion(BOURGOGNE);
+
+    const graphs = await listInstalledRoutingGraphs();
+
+    expect(graphs).toEqual([
+      expect.objectContaining({ id: 'catalog:europe-france-bourgogne', bounds: BOURGOGNE.bounds }),
+    ]);
+  });
+
+  it('reports the graph missing until it is installed', async () => {
+    mockGetRegionById.mockResolvedValue(BOURGOGNE);
+    expect(await regionMissingRoutingGraph(BOURGOGNE)).toBe(true);
+
+    await downloadRoutingGraphsForRegion(BOURGOGNE);
+
+    expect(await regionMissingRoutingGraph(BOURGOGNE)).toBe(false);
+  });
+
+  it('never asks for a graph for a date-line-spanning pack', async () => {
+    const kiribati: Region = {
+      ...NYC_METRO,
+      id: 'australia-oceania-kiribati',
+      bounds: { minLat: -11.5, maxLat: 3.9, minLng: -175.0, maxLng: 177.0 },
+    };
+    expect(await regionMissingRoutingGraph(kiribati)).toBe(false);
+  });
+
+  it('ignores an abandoned extraction directory', async () => {
+    mockDirs.add('/docs/regions/_routing/.tmp-europe-france-bourgogne/');
+    expect(await listInstalledRoutingGraphs()).toEqual([]);
+  });
+
+  it('keeps the graph while its pack is installed and prunes it after', async () => {
+    mockGetRegionById.mockResolvedValue(BOURGOGNE);
+    await downloadRoutingGraphsForRegion(BOURGOGNE);
+
+    mockGetDownloadedRegions.mockResolvedValue([BOURGOGNE]);
+    await pruneUnusedRoutingGraphs();
+    expect(mockDirs.has(GRAPH_URI)).toBe(true);
+
+    mockGetDownloadedRegions.mockResolvedValue([]);
+    await pruneUnusedRoutingGraphs();
+    expect(mockDirs.has(GRAPH_URI)).toBe(false);
+  });
+});
+
+describe('concurrent installs and the installed-graph cache', () => {
+  it('joins an install already in progress instead of clobbering its files', async () => {
+    mockGetRegionById.mockResolvedValue(NYC_METRO);
+    let finish: () => void = () => {};
+    mockDownloadResumable.mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    );
+
+    const first = downloadRoutingGraph('us-ny-new-york');
+    const second = downloadRoutingGraph('us-ny-new-york');
+    expect(second).toBe(first);
+    // Let the install reach the download before releasing it.
+    await new Promise((resolve) => setImmediate(resolve));
+    finish();
+
+    await expect(Promise.all([first, second])).resolves.toEqual([{ ok: true }, { ok: true }]);
+    expect(mockDownloadResumable).toHaveBeenCalledTimes(1);
+  });
+
+  it('serves the listing from cache, and sees a new install at once', async () => {
+    mockGetRegionById.mockResolvedValue(NYC_METRO);
+    expect(await listInstalledRoutingGraphs()).toEqual([]);
+
+    // A directory appearing behind the cache's back is not seen…
+    mockDirs.add(NYC_GRAPH_URI);
+    expect(await listInstalledRoutingGraphs()).toEqual([]);
+    mockDirs.delete(NYC_GRAPH_URI);
+
+    // …but an install through the store invalidates it.
+    await downloadRoutingGraph('us-ny-new-york');
+    expect((await listInstalledRoutingGraphs()).map((g) => g.id)).toEqual([
+      'catalog:us-ny-new-york',
+    ]);
   });
 });

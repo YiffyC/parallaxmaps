@@ -3,7 +3,7 @@ import { t } from '../i18n';
 
 const METERS_PER_MILE = 1609.344;
 const METERS_PER_FOOT = 0.3048;
-const KMH_PER_MPH = 1.60934;
+const KMH_PER_MPH = 1.609344;
 
 /**
  * Format a speed in mph for display, respecting the user's unit preference.

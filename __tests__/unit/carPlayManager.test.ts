@@ -339,9 +339,8 @@ describe('CarPlayManager', () => {
 
     const calls = (Location.watchPositionAsync as jest.Mock).mock.calls;
     expect(calls.length).toBeGreaterThan(0);
-    // iOS only honours distanceInterval, so it must be small enough to deliver
-    // the first moving fix promptly instead of after 25 m.
-    expect(calls[calls.length - 1][0]).toMatchObject({ distanceInterval: 5 });
+    // A stationary fix should reach the speedometer without a distance filter.
+    expect(calls[calls.length - 1][0]).toMatchObject({ distanceInterval: 0 });
     const onUpdate = calls[calls.length - 1][1] as (loc: unknown) => void;
     onUpdate({ coords: { latitude: 40.7, longitude: -74.0, heading: 90, speed: 10 } });
 

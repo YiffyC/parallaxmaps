@@ -248,10 +248,24 @@ function packReleaseTag(region: Region): string | null {
  * Jakarta, Nairobi and Singapore for a Kiribati download.
  */
 function routingCatalogTargets(region: Region): CatalogEntry[] {
-  return selectRoutingGraphTargets(REGION_CATALOG, region.bounds, {
+  const targets = selectRoutingGraphTargets(REGION_CATALOG, region.bounds, {
     maxTargets: MAX_ROUTING_GRAPHS_PER_REGION,
     packId: region.id,
   });
+  if (targets.length > 0 || isGlobishBounds(region.bounds)) return targets;
+  // The compiled-in catalog only lists metros, but every published pack ships
+  // its own `<packId>-routing.tar` (e.g. europe-france-bourgogne). Without this
+  // fallback a state/region pack never got a graph and every route went online.
+  return [
+    {
+      id: region.id,
+      name: region.name,
+      bounds: region.bounds,
+      tilesSizeBytes: region.tilesSizeBytes,
+      routingSizeBytes: region.routingSizeBytes,
+      geocodingSizeBytes: region.geocodingSizeBytes,
+    },
+  ];
 }
 
 /** Outcome of installing one graph: on disk after the attempt, or why not. */
@@ -266,12 +280,34 @@ export interface RoutingGraphInstallResult {
  * graph is present afterwards. Best-effort: any failure is reported, never
  * thrown, so a routing fetch cannot fail the tile download that owns it.
  */
-export async function downloadRoutingGraph(
+/** Installs in progress, by graph id. */
+const graphInstallsInFlight = new Map<string, Promise<RoutingGraphInstallResult>>();
+
+export function downloadRoutingGraph(
   catalogId: string,
   onProgress?: (written: number, total: number, percent: number) => void,
   signal?: AbortSignal,
   /** Release tag the owning pack was published under; tried before the
    *  catalog-wide tag. */
+  tagHint?: string | null,
+): Promise<RoutingGraphInstallResult> {
+  // Two installs of one graph share the same tarball and temp directory, so
+  // the second deleted the first's files mid-download (seen on a device when a
+  // region download overlapped pack repair). Join the one in progress instead.
+  const inFlight = graphInstallsInFlight.get(catalogId);
+  if (inFlight) return inFlight;
+  const install = installRoutingGraph(catalogId, onProgress, signal, tagHint).finally(() => {
+    graphInstallsInFlight.delete(catalogId);
+    invalidateInstalledRoutingGraphs();
+  });
+  graphInstallsInFlight.set(catalogId, install);
+  return install;
+}
+
+async function installRoutingGraph(
+  catalogId: string,
+  onProgress?: (written: number, total: number, percent: number) => void,
+  signal?: AbortSignal,
   tagHint?: string | null,
 ): Promise<RoutingGraphInstallResult> {
   const dirUri = graphDirUri(catalogId);
@@ -420,20 +456,89 @@ export async function downloadRoutingGraphsForRegion(
   return recordRoutingGraphInstallStatus(status);
 }
 
-/** Every routing graph currently on disk: shared store plus region packs. */
-export async function listInstalledRoutingGraphs(): Promise<RoutingGraphCandidate[]> {
+/** One graph in the shared store, with the bounds it serves. */
+interface SharedGraph {
+  id: string;
+  uri: string;
+  bounds: LatLngBounds;
+}
+
+/**
+ * Every graph under `regions/_routing/`: compiled-in catalog metros plus
+ * per-pack graphs (e.g. `europe-france-bourgogne`) the catalog does not list.
+ * Bounds: the install-time sidecar, widened by the catalog box when there is
+ * one, else the downloaded region row of the same id.
+ */
+async function listSharedGraphs(): Promise<SharedGraph[]> {
+  let dirs: string[] = [];
+  try {
+    dirs = await FileSystem.readDirectoryAsync(sharedRootUri());
+  } catch {
+    return [];
+  }
+  const graphs: SharedGraph[] = [];
+  for (const id of dirs) {
+    // `.tmp-<id>` is an extraction in progress or abandoned — never a graph.
+    if (id.startsWith('.')) continue;
+    const uri = graphDirUri(id);
+    const entry = REGION_CATALOG.find((e) => e.id === id);
+    const meta = await readGraphMeta(uri);
+    let bounds: LatLngBounds | null = entry
+      ? meta
+        ? unionBounds(entry.bounds, meta.bounds)
+        : entry.bounds
+      : (meta?.bounds ?? null);
+    if (!bounds) {
+      try {
+        bounds = (await getRegionById(id))?.bounds ?? null;
+      } catch {
+        bounds = null;
+      }
+    }
+    if (bounds) graphs.push({ id, uri, bounds });
+  }
+  return graphs;
+}
+
+/** How long a listing of installed graphs is reused. Installs and prunes
+ *  invalidate it at once; the TTL only covers changes made elsewhere. */
+const INSTALLED_GRAPHS_TTL_MS = 5 * 60_000;
+let installedGraphsCache: { at: number; value: Promise<RoutingGraphCandidate[]> } | null = null;
+
+/** Forget the cached listing (after an install, a prune or a region delete). */
+export function invalidateInstalledRoutingGraphs(): void {
+  installedGraphsCache = null;
+}
+
+/**
+ * Every routing graph currently on disk: shared store plus region packs.
+ *
+ * Cached: every route request lists graphs, and the listing reads the regions
+ * table, which waits behind pack imports — 3.1 s of a 4.9 s route request on a
+ * device while a region was importing.
+ */
+export function listInstalledRoutingGraphs(): Promise<RoutingGraphCandidate[]> {
+  const now = Date.now();
+  if (installedGraphsCache && now - installedGraphsCache.at < INSTALLED_GRAPHS_TTL_MS) {
+    return installedGraphsCache.value;
+  }
+  const value = scanInstalledRoutingGraphs();
+  installedGraphsCache = { at: now, value };
+  // A failed scan must not be served for five minutes.
+  value.catch(() => {
+    if (installedGraphsCache?.value === value) installedGraphsCache = null;
+  });
+  return value;
+}
+
+async function scanInstalledRoutingGraphs(): Promise<RoutingGraphCandidate[]> {
   const candidates: RoutingGraphCandidate[] = [];
 
-  for (const entry of REGION_CATALOG) {
-    const uri = graphDirUri(entry.id);
-    if (!(await exists(uri))) continue;
-    // Prefer the bounds recorded at install time, widened by the compiled-in
-    // box so a graph installed by an older build still covers what it used to.
-    const meta = await readGraphMeta(uri);
+  for (const graph of await listSharedGraphs()) {
     candidates.push({
-      id: `catalog:${entry.id}`,
-      dir: toNativePath(uri),
-      bounds: meta ? unionBounds(entry.bounds, meta.bounds) : entry.bounds,
+      id: `catalog:${graph.id}`,
+      dir: toNativePath(graph.uri),
+      bounds: graph.bounds,
     });
   }
 
@@ -466,6 +571,7 @@ export async function listInstalledRoutingGraphs(): Promise<RoutingGraphCandidat
  * after a region is removed so deleting a pack can reclaim its graph storage.
  */
 export async function pruneUnusedRoutingGraphs(): Promise<void> {
+  invalidateInstalledRoutingGraphs();
   let regions: Awaited<ReturnType<typeof getDownloadedRegions>>;
   try {
     regions = await getDownloadedRegions();
@@ -473,14 +579,26 @@ export async function pruneUnusedRoutingGraphs(): Promise<void> {
     return;
   }
 
-  for (const entry of REGION_CATALOG) {
-    const uri = graphDirUri(entry.id);
-    if (!(await exists(uri))) continue;
-    const meta = await readGraphMeta(uri);
-    const bounds = meta ? unionBounds(entry.bounds, meta.bounds) : entry.bounds;
-    const stillNeeded = regions.some((region) => boundsIntersect(region.bounds, bounds));
+  for (const graph of await listSharedGraphs()) {
+    const stillNeeded = regions.some(
+      (region) => region.id === graph.id || boundsIntersect(region.bounds, graph.bounds),
+    );
     if (!stillNeeded) {
-      await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+      await FileSystem.deleteAsync(graph.uri, { idempotent: true }).catch(() => {});
     }
   }
+}
+
+/**
+ * True when a downloaded region should have an on-device graph and none is on
+ * disk — packs installed before per-pack graphs were fetched, or whose graph
+ * download failed. Pack repair uses it to fetch the graph once.
+ */
+export async function regionMissingRoutingGraph(region: Region): Promise<boolean> {
+  if (await exists(`${FileSystem.documentDirectory}regions/${region.id}/routing/`)) return false;
+  const targets = routingCatalogTargets(region);
+  for (const entry of targets) {
+    if (!(await exists(graphDirUri(entry.id)))) return true;
+  }
+  return false;
 }

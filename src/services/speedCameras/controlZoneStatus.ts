@@ -41,7 +41,7 @@ export function subscribeControlZoneStatus(listener: () => void): () => void {
  */
 export function controlZoneLimitMph(): number | undefined {
   if (status?.state !== 'inside' || status.zone.maxspeedKmh == null) return undefined;
-  return status.zone.maxspeedKmh / 1.60934;
+  return status.zone.maxspeedKmh / 1.609344;
 }
 
 /** Tests only. */

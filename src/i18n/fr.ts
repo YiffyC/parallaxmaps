@@ -735,6 +735,11 @@ export const FR: Record<string, string> = {
   'Hide previous stops': 'Masquer les étapes passées',
   'Import stopped. ': 'Import interrompu. ',
   'Importing places…': 'Import des lieux…',
+  'Downloading addresses…': 'Téléchargement des adresses…',
+  'Importing addresses…': 'Import des adresses…',
+  'Maps for this trip offline': 'Cartes pour ce trajet hors connexion',
+  'Downloading maps for this trip ({done}/{total})':
+    'Téléchargement des cartes du trajet ({done}/{total})',
   'Importing search index…': "Import de l'index de recherche…",
   'Loading…': 'Chargement…',
   'Local only': 'Local uniquement',
@@ -959,10 +964,10 @@ export const FR: Record<string, string> = {
   'No APIs': 'Sans API',
   Network: 'Réseau',
   Mode: 'Mode',
-  'Everything is on: the peer-to-peer network, open community services and commercial services (TomTom traffic, Google and Mapillary imagery, Apple search, Yelp and TripAdvisor ratings).':
-    'Tout est actif : le réseau pair-à-pair, les services communautaires ouverts et les services commerciaux (trafic TomTom, images Google et Mapillary, recherche Apple, avis Yelp et TripAdvisor).',
-  'No commercial or keyed service. The peer-to-peer network and open community services (OpenStreetMap, OpenFreeMap, Transitous, Mangrove) keep working.':
-    'Aucun service commercial ni à clé. Le réseau pair-à-pair et les services communautaires ouverts (OpenStreetMap, OpenFreeMap, Transitous, Mangrove) continuent de fonctionner.',
+  'Everything is on: the peer-to-peer network, open community services and commercial services (Mapillary imagery, Apple search, and TomTom traffic if you turn it on).':
+    'Tout est actif : le réseau pair-à-pair, les services communautaires ouverts et les services commerciaux (images Mapillary, recherche Apple, et trafic TomTom si vous l’activez).',
+  'No commercial or keyed service. The peer-to-peer network and open community services (OpenStreetMap, OpenFreeMap, Panoramax, Mangrove) keep working.':
+    'Aucun service commercial ni à clé. Le réseau pair-à-pair et les services communautaires ouverts (OpenStreetMap, OpenFreeMap, Panoramax, Mangrove) continuent de fonctionner.',
   'No network at all: maps, routes and search come from downloaded regions. A download you start yourself still runs.':
     'Aucun réseau : cartes, itinéraires et recherche viennent des régions téléchargées. Un téléchargement que vous lancez vous-même fonctionne quand même.',
   'Traffic +{minutes} min': 'Trafic +{minutes} min',

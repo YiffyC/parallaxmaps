@@ -9,7 +9,6 @@ describe('navigationModeForCosting', () => {
     expect(navigationModeForCosting('auto')).toBe('driving');
     expect(navigationModeForCosting('pedestrian')).toBe('walking');
     expect(navigationModeForCosting('bicycle')).toBe('cycling');
-    expect(navigationModeForCosting('transit')).toBe('transit');
   });
 });
 
@@ -22,8 +21,8 @@ describe('navigation mode capabilities', () => {
     });
   });
 
-  it('hides automotive widgets for pedestrian, bicycle, and transit', () => {
-    for (const mode of ['walking', 'cycling', 'transit'] as const) {
+  it('hides automotive widgets for walking and cycling', () => {
+    for (const mode of ['walking', 'cycling'] as const) {
       expect(navigationModeCapabilities(mode)).toEqual({
         laneGuidance: false,
         speedLimit: false,
@@ -33,7 +32,7 @@ describe('navigation mode capabilities', () => {
   });
 
   it('exposes capabilities for every mode', () => {
-    for (const mode of ['driving', 'walking', 'cycling', 'transit'] as const) {
+    for (const mode of ['driving', 'walking', 'cycling'] as const) {
       expect(NAVIGATION_MODE_CAPABILITIES[mode]).toBeDefined();
     }
   });

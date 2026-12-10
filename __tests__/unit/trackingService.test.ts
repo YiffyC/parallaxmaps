@@ -902,7 +902,7 @@ describe('trackingService — dead reckoning rules', () => {
     // First fix stationary-ish (slow speed → no extrapolation).
     nowMs = 1000;
     processFix(makeFix({ lat: A[1], lng: A[0], speed: 0 }));
-    // dt > 0.1 s and speed 0 → estimated speed from displacement; move far north.
+    // The next GPS fix reports movement far north.
     nowMs = 5000;
     processFix(makeFix({ lat: A[1] + 0.005, lng: A[0], speed: 20 }));
 
@@ -917,6 +917,18 @@ describe('trackingService — dead reckoning rules', () => {
     processFix(makeFix({ lat: (A[1] + B[1]) / 2, lng: A[0], speed: 120 }));
 
     expect(getAnchor()!.speedMps).toBeLessThanOrEqual(55);
+  });
+
+  it('keeps a measured stop at zero even if the GPS position drifts', () => {
+    startNav(makeRoute());
+    startTracking(makeRoute());
+
+    processFix(makeFix({ lat: A[1] + 0.001, lng: A[0], speed: 12 }));
+    nowMs += 1000;
+    processFix(makeFix({ lat: A[1] + 0.0012, lng: A[0], speed: 0 }));
+
+    expect(getAnchor()?.speedMps).toBe(0);
+    expect(useNavigationTrackingStore.getState().navSpeedMps).toBe(0);
   });
 
   it('estimates speed from displacement when GPS speed is unavailable', () => {

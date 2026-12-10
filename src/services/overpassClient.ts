@@ -1,9 +1,9 @@
 /**
  * Shared Overpass API client — fallback only.
  *
- * POI and transit answers normally come from the on-device indices
- * (`services/poi/localPoiIndex`, `services/transit/localTransitIndex`), which
- * are built from signed region packs. This client is the escape hatch for
+ * POI answers normally come from the on-device index
+ * (`services/poi/localPoiIndex`), which
+ * is built from signed region packs. This client is the escape hatch for
  * areas with no local pack coverage, and it is written to be a good citizen of
  * volunteer-run infrastructure:
  *
@@ -27,11 +27,18 @@
 import { abortError, isAbortError, sleepWithAbort, throwIfAborted } from './search/abortUtils';
 import { logDiagnostic } from './diagnostics/diagnosticsLog';
 
-/** Public mirrors, tried in this order. Primary (DE) first. */
+/**
+ * Public mirrors, tried in this order. Primary (DE) first.
+ *
+ * Checked 2026-12-09: overpass.openstreetmap.fr answers 403 "only available to
+ * white-listed usages", so it could never serve the app and only added a
+ * failure to every chain. The VK instance (maps.mail.ru) is a public mirror
+ * listed on the OSM wiki and was answering when DE returned 502s.
+ */
 export const OVERPASS_MIRRORS = [
   'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.openstreetmap.fr/api/interpreter',
 ] as const;
 
 /**

@@ -9,7 +9,7 @@
  * 1. Local FTS5 — instant, offline, searches places table by name/brand/category
  * 2. Category search — Overpass + Nominatim POI-class search for recognized categories
  * 3. Photon geocoder — fuzzy, typo-tolerant OSM-based search (POIs + addresses)
- * 4. Address geocoding — local FTS5 geocoding_entries + Nominatim fallback
+ * 4. Address geocoding — local `search_docs` index + Nominatim fallback
  *
  * Results are deduplicated, scored, and returned in relevance order.
  */
@@ -42,6 +42,7 @@ import {
 } from './searchRanker';
 import { placeToOsmPoi } from '../../utils/placeToOsmPoi';
 import { cachedFetch, cacheKey, boundsKey } from './searchCache';
+import { normalizeLocalityName, searchLocalLocalities } from './searchIndex';
 import { getRegionContainingPoint } from '../regions/regionRepository';
 import {
   isGeonamesReady,
@@ -61,6 +62,7 @@ import {
   type HorizonPolicy,
 } from './searchHorizon';
 import { placeTypeLabel } from '../../i18n/placeTypes';
+import { logDiagnostic } from '../diagnostics/diagnosticsLog';
 
 // ---------------------------------------------------------------------------
 // Source gating
@@ -397,6 +399,28 @@ export async function unifiedSearch(
     } else {
       cityPlaces = searchCoarseCities(parsed.coreQuery, lat, lng, 10);
     }
+    // Towns and villages below the bundled list's cut-off ("Jouy-en-Josas"),
+    // reconstructed from the downloaded address index. Same stage, on-device.
+    const localities = await searchLocalLocalities(parsed.coreQuery, { lat, lng }, 5);
+    for (const locality of localities) {
+      const key = normalizeLocalityName(locality.name);
+      const duplicate = cityPlaces.some(
+        (city) =>
+          normalizeLocalityName(city.name) === key &&
+          Math.abs(city.lat - locality.lat) < 0.2 &&
+          Math.abs(city.lng - locality.lng) < 0.2,
+      );
+      if (duplicate) continue;
+      cityPlaces.push({
+        geonameId: locality.id,
+        name: locality.name,
+        displayName: locality.name,
+        lat: locality.lat,
+        lng: locality.lng,
+        population: 0,
+        countryCode: '',
+      });
+    }
   }
 
   // allSettled: an individual local-source failure (e.g. empty FTS table)
@@ -523,6 +547,11 @@ export async function unifiedSearch(
   let finalResults: UnifiedSearchResult[] | null = null;
 
   const activeSources = new Set<string>();
+  // Per-source wall time, logged once the search settles (see the end of
+  // this function): makes a slow source visible in the app's diagnostics.
+  const searchStartedAt = Date.now();
+  const sourceMs: Record<string, number> = {};
+  const sourceFailed: string[] = [];
   const pendingSources = new Set<string>();
   let photonEmitted = false;
   let categoryEmitted = false;
@@ -583,6 +612,7 @@ export async function unifiedSearch(
         return value;
       })
       .catch((err) => {
+        if (!isAbortError(err)) sourceFailed.push(name);
         // A failed source is not "zero results" — it silently shrinks the final
         // list. Warn so an incomplete result always has a visible cause
         // (Photon timeout, Overpass outage, native MapKit error, …).
@@ -590,6 +620,7 @@ export async function unifiedSearch(
         throw err;
       })
       .finally(() => {
+        sourceMs[name] = Date.now() - searchStartedAt;
         pendingSources.delete(name);
         maybeEmitStages();
       });
@@ -976,6 +1007,12 @@ export async function unifiedSearch(
   maybeEmitStages();
   await Promise.allSettled(sources);
   throwIfAborted(signal);
+  logDiagnostic('search', 'info', 'search timings', {
+    totalMs: Date.now() - searchStartedAt,
+    sources: sourceMs,
+    failed: sourceFailed,
+    addressQuery,
+  });
 
   return finalResults ?? emitStage('remaining', true);
 }

@@ -5,21 +5,35 @@
  * mapping here stops them from disagreeing about it.
  */
 
-import type { Region } from '../../models/region';
+import type { Region, RegionAsset } from '../../models/region';
 import { REGION_CATALOG } from '../../constants/regionCatalog';
 
 /** Asset file name → the feature it provides, in display order. */
 export const ASSET_FEATURE_LABELS: Record<string, string> = {
   'tiles.pmtiles': 'Maps',
   'search.sqlite': 'Search',
-  'transit.sqlite': 'Transit',
-  'transit-timetable.sqlite': 'Timetable',
   'geocoding-data.sqlite': 'Geocoding',
 };
 
+/**
+ * Assets published packs still list but the app no longer downloads: the
+ * public-transport index and timetable (transit was removed from the app).
+ * They are left out of every size and feature label so a card describes what
+ * actually lands on the phone.
+ */
+export const SKIPPED_PACK_ASSETS: ReadonlySet<string> = new Set([
+  'transit.sqlite',
+  'transit-timetable.sqlite',
+]);
+
+/** The manifest entries the app actually downloads. */
+export function downloadedAssets(region: Region): RegionAsset[] {
+  return (region.assets ?? []).filter((asset) => !SKIPPED_PACK_ASSETS.has(asset.name));
+}
+
 /** Bytes the pack's manifest will actually transfer. */
 export function manifestBytes(region: Region): number {
-  return (region.assets ?? []).reduce((sum, asset) => sum + (asset.sizeBytes ?? 0), 0);
+  return downloadedAssets(region).reduce((sum, asset) => sum + (asset.sizeBytes ?? 0), 0);
 }
 
 /**
@@ -43,13 +57,13 @@ export function packSizeBytes(region: Region): number {
 
 /** Feature labels the pack ships, deduped and in manifest order. */
 export function packFeatureLabels(region: Region): string[] {
-  const labels = (region.assets ?? [])
+  const labels = downloadedAssets(region)
     .map((asset) => ASSET_FEATURE_LABELS[asset.name])
     .filter((label): label is string => label != null);
   return [...new Set(labels)];
 }
 
-/** `Maps · Search · Transit`, or null when the pack lists no known assets. */
+/** `Maps · Search · Geocoding`, or null when the pack lists no known assets. */
 export function packContentsLabel(region: Region): string | null {
   const labels = packFeatureLabels(region);
   return labels.length > 0 ? labels.join(' · ') : null;
@@ -78,8 +92,9 @@ const METRO_PACK_IDS = new Set(REGION_CATALOG.map((entry) => entry.id));
  * Metro or regional, from two independent signals.
  *
  * Catalogue membership covers the curated packs this build knows about;
- * shipping a transit timetable covers metro packs published later, since only
- * city packs include one. Either is enough — neither alone is future-proof.
+ * listing a transit timetable covers metro packs published later, since only
+ * city packs include one (the app no longer downloads it, but the catalog
+ * entry still says which kind of pack it is). Either is enough — neither alone is future-proof.
  */
 export function packScope(region: Region): PackScope {
   if (METRO_PACK_IDS.has(region.id)) return 'metro';

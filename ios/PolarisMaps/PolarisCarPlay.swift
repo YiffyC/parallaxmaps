@@ -3,6 +3,7 @@ import React
 import AVFoundation
 import CarPlay
 import MapKit
+import Speech
 import UIKit
 
 // MARK: - Numeric safety
@@ -854,9 +855,9 @@ struct CarPlayTripPreviewPayload {
 
 // MARK: - Templates and navigation session management
 
-/// Owns the CPMapTemplate / CPSearchTemplate and the active navigation
+/// Owns the CPMapTemplate / voice search and the active navigation
 /// session. All methods must run on the main thread.
-final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
+final class CarPlayTemplateManager: NSObject,
   CPMapTemplateDelegate, CPSessionConfigurationDelegate, CPInterfaceControllerDelegate
 {
   private var interfaceController: CPInterfaceController?
@@ -866,7 +867,13 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
   /// controller with a new window.
   private var rootTemplateOwner: ObjectIdentifier?
   private var mapTemplate: CPMapTemplate?
-  private var searchTemplate: CPSearchTemplate?
+  private var voiceTemplate: CPVoiceControlTemplate?
+  private var voiceEngine: AVAudioEngine?
+  private var previousVoiceAudioConfiguration: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
+  private var voiceRecognizer: SFSpeechRecognizer?
+  private var voiceTask: SFSpeechRecognitionTask?
+  private var voiceTimeout: Timer?
+  private var voiceSilenceTimer: Timer?
   private var sessionConfiguration: CPSessionConfiguration?
 
   private var navigationSession: CPNavigationSession?
@@ -898,14 +905,12 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
   /// Static config: rendered above the Pinned/Recents rows.
   private var searchShortcuts: [CarPlaySearchShortcut] = []
   private var activeSearchText = ""
-  private var pendingSearchCompletion: (([CPListItem]) -> Void)?
   /// The results list pushed when the driver taps the keyboard's search button
   /// (leaves the search template, which dismisses the keyboard). Later search
   /// batches update it in place.
   private var searchResultsTemplate: CPListTemplate?
   /// Bounds a JS search round-trip so the list settles instead of spinning
   /// forever when the bridge never answers.
-  private var searchDeadlineTimer: Timer?
   /// One-shot re-ask when a query produced no answer at all (e.g. the phone's
   /// display is asleep and iOS froze the JS debounce timer).
   private var searchReaskTimer: Timer?
@@ -1012,10 +1017,6 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
     configureNavigationBar(template)
     mapTemplate = template
 
-    let search = CPSearchTemplate()
-    search.delegate = self
-    searchTemplate = search
-
     ensureSessionConfiguration()
 
     // Reconnecting while the Dashboard scene kept the session alive leaves JS
@@ -1046,11 +1047,11 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
   /// the template scene, and a reconnect that arrives without a disconnect
   /// callback still needs the cached state to repaint immediately.
   func detachTemplateScene() {
+    stopVoiceSearch()
     mapViewHost.deactivate()
     templateWindow = nil
     interfaceController = nil
     mapTemplate = nil
-    searchTemplate = nil
     // Keep `sessionConfiguration` alive: the Dashboard scene can outlive the
     // full-screen template scene and still needs head-unit light/dark updates.
     // Finish the session first: leaving it dangling keeps the guidance card
@@ -1070,11 +1071,8 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
     reportMapButton = nil
     searchItems = []
     activeSearchText = ""
-    pendingSearchCompletion = nil
     searchResultsTemplate = nil
     lastNonEmptySearchItems = []
-    searchDeadlineTimer?.invalidate()
-    searchDeadlineTimer = nil
     searchReaskTimer?.invalidate()
     searchReaskTimer = nil
     homePanel = nil
@@ -1083,6 +1081,7 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
   }
 
   func deactivate() {
+    stopVoiceSearch()
     endNavigation()
     // A fresh session must present a root template again.
     rootTemplateOwner = nil
@@ -1110,15 +1109,11 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
     mapViewHost.deactivate()
     interfaceController = nil
     mapTemplate = nil
-    searchTemplate = nil
     sessionConfiguration = nil
     searchItems = []
     activeSearchText = ""
-    pendingSearchCompletion = nil
     searchResultsTemplate = nil
     lastNonEmptySearchItems = []
-    searchDeadlineTimer?.invalidate()
-    searchDeadlineTimer = nil
     searchReaskTimer?.invalidate()
     searchReaskTimer = nil
     pendingNavigationStart = nil
@@ -1453,15 +1448,15 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
     guard let interfaceController else { return }
     var sections: [CPListSection] = []
 
-    let type = CPListItem(
-      text: Self.localized("Type an address or place", "Taper une adresse ou un lieu"),
-      detailText: nil)
-    type.setImage(UIImage(systemName: "keyboard"))
-    type.handler = { [weak self] _, done in
+    let voice = CPListItem(
+      text: Self.localized("Say an address or place", "Dicter une adresse ou un lieu"),
+      detailText: nil,
+      image: UIImage(systemName: "mic.fill"))
+    voice.handler = { [weak self] _, done in
       done()
-      self?.presentSearch()
+      self?.presentVoiceSearch()
     }
-    sections.append(CPListSection(items: [type]))
+    sections.append(CPListSection(items: [voice]))
 
     for (section, items) in Self.groupedSections(homeSuggestions) {
       let rows = items.prefix(8).map { destinationRow(for: $0) }
@@ -1482,7 +1477,7 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
         let row = makeShortcutListItem(from: shortcut)
         row.handler = { [weak self] _, done in
           done()
-          self?.runSearchShortcut(shortcut.query)
+          self?.runSearchQuery(shortcut.query)
         }
         return row
       }
@@ -1532,24 +1527,149 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
     }
   }
 
-  private func presentSearch() {
-    guard let search = searchTemplate else { return }
-    // A fresh search starts from the search field: neither a stale pushed
-    // results list nor the previous session's rows may seed it.
-    searchResultsTemplate = nil
-    searchItems = []
-    lastNonEmptySearchItems = []
-    interfaceController?.pushTemplate(search, animated: true) { success, error in
-      if !success {
-        NSLog(
-          "[PolarisCarPlay] search push failed: \(error?.localizedDescription ?? "unknown")"
-        )
+  private func presentVoiceSearch() {
+    guard let interfaceController, voiceTemplate == nil,
+      let recognizer = SFSpeechRecognizer(locale: Locale(identifier: Locale.preferredLanguages.first ?? "en")),
+      recognizer.isAvailable
+    else {
+      showVoiceSearchError()
+      return
+    }
+    let state = CPVoiceControlState(
+      identifier: "listening",
+      titleVariants: [Self.localized("Say an address or place", "Dictez une adresse ou un lieu")],
+      image: UIImage(systemName: "mic.fill"),
+      repeats: true)
+    let template = CPVoiceControlTemplate(voiceControlStates: [state])
+    voiceTemplate = template
+    voiceRecognizer = recognizer
+    interfaceController.presentTemplate(template, animated: true) { [weak self] success, _ in
+      guard let self, self.voiceTemplate === template else { return }
+      guard success else {
+        self.finishVoiceSearch(template, query: nil)
+        return
+      }
+      SFSpeechRecognizer.requestAuthorization { status in
+        DispatchQueue.main.async {
+          guard self.voiceTemplate === template else { return }
+          guard status == .authorized else {
+            self.finishVoiceSearch(template, query: nil)
+            return
+          }
+          AVAudioSession.sharedInstance().requestRecordPermission { granted in
+            DispatchQueue.main.async {
+              guard self.voiceTemplate === template else { return }
+              if granted {
+                self.startVoiceCapture(template, recognizer: recognizer)
+              } else {
+                self.finishVoiceSearch(template, query: nil)
+              }
+            }
+          }
+        }
       }
     }
   }
 
-  /// Rows for the pushed results list, each opening the same Start/Add Stop
-  /// place card as a row in the search template.
+  private func startVoiceCapture(_ template: CPVoiceControlTemplate, recognizer: SFSpeechRecognizer) {
+    let audioSession = AVAudioSession.sharedInstance()
+    let engine = AVAudioEngine()
+    let request = SFSpeechAudioBufferRecognitionRequest()
+    request.taskHint = .search
+    request.shouldReportPartialResults = true
+    previousVoiceAudioConfiguration = (audioSession.category, audioSession.mode, audioSession.categoryOptions)
+    do {
+      try audioSession.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth, .duckOthers])
+      try audioSession.setActive(true)
+      let input = engine.inputNode
+      let format = input.outputFormat(forBus: 0)
+      guard format.sampleRate > 0, format.channelCount > 0 else {
+        finishVoiceSearch(template, query: nil)
+        return
+      }
+      input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+        request.append(buffer)
+      }
+      voiceEngine = engine
+      try engine.start()
+    } catch {
+      NSLog("[PolarisCarPlay] voice capture failed: %@", error.localizedDescription)
+      finishVoiceSearch(template, query: nil)
+      return
+    }
+    NSLog("[PolarisCarPlay] voice search listening")
+    voiceTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+      DispatchQueue.main.async {
+        guard let self, self.voiceTemplate === template else { return }
+        let query = self.normalizedSearchText(result?.bestTranscription.formattedString ?? "")
+        if error != nil || result?.isFinal == true {
+          self.finishVoiceSearch(template, query: query.isEmpty ? nil : query)
+        } else if !query.isEmpty {
+          self.voiceSilenceTimer?.invalidate()
+          self.voiceSilenceTimer = Timer.scheduledTimer(withTimeInterval: 1.8, repeats: false) {
+            [weak self] _ in self?.finishVoiceSearch(template, query: query)
+          }
+        }
+      }
+    }
+    voiceTimeout = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) {
+      [weak self] _ in self?.finishVoiceSearch(template, query: nil)
+    }
+  }
+
+  private func stopVoiceSearch() {
+    voiceTemplate = nil
+    voiceTimeout?.invalidate()
+    voiceTimeout = nil
+    voiceSilenceTimer?.invalidate()
+    voiceSilenceTimer = nil
+    voiceTask?.cancel()
+    voiceTask = nil
+    voiceRecognizer = nil
+    if let engine = voiceEngine {
+      engine.stop()
+      engine.inputNode.removeTap(onBus: 0)
+      voiceEngine = nil
+    }
+    if let (category, mode, options) = previousVoiceAudioConfiguration {
+      previousVoiceAudioConfiguration = nil
+      let audioSession = AVAudioSession.sharedInstance()
+      try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+      try? audioSession.setCategory(category, mode: mode, options: options)
+    }
+  }
+
+  private func finishVoiceSearch(_ template: CPVoiceControlTemplate, query: String?) {
+    guard voiceTemplate === template, let interfaceController else { return }
+    stopVoiceSearch()
+    let showOutcome = { [weak self, weak interfaceController] in
+      guard let self, self.interfaceController === interfaceController else { return }
+      if let query {
+        NSLog("[PolarisCarPlay] voice search submitted")
+        self.runSearchQuery(query)
+      } else {
+        self.showVoiceSearchError()
+      }
+    }
+    if interfaceController.presentedTemplate === template {
+      interfaceController.dismissTemplate(animated: true) { success, _ in
+        if success { showOutcome() }
+      }
+    } else {
+      showOutcome()
+    }
+  }
+
+  private func showVoiceSearchError() {
+    guard let interfaceController, interfaceController.presentedTemplate == nil else { return }
+    let ok = CPAlertAction(title: "OK", style: .default) { _ in }
+    let alert = CPAlertTemplate(
+      titleVariants: [Self.localized("Voice search unavailable. Check microphone and speech permissions on your iPhone.",
+                                    "Recherche vocale indisponible. Vérifiez les autorisations du micro et de reconnaissance vocale sur l’iPhone.")],
+      actions: [ok])
+    interfaceController.presentTemplate(alert, animated: true, completion: nil)
+  }
+
   private func searchResultsSection() -> CPListSection {
     let rows = searchItems.prefix(12).map { item -> CPListItem in
       let row = makeListItem(from: item)
@@ -2142,7 +2262,12 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
   /// Phone-consistent distance measurement: miles unless the user prefers
   /// metric, so CarPlay doesn't render every distance as "17,117 meter".
   private func distanceMeasurement(_ meters: Double) -> Measurement<UnitLength> {
-    if useMetric { return Measurement(value: max(meters, 0), unit: UnitLength.meters) }
+    if useMetric {
+      // CarPlay prints the unit it is given: metres past 1 km read "12500 m".
+      let m = max(meters, 0)
+      if m < 1000 { return Measurement(value: (m / 10).rounded() * 10, unit: UnitLength.meters) }
+      return Measurement(value: (m / 100).rounded() / 10, unit: UnitLength.kilometers)
+    }
     return Measurement(value: max(meters, 0) / 1609.344, unit: UnitLength.miles)
   }
 
@@ -2357,21 +2482,11 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
 
   // MARK: Search
 
-  /// Applies a staged batch of results for the query the driver is typing.
-  ///
-  /// `isFinal` marks the last emission for that query. The first non-empty
-  /// batch completes the pending search request immediately (local-first
-  /// suggestions), and the final batch completes it again so the full ranked
-  /// list replaces the partial one. Results for a superseded query (the driver
-  /// typed on) are ignored.
   private func normalizedSearchText(_ text: String) -> String {
     text.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
   func replaceSearchResults(_ items: [CarPlaySearchItem], query: String, isFinal: Bool) {
-    // JS trims the query before searching, so compare normalized on both
-    // sides. Newlines matter: a keyboard "Search" commit can append one, and a
-    // mismatch here silently drops every batch for the query.
     let normalized = normalizedSearchText(query)
     guard normalized == normalizedSearchText(activeSearchText) else {
       NSLog(
@@ -2391,30 +2506,13 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
       searchItems = []
       lastNonEmptySearchItems = []
     }
-    // The driver submitted the search (keyboard dismissed, results pushed):
-    // keep the pushed list in step as later batches land. Before the pending
-    // completion below, which may already be nil after the final batch.
-    if let results = searchResultsTemplate, interfaceController?.topTemplate === results {
+    if let results = searchResultsTemplate {
+      if isFinal { results.emptyViewTitleVariants = [Self.localized("No results", "Aucun résultat")] }
       results.updateSections([searchResultsSection()])
     }
-    guard let completion = pendingSearchCompletion else {
-      NSLog(
-        "[PolarisCarPlay] search batch '\(normalized)' (\(items.count), final=\(isFinal)) has no pending request"
-      )
-      return
-    }
     if !items.isEmpty || isFinal {
-      completion(makeSearchListItems(from: items))
-      // The request has been answered: a later final batch still replaces the
-      // list (the pending completion stays set), but the deadline must not
-      // force it empty after the driver already has rows.
-      searchDeadlineTimer?.invalidate()
-      searchDeadlineTimer = nil
       searchReaskTimer?.invalidate()
       searchReaskTimer = nil
-    }
-    if isFinal {
-      pendingSearchCompletion = nil
     }
   }
 
@@ -2450,13 +2548,10 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
   /// Runs a pre-search shortcut (Gas / Charging / Fast food / Coffee): push the
   /// results list and ask JS for rows for this query. Batches tagged with the
   /// same query update that list in place.
-  private func runSearchShortcut(_ query: String) {
+  private func runSearchQuery(_ query: String) {
     activeSearchText = query
     searchItems = []
     lastNonEmptySearchItems = []
-    pendingSearchCompletion = nil
-    searchDeadlineTimer?.invalidate()
-    searchDeadlineTimer = nil
     showSearchResultsList()
     PolarisCarPlay.emitSearchQuery(query)
     // Same resilience as a typed query: a locked phone can freeze the JS
@@ -2471,14 +2566,6 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
       self.searchReaskTimer = nil
       PolarisCarPlay.emitSearchQuery(self.activeSearchText)
     }
-  }
-
-  /// Rows for the search template, preserving the JS relevance order. Results
-  /// are shown exactly as the unified pipeline ranked them — no client-side
-  /// substring re-filtering, so semantic matches (e.g. "coffee" → "Starbucks")
-  /// and category/address hits are not dropped.
-  private func makeSearchListItems(from items: [CarPlaySearchItem]) -> [CPListItem] {
-    items.prefix(12).map { makeListItem(from: $0) }
   }
 
   /// Items grouped by `section`, preserving first-seen order.
@@ -2545,7 +2632,7 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
           titleVariants: [shortcut.name],
           image: Self.searchIcon(for: shortcut.kind) ?? UIImage()
         ) { [weak self] _ in
-          self?.runSearchShortcut(shortcut.query)
+          self?.runSearchQuery(shortcut.query)
         }
       }
       sections.append(
@@ -2606,6 +2693,7 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
   }
 
   func templateDidDisappear(_ template: CPTemplate, animated: Bool) {
+    if template === voiceTemplate { stopVoiceSearch() }
     guard template === mapTemplate else { return }
     if #available(iOS 27.0, *) {
       hideHomePanel()
@@ -2776,117 +2864,11 @@ final class CarPlayTemplateManager: NSObject, CPSearchTemplateDelegate,
     UIColor(hexString: hex) ?? UIColor(white: 0x8E / 255, alpha: 1)
   }
 
-  private func finishPendingSearch() {
-    searchDeadlineTimer?.invalidate()
-    searchDeadlineTimer = nil
-    searchReaskTimer?.invalidate()
-    searchReaskTimer = nil
-    guard let completion = pendingSearchCompletion else { return }
-    pendingSearchCompletion = nil
-    completion(makeSearchListItems(from: searchItems))
-  }
-
-  // MARK: CPSearchTemplateDelegate
-
-  func searchTemplate(
-    _ searchTemplate: CPSearchTemplate,
-    updatedSearchText searchText: String,
-    completionHandler: @escaping ([CPListItem]) -> Void
-  ) {
-    // Complete the previous request before replacing it. CarPlay invokes this
-    // delegate for each keystroke, while the JS search pipeline is async.
-    finishPendingSearch()
-    activeSearchText = searchText
-    searchItems = []
-    pendingSearchCompletion = completionHandler
-    NSLog("[PolarisCarPlay] search text '%@'", searchText)
-    // An empty field has no query to run: show the add-stop shortcuts and the
-    // Pinned/Recents suggestions instead. They are the only pre-search surface
-    // on iOS < 27 (the floating map panel is 27+), and Apple/Google Maps show
-    // saved places here too.
-    guard !normalizedSearchText(searchText).isEmpty else {
-      pendingSearchCompletion = nil
-      let shortcutRows = searchShortcuts.map { makeShortcutListItem(from: $0) }
-      // CPSearchTemplate only accepts CPListItem, so it cannot render the map
-      // panel's horizontal shortcut row. Put Pinned/Recents first so the saved
-      // places appear above the quick categories; the shortcuts stay one scroll
-      // below and remain the only pre-search surface on iOS < 27.
-      completionHandler(makeSearchListItems(from: homeSuggestions) + shortcutRows)
-      return
-    }
-    PolarisCarPlay.emitSearchQuery(searchText)
-    // Ask once more when nothing at all answers this text. The local pass is
-    // instant, but the pipeline's debounced network merge cannot run while iOS
-    // has the JS timers frozen (phone display asleep), so the driver would be
-    // left with an empty list. A second ask makes the woken JS run the full
-    // search immediately (see `onSearchQuery`'s repeated-query branch).
-    searchReaskTimer?.invalidate()
-    searchReaskTimer = Timer.scheduledTimer(withTimeInterval: 0.9, repeats: false) {
-      [weak self] _ in
-      guard let self, self.pendingSearchCompletion != nil else { return }
-      self.searchReaskTimer = nil
-      NSLog("[PolarisCarPlay] search '\(self.activeSearchText)' unanswered; asking again")
-      PolarisCarPlay.emitSearchQuery(self.activeSearchText)
-    }
-    // Fallback: if the JS bridge never answers (bridge not attached, pipeline
-    // error), surface the current (usually empty) list so the driver isn't
-    // left on a spinner. The pending completion stays armed, so a late network
-    // batch still replaces the list when it lands.
-    searchDeadlineTimer?.invalidate()
-    searchDeadlineTimer = Timer.scheduledTimer(withTimeInterval: 4.0, repeats: false) {
-      [weak self] _ in
-      guard let self, let completion = self.pendingSearchCompletion else { return }
-      NSLog("[PolarisCarPlay] search '\(self.activeSearchText)' timed out; showing current list")
-      self.searchDeadlineTimer = nil
-      completion(self.makeSearchListItems(from: self.searchItems))
-    }
-  }
-
-  func searchTemplate(_ searchTemplate: CPSearchTemplate, selectedResult item: CPListItem, completionHandler: @escaping () -> Void) {
-    completionHandler()
-    // Add-stop shortcut row: run its category query instead of opening a
-    // destination sheet (there is no place to show yet).
-    if let userInfo = item.userInfo as? [String: Any],
-      let shortcutQuery = userInfo["shortcutQuery"] as? String
-    {
-      runSearchShortcut(shortcutQuery)
-      return
-    }
-    // Show a detail sheet mirroring the phone's place card: navigate now or add
-    // as a stop on the active drive (JS falls back to fresh navigation when
-    // idle).
-    guard
-      let userInfo = item.userInfo as? [String: Any],
-      let lat = userInfo["lat"] as? Double,
-      let lng = userInfo["lng"] as? Double
-    else { return }
-    presentDestinationActions(name: userInfo["name"] as? String, lat: lat, lng: lng)
-  }
-
-  /// The driver tapped the keyboard's search button. Apple's guidance is to
-  /// push a list of the current results — which also leaves the search template
-  /// and dismisses the keyboard so it stops covering the results.
-  func searchTemplateSearchButtonPressed(_ searchTemplate: CPSearchTemplate) {
-    searchDeadlineTimer?.invalidate()
-    searchDeadlineTimer = nil
-    searchReaskTimer?.invalidate()
-    searchReaskTimer = nil
-    pendingSearchCompletion = nil
-    // The answer for the submitted text may still be in flight (typing faster
-    // than the pipeline answers). Push the rows already on screen instead of an
-    // empty "No Results" list; later batches still update it in place.
-    if searchItems.isEmpty && !lastNonEmptySearchItems.isEmpty {
-      searchItems = lastNonEmptySearchItems
-    }
-    showSearchResultsList()
-  }
-
-  /// Pushes the current results as a full list (keyboard dismissed). Later
-  /// batches update it in place via `replaceSearchResults`.
+  /// Displays the results for a dictated or category query.
   private func showSearchResultsList() {
     guard let interfaceController else { return }
     let template = CPListTemplate(title: "Results", sections: [searchResultsSection()])
-    template.emptyViewTitleVariants = ["No Results"]
+    template.emptyViewTitleVariants = [Self.localized("Searching…", "Recherche…")]
     searchResultsTemplate = template
     // Completion required: a rejected push without one raises.
     interfaceController.pushTemplate(template, animated: true) { success, error in

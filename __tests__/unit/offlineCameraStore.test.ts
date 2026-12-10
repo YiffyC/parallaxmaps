@@ -1,5 +1,9 @@
 jest.mock('../../src/services/diagnostics/diagnosticsLog', () => ({ logDiagnostic: jest.fn() }));
 jest.mock('../../src/services/overpassClient', () => ({ overpassFetch: jest.fn() }));
+// Packs that predate camera indexing: every region falls back to Overpass.
+jest.mock('../../src/services/database/init', () => ({
+  getDatabase: async () => ({ getFirstAsync: async () => ({ n: 0 }), getAllAsync: async () => [] }),
+}));
 
 // In-memory file system behind the legacy expo-file-system API.
 const mockFiles = new Map<string, string>();
@@ -156,6 +160,31 @@ describe('file-backed store', () => {
       downloadRegionCameras(nievre, jest.fn().mockRejectedValue(new Error('cooling down'))),
     ).rejects.toThrow('cooling down');
     expect((await listOfflineCameraPacks())[0].cameraCount).toBe(1);
+  });
+
+  it('reads the cameras from the region pack, with no network', async () => {
+    const query = jest.fn();
+    const summary = await downloadRegionCameras(nievre, query, async () => [
+      { id: 'node/7', lat: 47.0, lng: 3.2, maxspeedKmh: 80 },
+    ]);
+    expect(query).not.toHaveBeenCalled();
+    expect(summary.cameraCount).toBe(1);
+  });
+
+  it('trusts a pack that indexed cameras and found none', async () => {
+    const query = jest.fn();
+    const summary = await downloadRegionCameras(nievre, query, async () => []);
+    expect(query).not.toHaveBeenCalled();
+    expect(summary.cameraCount).toBe(0);
+  });
+
+  it('falls back to Overpass when the pack read fails', async () => {
+    const query = jest.fn().mockResolvedValue(overpassPayload([{ id: 1, lat: 47, lon: 3.2 }]));
+    const summary = await downloadRegionCameras(nievre, query, async () => {
+      throw new Error('no such table');
+    });
+    expect(query).toHaveBeenCalled();
+    expect(summary.cameraCount).toBe(1);
   });
 
   it('ignores a corrupt file', async () => {

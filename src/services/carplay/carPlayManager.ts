@@ -32,7 +32,7 @@ import { isForegroundInterpolationActive } from '../navigation/foregroundActivit
 import { resolveSpeedLimitMph } from '../navigation/speedAlerts';
 import { controlZoneLimitMph } from '../speedCameras/controlZoneStatus';
 import { getRoadLimitMph } from '../speedLimits/roadLimitStatus';
-import { NearbyRoadLimit } from '../speedLimits/nearbyRoadLimit';
+import { sharedNearbyRoadLimit } from '../speedLimits/nearbyRoadLimit';
 import { nearbyZoneSession } from '../speedCameras/nearbyZoneSession';
 import {
   getTrafficCongestionTemplate,
@@ -494,15 +494,8 @@ async function ensureIdleLocationUpdates(): Promise<void> {
     const { status } = await Location.getForegroundPermissionsAsync();
     if (!connected || status !== 'granted') return;
     const subscription = await Location.watchPositionAsync(
-      // Idle map: follow closely enough that the moving 3D view stays smooth
-      // (the native follow glide bridges the gaps between fixes). High accuracy
-      // because the puck/heading now drive a nav-style camera, not just a dot.
-      //
-      // distanceInterval is the only spacing iOS honours (`timeInterval` is
-      // Android-only), so a large value delayed the first heading-up fix until
-      // the car had travelled that far — the map stayed north-up through a
-      // slow start. Keep it short; the native ticker smooths the extra pushes.
-      { accuracy: Location.Accuracy.High, distanceInterval: 5, timeInterval: 1000 },
+      // Request stationary fixes too, so the speedometer can return to zero.
+      { accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 0 },
       (location) => {
         if (!connected || !locationPushAllowed()) return;
         carPlayUserLocation = {
@@ -543,7 +536,7 @@ function syncNearbyZones(): void {
 }
 
 /** OSM limits around the car for no-trip driving (the trip has its own). */
-const nearbyRoadLimit = new NearbyRoadLimit();
+const nearbyRoadLimit = sharedNearbyRoadLimit;
 let lastIdleLimitKey = '';
 
 /**
@@ -1192,7 +1185,7 @@ export function toCarPlaySpeedLimit(speedLimitMph: number | undefined): {
   // The unit is sent even without a limit: CarPlay's speed badge uses it.
   if (speedLimitMph == null) return { speedLimitUnit: useMetric ? 'km/h' : 'mph' };
   return {
-    speedLimitValue: useMetric ? Math.round(speedLimitMph * 1.60934) : speedLimitMph,
+    speedLimitValue: useMetric ? Math.round(speedLimitMph * 1.609344) : speedLimitMph,
     speedLimitUnit: useMetric ? 'km/h' : 'mph',
   };
 }
@@ -1512,7 +1505,8 @@ function pushLocationFix(coords: {
   speed?: number | null;
 }): void {
   const heading = coords.heading != null && coords.heading >= 0 ? coords.heading : -1;
-  const speed = coords.speed != null && coords.speed > 0 ? coords.speed : 0;
+  const speed =
+    coords.speed != null && Number.isFinite(coords.speed) && coords.speed > 0 ? coords.speed : 0;
   if (!isValidLatLng(coords.latitude, coords.longitude)) {
     recordRejectedPayload('pushLocationFix');
     return;

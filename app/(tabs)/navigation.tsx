@@ -45,7 +45,12 @@ import {
   shouldUseSplitCapture,
 } from '@/components/imagery/captureLayout';
 import { useCarPlayStore } from '@/stores/carPlayStore';
-import { OverSpeedMonitor, resolveSpeedLimitMph } from '@/services/navigation/speedAlerts';
+import {
+  OverSpeedMonitor,
+  resolveSpeedLimitMph,
+  sameDisplayedSpeed,
+  SPEED_SAMPLE_MS,
+} from '@/services/navigation/speedAlerts';
 import { useSpeedLimitSignFallback } from '@/hooks/useSpeedLimitSignFallback';
 import { useSpeedControlZones } from '@/hooks/useSpeedControlZones';
 import { getRoadLimitMph, subscribeRoadLimit } from '@/services/speedLimits/roadLimitStatus';
@@ -252,7 +257,12 @@ export default function NavigationScreen() {
     prevLegIndexRef.current = currentLegIndex;
   }, [isNavigating, currentLegIndex]);
 
-  // Current speed + over-speed alert (driving only), sampled once a second.
+  // Current speed + over-speed alert (driving only), sampled 4× a second.
+  //
+  // Once a second added up to a full second on top of the GPS's own lag, which
+  // read as "45 on screen while doing 50+" whenever the car accelerated. The
+  // state only changes when the displayed number does, so the faster sampling
+  // does not re-render the screen any more often than the value moves.
   useEffect(() => {
     if (!isNavigating || !modeCapabilities.speedometer) {
       setCurrentSpeedMph(null);
@@ -263,8 +273,9 @@ export default function NavigationScreen() {
     }
     const tick = () => {
       const mps = getGpsSpeed();
-      const mph = Number.isFinite(mps) ? mps * 2.23694 : 0;
-      setCurrentSpeedMph(mph >= 1 ? mph : null);
+      const mph = Number.isFinite(mps) ? mps / 0.44704 : 0;
+      const next = mph >= 1 ? mph : null;
+      setCurrentSpeedMph((prev) => (sameDisplayedSpeed(prev, next) ? prev : next));
       const navState = useNavigationStore.getState();
       const maneuvers = navState.activeRoute?.legs.flatMap((l) => l.maneuvers) ?? [];
       // Same priority as the sign on screen (OSM road first): the red badge
@@ -281,7 +292,7 @@ export default function NavigationScreen() {
       setIsOverSpeed(over);
     };
     tick();
-    const interval = setInterval(tick, 1000);
+    const interval = setInterval(tick, SPEED_SAMPLE_MS);
     return () => clearInterval(interval);
   }, [isNavigating, modeCapabilities.speedometer]);
 
@@ -660,7 +671,7 @@ export default function NavigationScreen() {
           const sub = await Location.watchPositionAsync(
             {
               accuracy: Location.Accuracy.BestForNavigation,
-              distanceInterval: 5,
+              distanceInterval: 0,
               timeInterval: 1000,
             },
             (location) => {

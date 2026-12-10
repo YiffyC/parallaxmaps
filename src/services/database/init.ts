@@ -99,18 +99,6 @@ async function initializeSchema(database: SQLite.SQLiteDatabase): Promise<void> 
     CREATE INDEX IF NOT EXISTS idx_road_segments_geohash ON road_segments (geohash6);
     CREATE INDEX IF NOT EXISTS idx_road_segments_region ON road_segments (region_id);
 
-    CREATE VIRTUAL TABLE IF NOT EXISTS geocoding_entries USING fts5(
-      text,
-      type,
-      housenumber,
-      street,
-      city,
-      state,
-      postcode,
-      country,
-      content='geocoding_data'
-    );
-
     CREATE TABLE IF NOT EXISTS geocoding_data (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       text TEXT NOT NULL,
@@ -453,6 +441,7 @@ async function initializeSchema(database: SQLite.SQLiteDatabase): Promise<void> 
   await migrateSearchIndexes(database);
   await migrateUnifiedSearchIndex(database);
   await migrateGeocodingRtree(database);
+  await dropRetiredTransitTables(database);
 }
 
 /**
@@ -517,13 +506,25 @@ const PLACES_FTS_TRIGGERS = `
 `;
 
 /**
+ * Transit was removed from the app: drop the on-device transit index that
+ * earlier versions imported from region packs. `IF EXISTS` keeps it a no-op
+ * on every later launch and on fresh installs.
+ */
+async function dropRetiredTransitTables(database: SQLite.SQLiteDatabase): Promise<void> {
+  await database.execAsync(`
+    DROP TABLE IF EXISTS osm_transit_route_stops;
+    DROP TABLE IF EXISTS osm_transit_routes;
+    DROP TABLE IF EXISTS osm_transit_stops;
+    DROP TABLE IF EXISTS local_transit_coverage;
+  `);
+}
+
+/**
  * Idempotent search-index migrations.
  *
  * - `places_fts` gains prefix indexes (`prefix='2 3 4'`) so short autocomplete
  *   prefixes don't need a full scan. Detected from `sqlite_master`, so the
  *   migration runs exactly once per database.
- * - `geocoding_trigram` provides offline typo/substring matching for street
- *   and locality names, created from the existing content table.
  */
 async function migrateSearchIndexes(database: SQLite.SQLiteDatabase): Promise<void> {
   const placesFts = await database.getFirstAsync<{ sql: string | null }>(
@@ -547,37 +548,6 @@ async function migrateSearchIndexes(database: SQLite.SQLiteDatabase): Promise<vo
       );
       INSERT INTO places_fts(places_fts) VALUES('rebuild');
       ${PLACES_FTS_TRIGGERS}
-    `);
-  }
-
-  const trigram = await database.getFirstAsync<{ name: string }>(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'geocoding_trigram'",
-  );
-  if (!trigram) {
-    await database.execAsync(`
-      CREATE VIRTUAL TABLE geocoding_trigram USING fts5(
-        text,
-        street,
-        city,
-        content='geocoding_data',
-        content_rowid='id',
-        tokenize='trigram'
-      );
-      INSERT INTO geocoding_trigram(geocoding_trigram) VALUES('rebuild');
-      CREATE TRIGGER IF NOT EXISTS geocoding_trigram_insert AFTER INSERT ON geocoding_data BEGIN
-        INSERT INTO geocoding_trigram(rowid, text, street, city)
-          VALUES (NEW.id, NEW.text, NEW.street, NEW.city);
-      END;
-      CREATE TRIGGER IF NOT EXISTS geocoding_trigram_delete AFTER DELETE ON geocoding_data BEGIN
-        INSERT INTO geocoding_trigram(geocoding_trigram, rowid, text, street, city)
-          VALUES ('delete', OLD.id, OLD.text, OLD.street, OLD.city);
-      END;
-      CREATE TRIGGER IF NOT EXISTS geocoding_trigram_update AFTER UPDATE ON geocoding_data BEGIN
-        INSERT INTO geocoding_trigram(geocoding_trigram, rowid, text, street, city)
-          VALUES ('delete', OLD.id, OLD.text, OLD.street, OLD.city);
-        INSERT INTO geocoding_trigram(rowid, text, street, city)
-          VALUES (NEW.id, NEW.text, NEW.street, NEW.city);
-      END;
     `);
   }
 }
@@ -831,7 +801,7 @@ export const SEARCH_DOCS_DDL = `
  * interpolated house numbers are expanded, so every dropped pin paid for a full
  * scan. The R*Tree turns that into an index lookup.
  *
- * Triggers mirror the `geocoding_trigram` pattern so every write path (pack
+ * Triggers (as for `search_docs`) mean every write path (pack
  * import, per-region cascade delete) maintains the index without any caller
  * having to remember. The R*Tree stores 32-bit floats (~0.5 m at mid
  * latitudes), so it only narrows candidates; ordering is computed against the
@@ -905,4 +875,32 @@ export async function closeDatabase(): Promise<void> {
     await db.closeAsync();
     db = null;
   }
+}
+
+/**
+ * Drop the address-only FTS indexes (`geocoding_entries`, `geocoding_trigram`).
+ *
+ * They were superseded by the unified `search_docs` index, which is the only
+ * one queried, yet still held every address a second time — 578 MB of a
+ * 2.4 GB database on a real device with four regions — and were fully rebuilt
+ * after each pack import, one of the slowest steps of a download.
+ * `geocoding_data` stays.
+ *
+ * Not part of `getDatabase()`'s migrations: dropping ~600 MB of FTS pages took
+ * 4 s on a laptop, and init blocks the first screen. Run it after launch; the
+ * statements are no-ops once the tables are gone.
+ */
+export async function dropLegacyAddressIndexes(): Promise<void> {
+  const database = await getDatabase();
+  const legacy = await database.getFirstAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM sqlite_master WHERE name IN ('geocoding_entries', 'geocoding_trigram')",
+  );
+  if (!legacy?.n) return;
+  await database.execAsync(`
+    DROP TRIGGER IF EXISTS geocoding_trigram_insert;
+    DROP TRIGGER IF EXISTS geocoding_trigram_delete;
+    DROP TRIGGER IF EXISTS geocoding_trigram_update;
+    DROP TABLE IF EXISTS geocoding_trigram;
+    DROP TABLE IF EXISTS geocoding_entries;
+  `);
 }

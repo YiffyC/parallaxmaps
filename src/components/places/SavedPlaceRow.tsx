@@ -28,8 +28,6 @@ interface SavedPlaceRowProps {
 }
 
 const PROVIDER_LABEL: Record<RatingSourceId, string> = {
-  tripadvisor: 'Tripadvisor',
-  yelp: 'Yelp',
   mangrove: 'Mangrove',
 };
 

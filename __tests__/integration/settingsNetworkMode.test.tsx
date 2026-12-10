@@ -121,7 +121,7 @@ describe('Settings → Network mode', () => {
 
   it('switches between Normal, No APIs and Offline and explains each', () => {
     const screen = render(<SettingsContent only={['network']} />);
-    expect(screen.getByText(/commercial services \(TomTom traffic/)).toBeTruthy();
+    expect(screen.getByText(/commercial services \(Mapillary imagery/)).toBeTruthy();
 
     fireEvent.press(screen.getByLabelText('Mode: No APIs'));
     expect(useSettingsStore.getState().networkMode).toBe('open');

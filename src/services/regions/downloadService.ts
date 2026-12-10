@@ -3,11 +3,7 @@ import { getDatabase } from '../database/init';
 import { updatePeerMetrics } from '../sync/peerService';
 import { downloadFromPeers, gunzipFile, seedRegion, unseedRegion } from '../sync/hyperdriveBridge';
 import { joinRegionFeed, leaveRegionFeed } from '../sync/feedSyncService';
-import {
-  OPENFREEMAP_TILEJSON_URL,
-  OPENFREEMAP_USER_AGENT,
-  TRANSIT_TIMETABLE_ASSET,
-} from '../../constants/config';
+import { OPENFREEMAP_TILEJSON_URL, OPENFREEMAP_USER_AGENT } from '../../constants/config';
 import {
   OPENFREEMAP_MAX_DOWNLOAD_BYTES,
   OPENFREEMAP_MAX_PARALLEL_DOWNLOADS,
@@ -16,18 +12,20 @@ import {
 import { downloadOfflineFonts } from '../map/offlineFonts';
 import { syncOfflineSources } from '../map/offlineMapService';
 import type { Region } from '../../models/region';
-import { cacheDotGtfsForRegion } from '../transit/dotGtfsOffline';
-import { removeOfflineDotGtfsData } from '../transit/dotGtfsOffline';
 import { invalidateSearchCacheForBbox } from '../search/searchCache';
 import {
   importRegionOverturePlaces,
   importRegionOverturePlacesFromSqlite,
 } from './overtureImporter';
 import { importRegionPlaceDetails } from './placeDetailImporter';
-import { importPackSearchIndices, registerPackTimetable } from './packIndices';
+import { importPackSearchIndices } from './packIndices';
 import { registerPackShards } from './shardCatalog';
 import { extractTar } from '../../utils/archiveExtract';
-import { downloadRoutingGraphsForRegion, pruneUnusedRoutingGraphs } from '../routing/routingGraphs';
+import {
+  downloadRoutingGraphsForRegion,
+  invalidateInstalledRoutingGraphs,
+  pruneUnusedRoutingGraphs,
+} from '../routing/routingGraphs';
 import { getRegionManifest } from './regionManifestResolver';
 import { useSettingsStore, type PackSourceChoice } from '../../stores/settingsStore';
 import {
@@ -198,6 +196,12 @@ const POST_TRANSFER_STEP_TIMEOUT_MS = 120_000;
  */
 const ROUTING_GRAPH_STEP_TIMEOUT_MS = 15 * 60_000;
 
+/**
+ * The address bundle is a transfer (tens of MB) plus an import that feeds two
+ * full-text indices; two minutes was not enough for a regional pack.
+ */
+const GEOCODING_STEP_TIMEOUT_MS = 10 * 60_000;
+
 /** Throws an AbortError if the signal has been aborted. Works across all RN/Hermes versions. */
 function checkAborted(signal?: AbortSignal): void {
   if (signal?.aborted) {
@@ -207,7 +211,39 @@ function checkAborted(signal?: AbortSignal): void {
   }
 }
 
-export async function downloadRegion(
+/** Downloads running now, by region id. */
+const downloadsInFlight = createCoalescer<DownloadProgress>();
+
+/**
+ * Download a region pack. A second call for a region already downloading
+ * joins the running one (and receives its progress) instead of starting
+ * another: the auto-download and the gate both fired for Bourgogne, and the
+ * two runs fetched every file twice, then fought over the one SQLite
+ * connection ("cannot start a transaction within a transaction") until the
+ * post-transfer steps timed out.
+ */
+export function downloadRegion(
+  region: Region,
+  onProgress?: ProgressCallback,
+  signal?: AbortSignal,
+): Promise<void> {
+  const { promise, joined } = downloadsInFlight.run(region.id, onProgress, (emit) =>
+    runDownloadRegion(region, emit, signal),
+  );
+  if (joined) {
+    logDiagnostic('regions', 'info', 'download already running, joining it', {
+      regionId: region.id,
+    });
+  }
+  return promise;
+}
+
+/** True while a download of this region is running. */
+export function isRegionDownloadInFlight(regionId: string): boolean {
+  return downloadsInFlight.isRunning(regionId);
+}
+
+async function runDownloadRegion(
   region: Region,
   onProgress?: ProgressCallback,
   signal?: AbortSignal,
@@ -367,7 +403,7 @@ export async function downloadRegion(
     // Download and import geocoding bundle if the region has a geocoding URL.
     await withTimeout(
       downloadAndImportGeocodingBundle(region, destDir, onProgress, signal),
-      POST_TRANSFER_STEP_TIMEOUT_MS,
+      GEOCODING_STEP_TIMEOUT_MS,
       'geocoding bundle',
     ).catch((error: unknown) => {
       // Best-effort by design, but total silence is what hid a schema mismatch
@@ -391,7 +427,7 @@ export async function downloadRegion(
 
     checkAborted(signal);
 
-    // Fetch and import the pack's on-device search indices (POIs + transit).
+    // Fetch and import the pack's on-device search index (POIs).
     // These are what let a covered viewport answer without Overpass; a pack
     // that omits them still works, it just keeps the network fallback.
     await withTimeout(
@@ -404,14 +440,6 @@ export async function downloadRegion(
       POST_TRANSFER_STEP_TIMEOUT_MS,
       'search index import',
     ).catch(() => {});
-    // The timetable is registered where it lies rather than imported — see
-    // `registerPackTimetable`. Absent in most packs today, so this is a no-op
-    // until a region publishes one.
-    await withTimeout(
-      registerPackTimetable(region.id, destDir, region.bounds),
-      POST_TRANSFER_STEP_TIMEOUT_MS,
-      'timetable registration',
-    ).catch(() => {});
 
     // Shards let a viewport just outside the pack's coverage be answered from
     // the pack's own verified bytes instead of a network query service. They are
@@ -420,15 +448,6 @@ export async function downloadRegion(
       registerPackShards(region.id, destDir),
       POST_TRANSFER_STEP_TIMEOUT_MS,
       'shard registration',
-    ).catch(() => {});
-
-    checkAborted(signal);
-
-    // DOT GTFS pre-caching — download transit feed data for offline transit lines.
-    await withTimeout(
-      cacheDotGtfsForRegion(region.id, region.bounds),
-      POST_TRANSFER_STEP_TIMEOUT_MS,
-      'GTFS pre-cache',
     ).catch(() => {});
 
     checkAborted(signal);
@@ -459,9 +478,15 @@ export async function downloadRegion(
     } else if (routingStatus && routingStatus.failed.length > 0) {
       logDiagnostic('regions', 'warn', `routing graphs incomplete for ${region.id}`, {
         installed: routingStatus.installed,
-        failed: routingStatus.failed,
+        // Flat strings: the diagnostics log cuts objects nested this deep to
+        // "[depth]", which hid every failure reason on a real device.
+        failed: routingStatus.failed.map((f) => `${f.id}: ${f.reason}`),
       });
     }
+
+    // A pack may carry its own `routing/` directory: the next route request
+    // must see it.
+    invalidateInstalledRoutingGraphs();
 
     checkAborted(signal);
 
@@ -1010,8 +1035,6 @@ export async function deleteRegionData(regionId: string): Promise<void> {
     leaveRegionFeed(row.drive_key).catch(() => {});
   }
 
-  // Remove cached DOT GTFS data for this region
-  removeOfflineDotGtfsData(regionId);
   onRegionDeleted(regionId);
 
   const destDir = `${FileSystem.documentDirectory}regions/${regionId}/`;
@@ -1045,17 +1068,19 @@ export async function deleteRegionData(regionId: string): Promise<void> {
 // ---------------------------------------------------------------------------
 
 import * as SQLite from 'expo-sqlite';
+import { sqliteFileLocation } from '../../utils/fileUri';
 import { onRegionDeleted, onRegionDownloaded } from '../speedCameras/offlineCameraSync';
+import { importGeocodingViaAttach } from './geocodingImport';
+import { createCoalescer } from '../../utils/coalesceByKey';
 
 /**
  * Gunzip a file via the Bare worklet (replaces the dead Node sidecar).
  */
 /**
- * Fetch the pack's optional on-device search indices.
+ * Fetch the pack's optional on-device search index.
  *
- * `search.sqlite` (named POIs) and `transit.sqlite` (stops + route relations)
- * are what let a covered region answer POI and transit queries with no network
- * call. Both are optional and both are served by whatever community/third-party
+ * `search.sqlite` (named POIs) is what lets a covered region answer POI
+ * queries with no network call. It is optional and served by whatever community/third-party
  * origin hosts the rest of the pack — Polaris runs no CDN; a missing index just
  * leaves the network fallback in place.
  */
@@ -1065,11 +1090,7 @@ async function downloadPackSearchIndices(
   onProgress?: ProgressCallback,
   signal?: AbortSignal,
 ): Promise<void> {
-  const assets = packAssetsFor(region, [
-    'search.sqlite',
-    'transit.sqlite',
-    TRANSIT_TIMETABLE_ASSET,
-  ]);
+  const assets = packAssetsFor(region, ['search.sqlite']);
   if (assets.length === 0) return;
 
   // Report one continuous 0→100% across the whole index set. Emitting each
@@ -1137,7 +1158,6 @@ function packAssetsFor(region: Region, names: readonly string[]): RegionAsset[] 
     legacy.push({ name, url, gzip: url.endsWith('.gz') });
   };
   if (names.includes('search.sqlite')) add('search.sqlite', region.searchIndexUrl);
-  if (names.includes('transit.sqlite')) add('transit.sqlite', region.transitIndexUrl);
   if (names.includes('geocoding-data.sqlite')) add('geocoding-data.sqlite', region.geocodingUrl);
   return legacy;
 }
@@ -1215,7 +1235,7 @@ function gunzipViaNode(inputPath: string, outputPath: string): Promise<void> {
  * - Batch-imports all rows into the main app DB.
  * - Rebuilds the FTS index and cleans up temp files.
  */
-async function downloadAndImportGeocodingBundle(
+export async function downloadAndImportGeocodingBundle(
   region: Region,
   destDir: string,
   onProgress?: ProgressCallback,
@@ -1242,7 +1262,8 @@ async function downloadAndImportGeocodingBundle(
     packAssetsFor(region, ['geocoding-data.sqlite'])[0] ?? {
       name: 'geocoding-data.sqlite',
       url: region.geocodingUrl,
-      gzip: true,
+      // Pack releases publish the bundle uncompressed (`-geocoding.db`).
+      gzip: region.geocodingUrl.endsWith('.gz'),
     },
     onProgress,
     signal,
@@ -1258,12 +1279,17 @@ async function downloadAndImportGeocodingBundle(
   }
 
   // Open the downloaded SQLite as read-only
-  const srcDb = await SQLite.openDatabaseAsync(dbPath, {
-    enableChangeListener: false,
-    // The geocoding bundle carries an FTS5 index; see database/init.ts
-    // (expo/expo#38168).
-    finalizeUnusedStatementsBeforeClosing: false,
-  });
+  const srcLocation = sqliteFileLocation(dbPath);
+  const srcDb = await SQLite.openDatabaseAsync(
+    srcLocation.name,
+    {
+      enableChangeListener: false,
+      // The geocoding bundle carries an FTS5 index; see database/init.ts
+      // (expo/expo#38168).
+      finalizeUnusedStatementsBeforeClosing: false,
+    },
+    srcLocation.directory,
+  );
   const appDb = await getDatabase();
 
   try {
@@ -1274,11 +1300,60 @@ async function downloadAndImportGeocodingBundle(
     const totalRows = countRow?.cnt ?? 0;
     let imported = 0;
 
+    // Already imported (an unchanged pack, re-downloaded): re-inserting a
+    // regional bundle maintains every search index row by row and took
+    // minutes for nothing.
+    const presentRow = await appDb.getFirstAsync<{ cnt: number }>(
+      'SELECT COUNT(*) as cnt FROM geocoding_data WHERE region_id = ?',
+      [region.id],
+    );
+    if (totalRows > 0 && (presentRow?.cnt ?? 0) === totalRows) {
+      logDiagnostic('regions', 'info', 'addresses already imported, skipping', {
+        regionId: region.id,
+        rows: totalRows,
+      });
+      return;
+    }
+
+    // The single INSERT..SELECT reports nothing until it ends; say so with a
+    // finishing (pulsing) bar instead of a 0% that looks stuck.
+    onProgress?.({
+      regionId: region.id,
+      totalBytes: totalRows,
+      downloadedBytes: 0,
+      percent: 100,
+      stage: 'geocoding',
+    });
+    const importStartedAt = Date.now();
+
+    // One INSERT..SELECT through ATTACH. The row-wise loop below awaited one
+    // bridge call per address: a regional bundle (191k rows for Centre) ran
+    // past the step's time budget and the region kept no addresses at all.
+    const attached = await importGeocodingViaAttach(appDb, dbPath, region.id).catch(
+      (error: unknown) => {
+        logDiagnostic('regions', 'warn', 'geocoding attach import failed, importing row-wise', {
+          regionId: region.id,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return false;
+      },
+    );
+    if (attached) {
+      imported = totalRows;
+      logDiagnostic('regions', 'info', 'addresses imported', {
+        regionId: region.id,
+        rows: totalRows,
+        ms: Date.now() - importStartedAt,
+      });
+    } else {
+      await appDb.runAsync('DELETE FROM geocoding_data WHERE region_id = ?', [region.id]);
+    }
+
     // Batch-insert in chunks of 500
     const BATCH = 500;
     let offset = 0;
 
-    while (offset < totalRows) {
+    while (!attached && offset < totalRows) {
       checkAborted(signal);
 
       const rows = await srcDb.getAllAsync<{
@@ -1302,26 +1377,30 @@ async function downloadAndImportGeocodingBundle(
 
       if (rows.length === 0) break;
 
-      for (const row of rows) {
-        await appDb.runAsync(
-          `INSERT OR IGNORE INTO geocoding_data
-             (text, type, housenumber, street, city, state, postcode, country, lat, lng, region_id)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            row.text,
-            row.type,
-            row.housenumber,
-            row.street,
-            row.city,
-            row.state,
-            row.postcode,
-            row.country,
-            row.lat,
-            row.lng,
-            region.id,
-          ],
-        );
-      }
+      // One transaction per batch: outside one, every row was its own
+      // journal commit, and a Paris bundle took longer than the step budget.
+      await appDb.withTransactionAsync(async () => {
+        for (const row of rows) {
+          await appDb.runAsync(
+            `INSERT OR IGNORE INTO geocoding_data
+               (text, type, housenumber, street, city, state, postcode, country, lat, lng, region_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              row.text,
+              row.type,
+              row.housenumber,
+              row.street,
+              row.city,
+              row.state,
+              row.postcode,
+              row.country,
+              row.lat,
+              row.lng,
+              region.id,
+            ],
+          );
+        }
+      });
 
       imported += rows.length;
       offset += BATCH;
@@ -1334,10 +1413,6 @@ async function downloadAndImportGeocodingBundle(
         stage: 'geocoding',
       });
     }
-
-    // Rebuild FTS index
-    await appDb.execAsync("INSERT INTO geocoding_entries(geocoding_entries) VALUES('rebuild')");
-    await appDb.execAsync("INSERT INTO geocoding_trigram(geocoding_trigram) VALUES('rebuild')");
 
     // Update geocoding_size_bytes for the region
     const fileInfo = await FileSystem.getInfoAsync(gzPath);

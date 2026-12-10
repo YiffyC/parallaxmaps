@@ -26,6 +26,16 @@ describe('downloadStageLabel', () => {
     expect(downloadStageLabel(progress({ stage: 'complete' }))).toContain('complete');
   });
 
+  it('tells the address download from the address import, which reports no progress', () => {
+    expect(downloadStageLabel(progress({ stage: 'geocoding', percent: 30 }))).toBe(
+      'Downloading addresses…',
+    );
+    const importing = progress({ stage: 'geocoding', percent: 100 });
+    expect(downloadStageLabel(importing)).toBe('Importing addresses…');
+    // …and pulses instead of sitting at a frozen percentage.
+    expect(isFinishing(importing)).toBe(true);
+  });
+
   it('surfaces the error message', () => {
     const label = downloadStageLabel(progress({ stage: 'error', error: 'connection lost' }));
     expect(label).toContain('connection lost');

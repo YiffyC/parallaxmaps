@@ -25,11 +25,6 @@ import { t } from '../../i18n';
  *  tier-3 fallbacks get their turn. */
 const OSRM_TIMEOUT_MS = 8_000;
 
-/** OSRM has no transit costing; the tier is skipped for that mode. */
-export function isOsrmSupported(costing: CostingModel): boolean {
-  return costing !== 'transit';
-}
-
 function profileFor(costing: CostingModel): string | null {
   switch (costing) {
     case 'auto':

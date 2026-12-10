@@ -38,7 +38,6 @@ import { isFilterEmpty, mergeFilters } from '../../services/search/searchFilters
 import { parseSearchQuery } from '../../services/search/queryParser';
 import type { SearchStageMeta } from '../../services/search/searchSession';
 import { usePlaceSearch } from '../../hooks/usePlaceSearch';
-import { useGtfsLoadingBanner } from '../../hooks/useGtfsLoadingBanner';
 import { useVoiceSearch } from '../../hooks/useVoiceSearch';
 import { useOsmPoiStore } from '../../stores/osmPoiStore';
 import {
@@ -55,16 +54,16 @@ import {
 import { useMapStore } from '../../stores/mapStore';
 import { useNavigationStore } from '../../stores/navigationStore';
 import { useParkingStore } from '../../stores/parkingStore';
-import { useTransitStore } from '../../stores/transitStore';
 import { useStreetViewStore } from '../../stores/streetViewStore';
 import { computeRoute } from '../../services/routing/routingService';
 import { ensureOfflineRoutingForPoints } from '../../services/routing/offlineRouting';
+import { useIdleAutoCollapse } from '../../hooks/useIdleAutoCollapse';
+import { ensureRouteLocationPermission, getRouteOrigin } from '../../services/routing/routeOrigin';
+import { logDiagnostic } from '../../services/diagnostics/diagnosticsLog';
 import { buildRouteAlternatives } from '../../services/routing/routeAlternatives';
 import type { ValhallaRoute } from '../../models/route';
-import { planTransitTrip } from '../../services/transit/transitRoutingService';
 import { fetchRouteTrafficEtaIfUnsaved } from '../../services/traffic/tomtomRouteEta';
 import { seedRoutePreviewTrafficEta } from '../../services/traffic/routePreviewEta';
-import { TransitDirectionsPanel } from './TransitDirectionsPanel';
 import { TransportModeSelector, type TransportMode } from './TransportModeSelector';
 import { CategoryPills } from './CategoryPills';
 import { type OsmPoi } from '../../services/poi/osmFetcher';
@@ -73,9 +72,7 @@ import {
   type ChargingStation,
 } from '../../services/poi/openChargeMapService';
 import { resolveSearchCategories } from '../../services/poi/categoryResolver';
-import { searchOtpStops, fetchOtpRoutesAtStop } from '../../services/transit/otpEndpointRegistry';
 import { formatDistance } from '../../utils/units';
-import { shouldOfferParkAndRide, planParkAndRide } from '../../services/routing/parkAndRideService';
 import { decodePolyline } from '../../utils/polyline';
 import { useTrafficStore } from '../../stores/trafficStore';
 import { fetchRouteTrafficImmediate } from '../../services/traffic/trafficFlowService';
@@ -83,7 +80,6 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { ETA_COLOR_GREEN } from '../../services/traffic/routeTrafficService';
 import { getRouteTrafficColor } from '../../services/traffic/routeTrafficCache';
 import type { GeocodingEntry } from '../../models/geocoding';
-import type { ParkAndRideResult } from '../../services/routing/parkAndRideService';
 import {
   applySearchView,
   destinationToGeocodingResult,
@@ -99,6 +95,7 @@ import { HORIZON_POLICIES, horizonFetchRadiusDeg } from '../../services/search/s
 import { unifiedSearch } from '../../services/search/unifiedSearch';
 import { resolveSearchCamera } from '../../utils/searchCamera';
 import { t } from '@/i18n';
+import { RouteRegionOffer } from '../regions/RouteRegionOffer';
 
 /** Cap on POIs a quick-category pill returns (list rows + map pins). */
 const CATEGORY_RESULT_LIMIT = 60;
@@ -258,8 +255,7 @@ type PanelMode =
   | 'setting-work'
   | 'setting-pin'
   | 'location'
-  | 'route-preview'
-  | 'transit-preview';
+  | 'route-preview';
 
 interface FloatingSearchPanelProps {
   /** Extra bottom offset so it doesn't overlap the locate button */
@@ -278,7 +274,16 @@ interface FloatingSearchPanelProps {
   onLocatePress?: () => void;
   /** When true, renders as an embedded panel (no absolute positioning, no map controls, no profile/bookmark buttons) */
   embedded?: boolean;
+  /**
+   * While driving: fold the idle sheet (search, favourites, recents) after
+   * {@link IDLE_SHEET_AUTO_COLLAPSE_MS} without a touch, so it does not cover
+   * the road. Searching, a selected place and route preview are never folded.
+   */
+  autoCollapseWhenIdle?: boolean;
 }
+
+/** Idle-sheet auto-collapse delay while driving. */
+export const IDLE_SHEET_AUTO_COLLAPSE_MS = 5_000;
 
 // ─────────────────────────────────────────────
 // Map controls column — layers toggle + locate button anchored above the panel
@@ -286,16 +291,12 @@ interface FloatingSearchPanelProps {
 function LayersCardContent({
   trafficVisible,
   onTrafficToggle,
-  transitVisible,
-  onTransitToggle,
   streetViewVisible,
   onStreetViewToggle,
   isDark,
 }: {
   trafficVisible: boolean;
   onTrafficToggle: (v: boolean) => void;
-  transitVisible: boolean;
-  onTransitToggle: (v: boolean) => void;
   streetViewVisible: boolean;
   onStreetViewToggle: (v: boolean) => void;
   isDark: boolean;
@@ -386,18 +387,6 @@ function LayersCardContent({
         />
       </View>
 
-      {/* Transit toggle */}
-      <View style={ctrlStyles.cardDivider} />
-      <View style={ctrlStyles.cardRow}>
-        <Ionicons name="bus" size={18} color="#1A5BA5" style={ctrlStyles.cardRowIcon} />
-        <Text style={[ctrlStyles.cardRowLabel, { color: textColor }]}>{t('Transit')}</Text>
-        <Switch
-          value={transitVisible}
-          onValueChange={onTransitToggle}
-          trackColor={{ false: '#555', true: '#007AFF' }}
-        />
-      </View>
-
       {/* Street View coverage toggle */}
       <View style={ctrlStyles.cardDivider} />
       <View style={ctrlStyles.cardRow}>
@@ -459,8 +448,6 @@ export function MapControlsColumn({
   const [layersOpen, setLayersOpen] = useState(false);
   const trafficLayerVisible = useMapStore((s) => s.trafficLayerVisible);
   const setTrafficLayerVisible = useMapStore((s) => s.setTrafficLayerVisible);
-  const transitLayerVisible = useTransitStore((s) => s.transitLayerVisible);
-  const setTransitLayerVisible = useTransitStore((s) => s.setTransitLayerVisible);
   const streetViewLayerVisible = useStreetViewStore((s) => s.streetViewLayerVisible);
   const setStreetViewLayerVisible = useStreetViewStore((s) => s.setStreetViewLayerVisible);
   const parkingSpot = useParkingStore((s) => s.spot);
@@ -486,8 +473,6 @@ export function MapControlsColumn({
           <LayersCardContent
             trafficVisible={trafficLayerVisible}
             onTrafficToggle={setTrafficLayerVisible}
-            transitVisible={transitLayerVisible}
-            onTransitToggle={setTransitLayerVisible}
             streetViewVisible={streetViewLayerVisible}
             onStreetViewToggle={setStreetViewLayerVisible}
             isDark={isDark}
@@ -680,6 +665,7 @@ export function FloatingSearchPanel({
   profileIcon = 'person',
   onLocatePress,
   embedded = false,
+  autoCollapseWhenIdle = false,
 }: FloatingSearchPanelProps) {
   const { colors, isDark } = useTheme();
   const { showToast } = useToast();
@@ -711,11 +697,6 @@ export function FloatingSearchPanel({
   }, [routePreviewGeometry, normalizedSegments]);
   const routePreviewWaypoints = useNavigationStore((s) => s.routePreviewWaypoints);
   const setRoutePreviewWaypoints = useNavigationStore((s) => s.setRoutePreviewWaypoints);
-  const transitDirectionsActive = useTransitStore((s) => s.directionsActive);
-  const transitLayerVisible = useTransitStore((s) => s.transitLayerVisible);
-  const isLoadingLines = useTransitStore((s) => s.isLoadingLines);
-  // Transit GTFS loading banner, auto-dismissed after 15s.
-  const gtfsLoadingAgency = useGtfsLoadingBanner();
 
   const [mode, setMode] = useState<PanelMode>('idle');
   const [results, setResults] = useState<GeocodingResult[]>([]);
@@ -724,13 +705,10 @@ export function FloatingSearchPanel({
   const [selectedResult, setSelectedResult] = useState<GeocodingResult | null>(null);
   const [isRouting, setIsRouting] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
-  const [isTransitRouting, setIsTransitRouting] = useState(false);
   // The sidebar starts with Recents expanded (it has the room); phones keep the
   // collapsed one-row list.
   const [recentsExpanded, setRecentsExpanded] = useState(embedded);
   const [transportMode, setTransportMode] = useState<TransportMode>('drive');
-  const [showParkAndRide, setShowParkAndRide] = useState(false);
-  const [parkAndRideResult, setParkAndRideResult] = useState<ParkAndRideResult | null>(null);
   const [showSearchThisArea, setShowSearchThisArea] = useState(false);
   const [addingStop, setAddingStop] = useState(false);
   const [stopSearchResults, setStopSearchResults] = useState<UnifiedSearchResult[]>([]);
@@ -794,10 +772,6 @@ export function FloatingSearchPanel({
   const unifiedResultsRef = useRef<UnifiedSearchResult[]>([]);
   /** Ranked result per row id, so rows keep distance/rating/open-now. */
   const searchMetaRef = useRef<Map<string, UnifiedSearchResult>>(new Map());
-  const stationResultsRef = useRef<GeocodingResult[]>([]);
-  /** Query whose auxiliary transit (OTP) search is active. */
-  const auxQueryRef = useRef('');
-  const auxAbortRef = useRef<AbortController | null>(null);
   /** Generation counter for the direct Overpass category-pill flow. */
   const categorySearchGenRef = useRef(0);
   /** Aborts the in-flight category-pill search when it is superseded. */
@@ -829,55 +803,42 @@ export function FloatingSearchPanel({
           unifiedResultsRef.current[i],
         ]),
       );
-      const stationResults = stationResultsRef.current;
-      const stationNames = new Set(stationResults.map((s) => s.entry.text.toLowerCase()));
-      const filteredUnified = unifiedResults.filter(
-        (r) => !stationNames.has(r.entry.text.toLowerCase()),
-      );
-
-      // Ranked order, best first: transit stations are a deliberate boost, then
-      // the place rows ordered around where the user is looking. Proximity
+      // Ranked order, best first: the place rows ordered around where the user
+      // is looking. Proximity
       // ordering puts the local branches first and drops the distant tail.
       const bounds = useOsmPoiStore.getState().viewportBounds;
       const anchor = bounds
         ? { lat: (bounds.minLat + bounds.maxLat) / 2, lng: (bounds.minLng + bounds.maxLng) / 2 }
         : userLocationRef.current;
-      const displayedResults = [
-        ...stationResults,
-        ...preferNearbyResults(
-          filteredUnified,
-          anchor,
-          fitPlanRef.current ?? createQueryPlan(viewQueryRef.current),
-        ),
-      ];
+      const displayedResults = preferNearbyResults(
+        unifiedResults,
+        anchor,
+        fitPlanRef.current ?? createQueryPlan(viewQueryRef.current),
+      );
       // Keep the unfiltered merge: a filter/sort change re-applies locally (see
       // the effect below) instead of re-running the search.
       mergedRowsRef.current = displayedResults;
       setResults(orderForView(displayedResults));
 
-      const mapPois: OsmPoi[] = displayedResults
-        .filter((result) => result.entry.type !== 'station')
-        .map(
-          (result) =>
-            result.poi ?? {
-              id: result.entry.id,
-              lat: result.entry.lat,
-              lng: result.entry.lng,
-              name: result.entry.text,
-              type: 'amenity',
-              subtype: 'place',
-              tags: {
-                ...(result.entry.street ? { 'addr:street': result.entry.street } : {}),
-                ...(result.entry.housenumber
-                  ? { 'addr:housenumber': result.entry.housenumber }
-                  : {}),
-                ...(result.entry.city ? { 'addr:city': result.entry.city } : {}),
-                ...(result.entry.state ? { 'addr:state': result.entry.state } : {}),
-                ...(result.entry.postcode ? { 'addr:postcode': result.entry.postcode } : {}),
-                ...(result.entry.country ? { 'addr:country': result.entry.country } : {}),
-              },
+      const mapPois: OsmPoi[] = displayedResults.map(
+        (result) =>
+          result.poi ?? {
+            id: result.entry.id,
+            lat: result.entry.lat,
+            lng: result.entry.lng,
+            name: result.entry.text,
+            type: 'amenity',
+            subtype: 'place',
+            tags: {
+              ...(result.entry.street ? { 'addr:street': result.entry.street } : {}),
+              ...(result.entry.housenumber ? { 'addr:housenumber': result.entry.housenumber } : {}),
+              ...(result.entry.city ? { 'addr:city': result.entry.city } : {}),
+              ...(result.entry.state ? { 'addr:state': result.entry.state } : {}),
+              ...(result.entry.postcode ? { 'addr:postcode': result.entry.postcode } : {}),
+              ...(result.entry.country ? { 'addr:country': result.entry.country } : {}),
             },
-        );
+          },
+      );
 
       if (mapPois.length > 0) {
         // Always refresh the suggestion pins so the list and map stay in sync.
@@ -940,53 +901,12 @@ export function FloatingSearchPanel({
     setResults(orderForView(mergedRowsRef.current));
   }, [searchFilters, searchSort, orderForView]);
 
-  const startAuxiliarySearch = useCallback(
-    (text: string) => {
-      auxAbortRef.current?.abort();
-      const controller = new AbortController();
-      auxAbortRef.current = controller;
-      // Transit stops are viewport-dependent: query them around the camera, not
-      // the last programmatic move. Apple Maps POIs now come from the unified
-      // engine (source `mapkit`) so every consumer ranks the same candidates.
-      const { lat, lng } = liveViewportContext();
-
-      void searchOtpStops(text, lat, lng)
-        .catch(() => [] as Array<{ name: string; lat: number; lon: number; id: string }>)
-        .then((otpStops) => {
-          if (auxAbortRef.current !== controller || controller.signal.aborted) return;
-
-          stationResultsRef.current = otpStops.map((s, i) => ({
-            entry: {
-              id: -(1_000_000 + i),
-              text: s.name,
-              type: 'station' as const,
-              housenumber: null,
-              street: null,
-              city: null,
-              state: null,
-              postcode: null,
-              country: null,
-              lat: s.lat,
-              lng: s.lon,
-              otpStopId: s.id,
-            },
-            rank: 100 + i,
-          }));
-
-          applyMergedResults(fitResultsOnEmitRef.current);
-        });
-    },
-    [applyMergedResults],
-  );
-
   const handleUnifiedEmission = useCallback(
     (emitted: UnifiedSearchResult[], meta: SearchStageMeta) => {
       const text = meta.query;
 
       if (text.length < 2) {
         unifiedResultsRef.current = [];
-        stationResultsRef.current = [];
-        auxQueryRef.current = '';
         mergedRowsRef.current = [];
         viewQueryRef.current = '';
         horizonRef.current = null;
@@ -1004,14 +924,6 @@ export function FloatingSearchPanel({
       // (or this emission was a local fallback), in which case the framing
       // falls back to the pins' own bounds.
       if (meta.horizon) horizonRef.current = meta.horizon;
-
-      // First emission for a new query starts the auxiliary transit search so
-      // it runs alongside the rest of the unified pipeline.
-      if (text !== auxQueryRef.current) {
-        auxQueryRef.current = text;
-        stationResultsRef.current = [];
-        startAuxiliarySearch(text);
-      }
 
       if (!meta.final) {
         // Staged rows go through the same proximity + filter view as the final
@@ -1033,12 +945,12 @@ export function FloatingSearchPanel({
       }
 
       applyMergedResults(fitResultsOnEmitRef.current);
-      // A submit frames the results once; later emissions (aux transit/MapKit
+      // A submit frames the results once; later emissions (MapKit
       // results, refetches) must not move the camera again.
       fitResultsOnEmitRef.current = false;
       useOsmPoiStore.getState().setIsCategorySearching(false);
     },
-    [applyMergedResults, startAuxiliarySearch],
+    [applyMergedResults],
   );
 
   const {
@@ -1142,6 +1054,14 @@ export function FloatingSearchPanel({
 
   // Track keyboard height so the panel stays above the keyboard
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  // Driving: fold the idle sheet after a few seconds without a touch. Any touch
+  // on the sheet restarts the delay.
+  const noteSheetTouch = useIdleAutoCollapse(
+    autoCollapseWhenIdle && !embedded && !minimized && mode === 'idle' && keyboardHeight === 0,
+    collapsePanel,
+    IDLE_SHEET_AUTO_COLLAPSE_MS,
+  );
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
@@ -1317,12 +1237,6 @@ export function FloatingSearchPanel({
   const dismissSearch = useCallback(() => {
     Keyboard.dismiss();
     setMode('idle');
-    auxAbortRef.current?.abort();
-    // `handleUnifiedEmission` only re-runs the auxiliary (transit/MapKit) search
-    // when the query text changes. Clearing it here means searching the same
-    // words again after a dismiss fetches transit stops for the current viewport
-    // instead of reusing the ones from wherever the last search ran.
-    auxQueryRef.current = '';
     clearSearch();
     setResults([]);
     mergedRowsRef.current = [];
@@ -1483,10 +1397,8 @@ export function FloatingSearchPanel({
     searchAnchorRef.current = null;
     anchorPendingRef.current = false;
     // Re-running the same query must not refit the camera (the user picked the
-    // area) and must invalidate the viewport-dependent auxiliary results
-    // (transit stops, MapKit nearby) instead of reusing the previous area's.
+    // area).
     fitResultsOnEmitRef.current = false;
-    auxQueryRef.current = '';
     if (activeCategory && activeCategoryQueryRef.current) {
       runCategorySearch(activeCategory, activeCategoryQueryRef.current, false);
       return;
@@ -1500,7 +1412,6 @@ export function FloatingSearchPanel({
     setSelectedResult(null);
     setSelectedLocation(null);
     clearRoutePreview();
-    useTransitStore.getState().clearTransitPlan();
     setRouteError(null);
   }, [setSelectedLocation, clearRoutePreview]);
 
@@ -1586,35 +1497,6 @@ export function FloatingSearchPanel({
       // store keeps overriding the viewport POIs and MapView skips every fetch.
       useOsmPoiStore.getState().clearCategorySearch();
 
-      // Transit station — open the transit stop card directly
-      if (result.entry.type === 'station') {
-        navigateToResult(result);
-        // Fetch routes from OTP so the stop card shows route badges + departures
-        const otpId = result.entry.otpStopId;
-        const routesPromise = otpId
-          ? fetchOtpRoutesAtStop(otpId, result.entry.lat, result.entry.lng)
-          : Promise.resolve([]);
-        routesPromise
-          .then((routes) => {
-            useTransitStore.getState().setSelectedStop({
-              name: result.entry.text,
-              lat: result.entry.lat,
-              lon: result.entry.lng,
-              routes,
-            });
-          })
-          .catch(() => {
-            useTransitStore.getState().setSelectedStop({
-              name: result.entry.text,
-              lat: result.entry.lat,
-              lon: result.entry.lng,
-              routes: [],
-            });
-          });
-        setMode('idle');
-        return;
-      }
-
       navigateToResult(result);
 
       // Always open the place card for a selected result. Directions are only
@@ -1643,24 +1525,34 @@ export function FloatingSearchPanel({
       setMode('location');
       setIsRouting(true);
       setRouteError(null);
-      setParkAndRideResult(null);
+      // Step timings for the whole tap → preview path, logged below: the
+      // cascade alone took 277 ms while the user waited ~40 s (2026-12-09).
+      const steps: Record<string, number | string> = {};
+      let stepAt = Date.now();
+      const step = (name: string) => {
+        const now = Date.now();
+        steps[name] = now - stepAt;
+        stepAt = now;
+      };
+      const requestedAt = stepAt;
       try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') {
+        const granted = await ensureRouteLocationPermission();
+        step('permissionMs');
+        if (!granted) {
           setRouteError('Location permission required');
           return;
         }
-        const pos = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-
-        const origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        const { lat, lng, source } = await getRouteOrigin();
+        step('originMs');
+        steps.originSource = source;
+        const origin = { lat, lng };
         const currentWaypoints = useNavigationStore.getState().routePreviewWaypoints;
         const allPoints = [origin, ...currentWaypoints, dest];
 
         // Load the downloaded routing graph covering this route first, so the
         // native engine serves it instead of a slow online request.
         await ensureOfflineRoutingForPoints(allPoints);
+        step('graphMs');
 
         const routePrefs = useSettingsStore.getState().routePreferences;
         const routes = await computeRoute(allPoints, costing, {
@@ -1668,6 +1560,11 @@ export function FloatingSearchPanel({
           avoidHighways: routePrefs.avoidHighways,
           avoidFerries: routePrefs.avoidFerries,
           alternates: 2,
+        });
+        step('computeMs');
+        logDiagnostic('routing', 'info', 'route request', {
+          ...steps,
+          totalMs: Date.now() - requestedAt,
         });
 
         if (!routes.length) {
@@ -1689,11 +1586,6 @@ export function FloatingSearchPanel({
         const routeCoords = decodePolyline(routes[0].geometry);
         fetchRouteTrafficImmediate(routeCoords);
 
-        // Check if park-and-ride should be offered (runs in background)
-        shouldOfferParkAndRide(pos.coords.latitude, pos.coords.longitude)
-          .then((result) => setShowParkAndRide(result.offered))
-          .catch(() => setShowParkAndRide(false));
-
         // Fetch the traffic-adjusted ETA in the background — car only, since
         // TomTom traffic is meaningless for walking/cycling.
         if (costing === 'auto') {
@@ -1714,114 +1606,6 @@ export function FloatingSearchPanel({
     [setRoutePreview, setFitBounds],
   );
 
-  // ── Transit Directions ───────────────────────
-  const handleTransitDirections = useCallback(async () => {
-    if (!selectedResult) return;
-    setIsTransitRouting(true);
-    setRouteError(null);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setRouteError('Location permission required');
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const origin = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      const dest = {
-        lat: selectedResult.entry.lat,
-        lng: selectedResult.entry.lng,
-        name: selectedResult.entry.text,
-      };
-
-      const timeState = useTransitStore.getState();
-      const itineraries = await planTransitTrip({
-        from: origin,
-        to: dest,
-        modes: timeState.enabledModes,
-        departureTime: timeState.departureTime?.toISOString(),
-        isDepartAt: timeState.isDepartAt,
-      });
-
-      if (itineraries.length === 0) {
-        setRouteError('No transit routes found');
-        return;
-      }
-
-      useTransitStore.getState().setTransitOrigin(origin);
-      useTransitStore.getState().setTransitDestination(dest);
-      useTransitStore.getState().setItineraries(itineraries);
-      useTransitStore.getState().setTransitLayerVisible(true);
-
-      // Fit map to first itinerary
-      const it = itineraries[0];
-      let minLat = 90,
-        maxLat = -90,
-        minLng = 180,
-        maxLng = -180;
-      for (const leg of it.legs) {
-        for (const place of [leg.from, leg.to]) {
-          if (place.lat < minLat) minLat = place.lat;
-          if (place.lat > maxLat) maxLat = place.lat;
-          if (place.lon < minLng) minLng = place.lon;
-          if (place.lon > maxLng) maxLng = place.lon;
-        }
-      }
-      setFitBounds([minLng, minLat, maxLng, maxLat]);
-      setMode('transit-preview');
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setRouteError(msg || 'Transit routing failed');
-    } finally {
-      setIsTransitRouting(false);
-    }
-  }, [selectedResult, setFitBounds]);
-
-  // ── Park-and-ride routing ────────────────────
-  const handleParkAndRide = useCallback(async () => {
-    if (!selectedResult) return;
-    setIsRouting(true);
-    setRouteError(null);
-    setParkAndRideResult(null);
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        setRouteError('Location permission required');
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
-      const result = await planParkAndRide(
-        pos.coords.latitude,
-        pos.coords.longitude,
-        selectedResult.entry.lat,
-        selectedResult.entry.lng,
-      );
-      setParkAndRideResult(result);
-
-      // Show the driving leg on the map as route preview
-      const dest = {
-        lat: selectedResult.entry.lat,
-        lng: selectedResult.entry.lng,
-        name: selectedResult.entry.text,
-      };
-      setRoutePreview(result.drivingLeg, [], dest, 'auto');
-      if (result.drivingLeg.boundingBox) setFitBounds(result.drivingLeg.boundingBox);
-      setMode('route-preview');
-
-      // Fetch traffic data for the park-and-ride driving leg
-      const routeCoords = decodePolyline(result.drivingLeg.geometry);
-      fetchRouteTrafficImmediate(routeCoords);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setRouteError(msg || 'Park & Ride routing failed');
-    } finally {
-      setIsRouting(false);
-    }
-  }, [selectedResult, setRoutePreview, setFitBounds]);
-
   // ── Transport mode change handler ──────────
   const handleTransportModeChange = useCallback(
     (newMode: TransportMode) => {
@@ -1835,7 +1619,6 @@ export function FloatingSearchPanel({
 
       clearRoutePreview();
       setRouteError(null);
-      setParkAndRideResult(null);
 
       switch (newMode) {
         case 'drive':
@@ -1847,21 +1630,9 @@ export function FloatingSearchPanel({
         case 'bicycle':
           performDirections(dest, 'bicycle');
           break;
-        case 'transit':
-          handleTransitDirections();
-          break;
-        case 'park-and-ride':
-          handleParkAndRide();
-          break;
       }
     },
-    [
-      selectedResult,
-      performDirections,
-      handleTransitDirections,
-      handleParkAndRide,
-      clearRoutePreview,
-    ],
+    [selectedResult, performDirections, clearRoutePreview],
   );
 
   // Handle directions triggered from the POI detail screen
@@ -1897,14 +1668,9 @@ export function FloatingSearchPanel({
       setIsRouting(true);
       setRouteError(null);
       try {
-        const pos = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-        const allPoints = [
-          { lat: pos.coords.latitude, lng: pos.coords.longitude },
-          ...waypoints,
-          dest,
-        ];
+        const { lat, lng } = await getRouteOrigin();
+        const allPoints = [{ lat, lng }, ...waypoints, dest];
+        await ensureOfflineRoutingForPoints(allPoints);
         const routePrefs = useSettingsStore.getState().routePreferences;
         const routes = await computeRoute(allPoints, costing, {
           avoidTolls: routePrefs.avoidTolls,
@@ -2279,9 +2045,6 @@ export function FloatingSearchPanel({
     handleFocus();
   }, [minimized, expandPanel, handleFocus]);
 
-  // ── Hide when transit directions panel is active ──
-  if (transitDirectionsActive) return null;
-
   // ── Location detail view (Apple Maps style) ──
   if (mode === 'location' && selectedResult) {
     const entry = selectedResult.entry;
@@ -2314,7 +2077,6 @@ export function FloatingSearchPanel({
             <TransportModeSelector
               selected={transportMode}
               onSelect={handleTransportModeChange}
-              showParkAndRide={showParkAndRide}
               isDark={isDark}
             />
           </View>
@@ -2416,16 +2178,16 @@ export function FloatingSearchPanel({
             <TouchableOpacity
               style={st.directionsBtn}
               onPress={() => handleTransportModeChange(transportMode)}
-              disabled={isRouting || isTransitRouting}
+              disabled={isRouting}
               activeOpacity={0.85}
             >
-              {isRouting || isTransitRouting ? (
+              {isRouting ? (
                 <ActivityIndicator color="#fff" size="small" />
               ) : (
                 <Ionicons name="navigate" size={20} color="#fff" />
               )}
               <Text style={st.directionsBtnText}>
-                {isRouting || isTransitRouting ? t('Routing…') : t('Directions')}
+                {isRouting ? t('Routing…') : t('Directions')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -2441,11 +2203,10 @@ export function FloatingSearchPanel({
   // ── Route preview view ────────────────────────
   if (mode === 'route-preview' && routePreview && selectedResult) {
     const entry = selectedResult.entry;
-    // The TomTom traffic ETA is car-only; walking/cycling/transit must use the
-    // mode's own duration instead.
-    const displayEtaSeconds = parkAndRideResult
-      ? parkAndRideResult.totalDurationSeconds
-      : routePreviewCosting === 'auto'
+    // The TomTom traffic ETA is car-only; walking/cycling must use the mode's
+    // own duration instead.
+    const displayEtaSeconds =
+      routePreviewCosting === 'auto'
         ? (routePreviewTrafficEta ?? routePreview.summary.durationSeconds)
         : routePreview.summary.durationSeconds;
 
@@ -2495,7 +2256,6 @@ export function FloatingSearchPanel({
             <TransportModeSelector
               selected={transportMode}
               onSelect={handleTransportModeChange}
-              showParkAndRide={showParkAndRide}
               isDark={isDark}
             />
           </View>
@@ -2560,26 +2320,6 @@ export function FloatingSearchPanel({
                   </TouchableOpacity>
                 );
               })}
-            </View>
-          )}
-
-          {/* Park-and-ride summary */}
-          {parkAndRideResult && transportMode === 'park-and-ride' && (
-            <View style={st.parkAndRideSummary}>
-              <View style={st.parkAndRideLeg}>
-                <Ionicons name="car" size={14} color={isDark ? '#409CFF' : '#007AFF'} />
-                <Text style={[st.parkAndRideText, { color: textColor }]}>
-                  Drive to {parkAndRideResult.stationName} (
-                  {formatDuration(parkAndRideResult.drivingLeg.summary.durationSeconds)})
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={12} color={subColor} />
-              <View style={st.parkAndRideLeg}>
-                <Ionicons name="train" size={14} color={isDark ? '#409CFF' : '#007AFF'} />
-                <Text style={[st.parkAndRideText, { color: textColor }]}>
-                  Transit ({formatDuration(parkAndRideResult.transitLeg.duration)})
-                </Text>
-              </View>
             </View>
           )}
 
@@ -2722,6 +2462,9 @@ export function FloatingSearchPanel({
             />
           )}
 
+          {/* Packs this route crosses that are not on the device */}
+          <RouteRegionOffer />
+
           {/* Navigate CTA */}
           <View style={st.locActions}>
             <TouchableOpacity
@@ -2738,43 +2481,11 @@ export function FloatingSearchPanel({
     );
   }
 
-  // ── Transit preview view ────────────────────
-  if (mode === 'transit-preview') {
-    return (
-      <View style={rootStyle} pointerEvents="box-none">
-        {!embedded && <MapControlsColumn isDark={isDark} onLocatePress={onLocatePress} />}
-        <GlassPanel style={[st.panel, embedded && st.embeddedPanel]}>
-          {!embedded && <View style={styles.handle} />}
-          <TransitDirectionsPanel
-            onClose={() => {
-              useTransitStore.getState().clearTransitPlan();
-              setMode('idle');
-            }}
-          />
-        </GlassPanel>
-      </View>
-    );
-  }
-
   // ── Minimized pill (Apple Maps style) ──────────
   if (minimized && !embedded) {
     return (
       <View style={[styles.root, { bottom: panelBottom }]} pointerEvents="box-none">
         <MapControlsColumn isDark={isDark} onLocatePress={onLocatePress} />
-        {gtfsLoadingAgency && (
-          <View style={styles.gtfsLoadingBanner} pointerEvents="none">
-            <ActivityIndicator size="small" color="#FFFFFF" />
-            <Text style={styles.gtfsLoadingText}>
-              Loading transit data from {gtfsLoadingAgency}…
-            </Text>
-          </View>
-        )}
-        {transitLayerVisible && isLoadingLines && !gtfsLoadingAgency && (
-          <View style={styles.gtfsLoadingBanner} pointerEvents="none">
-            <ActivityIndicator size="small" color="#FFFFFF" />
-            <Text style={styles.gtfsLoadingText}>{t('Loading transit...')}</Text>
-          </View>
-        )}
         <GestureDetector gesture={collapseGesture}>
           <View>
             {/* Subtle handle above the pill */}
@@ -2913,22 +2624,12 @@ export function FloatingSearchPanel({
           </TouchableOpacity>
         </View>
       )}
-      <View style={rootStyle} pointerEvents="box-none">
+      <View
+        style={rootStyle}
+        pointerEvents="box-none"
+        onTouchStart={autoCollapseWhenIdle ? noteSheetTouch : undefined}
+      >
         {!embedded && <MapControlsColumn isDark={isDark} onLocatePress={onLocatePress} />}
-        {gtfsLoadingAgency && (
-          <View style={styles.gtfsLoadingBanner} pointerEvents="none">
-            <ActivityIndicator size="small" color="#FFFFFF" />
-            <Text style={styles.gtfsLoadingText}>
-              Loading transit data from {gtfsLoadingAgency}…
-            </Text>
-          </View>
-        )}
-        {transitLayerVisible && isLoadingLines && !gtfsLoadingAgency && (
-          <View style={styles.gtfsLoadingBanner} pointerEvents="none">
-            <ActivityIndicator size="small" color="#FFFFFF" />
-            <Text style={styles.gtfsLoadingText}>{t('Loading transit...')}</Text>
-          </View>
-        )}
 
         {/* ── Category pills — floating quick search shortcuts ── */}
         {mode === 'idle' && !minimized && !embedded && (
@@ -3486,27 +3187,6 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors'], isDark: boo
       fontSize: 11,
       marginTop: 1,
     },
-    parkAndRideSummary: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      marginHorizontal: spacing.md,
-      marginBottom: spacing.xs,
-      paddingVertical: spacing.xs,
-      paddingHorizontal: spacing.sm,
-      borderRadius: borderRadius.md,
-      borderCurve: 'continuous',
-      backgroundColor: isDark ? 'rgba(64,156,255,0.1)' : 'rgba(0,122,255,0.06)',
-    },
-    parkAndRideLeg: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    parkAndRideText: {
-      ...typography.caption,
-      fontWeight: '500',
-    },
   });
 
 const styles = StyleSheet.create({
@@ -3794,23 +3474,5 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     paddingVertical: 6,
     paddingHorizontal: 4,
-  },
-  gtfsLoadingBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(0,0,0,0.72)',
-    borderRadius: borderRadius.md,
-    borderCurve: 'continuous',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    marginBottom: 6,
-    alignSelf: 'stretch',
-  },
-  gtfsLoadingText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '500',
   },
 });

@@ -112,3 +112,19 @@ export function resolveSpeedLimitMph(
 
   return null;
 }
+
+/** How often the navigation screen samples GPS speed (ms). */
+export const SPEED_SAMPLE_MS = 250;
+
+const KMH_PER_MPH = 1.609344;
+
+/**
+ * True when two speeds (mph) show the same number in both units, so a faster
+ * sampling rate does not re-render the screen for an invisible change.
+ */
+export function sameDisplayedSpeed(a: number | null, b: number | null): boolean {
+  if (a == null || b == null) return a === b;
+  return (
+    Math.round(a) === Math.round(b) && Math.round(a * KMH_PER_MPH) === Math.round(b * KMH_PER_MPH)
+  );
+}

@@ -308,3 +308,111 @@ export async function countSearchDocs(kinds?: SearchDocKind[]): Promise<number> 
     return 0;
   }
 }
+
+/** A town or village reconstructed from the address rows that name it. */
+export interface LocalLocality {
+  /** Stable negative-safe id derived from the name (no OSM/GeoNames id exists). */
+  id: number;
+  name: string;
+  /** Centroid of the sampled addresses. */
+  lat: number;
+  lng: number;
+  /** Addresses sampled for this locality: a rough size proxy. */
+  addressCount: number;
+  regionId: string | null;
+}
+
+/** Addresses sampled per query before grouping: bounds the cost of a short
+ *  prefix ("pa") that matches a whole metro. */
+const LOCALITY_SAMPLE_ROWS = 3000;
+
+/** Lower-case, strip accents, treat hyphens/apostrophes as spaces. */
+export function normalizeLocalityName(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[-'’]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function localityId(key: string): number {
+  // FNV-1a, offset past the GeoNames id range so the two never collide.
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return 2_000_000_000 + ((hash >>> 0) % 100_000_000);
+}
+
+/**
+ * Towns and villages matching a query, from the downloaded address index.
+ *
+ * Region packs carry no `place=town/village` nodes, and the bundled city list
+ * stops at the ~6k largest cities, so "Jouy-en-Josas" resolved to nothing
+ * offline. Address, place and POI rows name their commune, though: grouping the
+ * matching rows by `city` gives the locality and a usable centroid, on-device.
+ * Addresses alone were not enough — a village like Poil (Nièvre) has a single
+ * row, filed as a place.
+ *
+ * Only localities whose name starts with the query (accent/hyphen-insensitive)
+ * are returned, nearest and best-covered first.
+ */
+export async function searchLocalLocalities(
+  query: string,
+  anchor?: { lat: number; lng: number },
+  limit = 5,
+): Promise<LocalLocality[]> {
+  const normalizedQuery = normalizeLocalityName(query);
+  if (normalizedQuery.length < 3) return [];
+  const match = buildMatchQuery(normalizedQuery);
+  if (!match) return [];
+
+  try {
+    const db = await getDatabase();
+    const rows = await db.getAllAsync<{
+      city: string;
+      n: number;
+      lat: number;
+      lng: number;
+      region_id: string | null;
+    }>(
+      `SELECT city, COUNT(*) AS n, AVG(lat) AS lat, AVG(lng) AS lng, MAX(region_id) AS region_id
+         FROM (SELECT d.city, d.lat, d.lng, d.region_id
+                 FROM search_docs_fts f CROSS JOIN search_docs d ON d.id = f.rowid
+                WHERE search_docs_fts MATCH ? AND d.kind IN ('address', 'admin', 'poi') AND d.city IS NOT NULL AND d.city <> ''
+                LIMIT ?)
+        GROUP BY lower(replace(city, '-', ' '))`,
+      [`city : (${match})`, LOCALITY_SAMPLE_ROWS],
+    );
+
+    const byKey = new Map<string, LocalLocality>();
+    for (const row of rows) {
+      const key = normalizeLocalityName(row.city);
+      if (!key.startsWith(normalizedQuery)) continue;
+      const existing = byKey.get(key);
+      if (existing && existing.addressCount >= row.n) continue;
+      byKey.set(key, {
+        id: localityId(key),
+        name: row.city,
+        lat: row.lat,
+        lng: row.lng,
+        addressCount: row.n,
+        regionId: row.region_id,
+      });
+    }
+
+    const score = (place: LocalLocality): number => {
+      const key = normalizeLocalityName(place.name);
+      let s = key === normalizedQuery ? 0 : 10 + (key.length - normalizedQuery.length);
+      if (anchor) s += Math.hypot(place.lat - anchor.lat, place.lng - anchor.lng);
+      return s - Math.log10(place.addressCount + 1);
+    };
+    return [...byKey.values()].sort((a, b) => score(a) - score(b)).slice(0, Math.max(1, limit));
+  } catch {
+    // Index unavailable or pre-migration DB: no localities, never a failure.
+    return [];
+  }
+}
