@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "1037e246fb7d1b81b80841019e3753fddb504a98",
+  "packages": {
+    ".": {
+      "release-type": "node",
+      "package-name": "parallax-maps",
+      "changelog-path": "CHANGELOG.md",
+      "include-v-in-tag": true,
+      "extra-files": [{ "type": "json", "path": "app.json", "jsonpath": "$.expo.version" }]
+    }
+  }
+}

@@ -162,19 +162,16 @@ platform :ios do
   # hard-codes CFBundleShortVersionString, so bumping app.json alone does not
   # change the binary unless the project is regenerated with `expo prebuild`.
   private_lane :verify_version_alignment do
+    # app.json is bumped by release-please; copy it into Info.plist and
+    # MARKETING_VERSION so the shipped binary carries the released version.
+    Dir.chdir("..") { sh("node", "scripts/sync-ios-version.mjs") }
     app_version = JSON.parse(File.read(File.expand_path("../app.json", __dir__)))["expo"]["version"]
     plist_version = get_info_plist_value(
       path: File.expand_path("../ios/PolarisMaps/Info.plist", __dir__),
       key: "CFBundleShortVersionString",
     )
-    if app_version == plist_version
-      UI.success("Marketing version aligned: #{app_version}")
-    else
-      UI.important(
-        "Marketing version drift: app.json=#{app_version} but Info.plist=#{plist_version}. " \
-          "Run `npx expo prebuild` (or update Info.plist) so the shipped version matches app.json."
-      )
-    end
+    UI.user_error!("Marketing version drift: app.json=#{app_version}, Info.plist=#{plist_version}") unless app_version == plist_version
+    UI.success("Marketing version aligned: #{app_version}")
   end
 
   # ── Beta lane: Build & upload to TestFlight ─────────────────────
