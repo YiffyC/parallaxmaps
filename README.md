@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="assets/icon.png" width="96" alt="Parallax Maps app icon" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/icon-dark.png" />
+  <img src="docs/icon-light.png" width="96" alt="Parallax Maps app icon" />
+</picture>
 
 # Parallax Maps
 
