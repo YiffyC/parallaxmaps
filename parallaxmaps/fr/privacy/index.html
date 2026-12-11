@@ -20,11 +20,12 @@
     </header>
     <main class="legal" id="content">
       <h1>Politique de confidentialité</h1>
-      <p class="updated">Dernière mise à jour : 4 décembre 2026</p>
+      <p class="updated">Dernière mise à jour : 11 décembre 2026</p>
       <p>
         Parallax Maps est éditée par <strong>Team Voidnode</strong>. L'app est conçue pour que le
         plus possible se passe sur votre téléphone, et pour que ce qui en sort ne puisse pas être
-        relié à vous. Il n'y a pas de compte Parallax, ni de serveur Parallax qui garde vos données.
+        relié à vous. Il n'y a pas de compte Parallax. Le seul serveur Parallax est un nœud relais
+        du trafic, décrit plus bas, qui ne garde que des signalements anonymes, au plus 2 heures.
       </p>
 
       <h2>En bref</h2>
@@ -55,10 +56,18 @@
         partage des vitesses avec d'autres appareils sur un réseau pair-à-pair pour construire le
         trafic en direct. Chaque échantillon contient une position approximative, une vitesse, une
         direction et une heure arrondie à 30 secondes. Ils sont signés avec des clés jetables,
-        gardées en mémoire seulement, qui changent toutes les 10 minutes et à chaque trajet. Les 800
-        premiers et derniers mètres de chaque trajet ne sont jamais partagés : un flux ne commence
-        pas chez vous et ne finit pas à votre destination. Aucun compte, identifiant d'appareil ou
-        identifiant publicitaire n'y est attaché.
+        gardées en mémoire seulement, qui changent tous les 2,5 km ou toutes les 10 minutes, et à
+        chaque trajet. Les 800 premiers mètres de chaque trajet ne sont jamais partagés ; en
+        navigation, rien n'est partagé à moins de 800 m de la destination et des étapes, et sans
+        destination les échantillons sont retenus 800 m. Un flux ne commence donc pas chez vous et
+        ne finit pas à votre destination. Aucun compte, identifiant d'appareil ou identifiant
+        publicitaire n'y est attaché.
+      </p>
+      <p>
+        L'app ne rejoint le réseau pair-à-pair du trafic qu'en conduite (navigation ou CarPlay), en
+        données mobiles, une fois passés les 800 premiers mètres. Chez vous, sur votre Wi-Fi, elle
+        ne s'y annonce pas. Les autres appareils du réseau voient l'adresse IP de ceux à qui ils se
+        connectent : c'est le fonctionnement de tout réseau pair-à-pair.
       </p>
 
       <h2>Requêtes vers des services extérieurs</h2>
@@ -108,6 +117,22 @@
           <td>Arrêts, lignes, points du trajet</td>
         </tr>
         <tr>
+          <td>Nœud relais Parallax</td>
+          <td>Transmet les signalements aux voitures qui arrivent ensuite</td>
+          <td>
+            Votre adresse IP quand vous vous y connectez en conduite, les échantillons et
+            signalements anonymes ci-dessus
+          </td>
+        </tr>
+        <tr>
+          <td>Sentry</td>
+          <td>Rapports de plantage</td>
+          <td>
+            La trace de l'erreur et le modèle d'appareil, sans position, sans adresse, sans
+            identifiant ni capture d'écran
+          </td>
+        </tr>
+        <tr>
           <td>Relais Nostr</td>
           <td>Secours pour le trafic et les incidents</td>
           <td>Les échantillons et signalements anonymes ci-dessus</td>
@@ -135,8 +160,9 @@
           l'appareil sont retirées avant l'envoi.
         </li>
         <li>
-          <strong>Les signalements d'incidents</strong> sont partagés sur le réseau pair-à-pair,
-          signés avec une clé jetable.
+          <strong>Les signalements d'incidents</strong> et vos réponses « Toujours là » / « Plus
+          là » sont partagés sur le réseau pair-à-pair, signés avec une clé jetable. Un signalement
+          disparaît au plus tard 2 heures après avoir été fait.
         </li>
       </ul>
 
@@ -150,8 +176,10 @@
 
       <h2>Conservation et droits</h2>
       <p>
-        Nous ne conservons rien sur vous sur aucun serveur. Les échantillons de trafic expirent en
-        quelques minutes sur les appareils qui les relaient. Les avis et les modifications de carte
+        Nous ne conservons rien qui permette de vous identifier. Le nœud relais Parallax garde les
+        signalements et les votes anonymes au plus 2 heures, et ne garde pas les adresses IP. Les
+        échantillons de trafic expirent en quelques minutes sur les appareils qui les relaient. Les
+        rapports de plantage sont conservés par Sentry selon sa durée de rétention. Les avis et les modifications de carte
         restent sur leurs réseaux publics, selon leurs règles. Conformément au RGPD, vous pouvez
         nous poser toute question sur vos données, ou nous demander de l'aide pour retirer un avis,
         à l'adresse ci-dessous.

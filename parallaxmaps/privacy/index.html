@@ -20,11 +20,12 @@
     </header>
     <main class="legal" id="content">
       <h1>Privacy policy</h1>
-      <p class="updated">Last updated: December 4, 2026</p>
+      <p class="updated">Last updated: December 11, 2026</p>
       <p>
         Parallax Maps is published by <strong>Team Voidnode</strong>. It is built so that as much as
         possible happens on your phone, and so that what does leave it cannot be tied back to you.
-        There is no Parallax account and no Parallax server holding your data.
+        There is no Parallax account. The only Parallax server is a traffic relay node, described
+        below, which keeps nothing but anonymous incident reports, for 2 hours at most.
       </p>
 
       <h2>In short</h2>
@@ -49,10 +50,18 @@
         <strong>Traffic telemetry</strong> (on by default): while you drive, the app shares speed
         samples with other devices over a peer-to-peer network to build live traffic. Each sample
         holds an approximate location, speed, heading and a time rounded to 30 seconds. Samples are
-        signed with throwaway keys that exist only in memory and change every 10 minutes and at each
-        new trip. The first and last 800 metres of every trip are never shared, so a sample stream
-        does not start at your home or end at your destination. No account, device identifier or
-        advertising identifier is attached.
+        signed with throwaway keys that exist only in memory and change every 2.5 km or every 10
+        minutes, and at each new trip. The first 800 metres of every trip are never shared; during
+        navigation nothing within 800 metres of the destination or a stop is shared, and without a
+        destination samples are held back for 800 metres. So a sample stream does not start at your
+        home or end at your destination. No account, device identifier or advertising identifier is
+        attached.
+      </p>
+      <p>
+        The app only joins the peer-to-peer traffic network while you drive (navigation or
+        CarPlay), on mobile data, once past the first 800 metres. At home on your Wi-Fi it does not
+        announce itself on it. Devices on the network see the IP address of those they connect to:
+        that is how any peer-to-peer network works.
       </p>
 
       <h2>Requests to outside services</h2>
@@ -102,6 +111,21 @@
           <td>Stops, routes, trip points</td>
         </tr>
         <tr>
+          <td>Parallax relay node</td>
+          <td>Passes incident reports on to cars that arrive later</td>
+          <td>
+            Your IP address when you connect to it while driving, the anonymous samples and reports
+            above
+          </td>
+        </tr>
+        <tr>
+          <td>Sentry</td>
+          <td>Crash reports</td>
+          <td>
+            The error trace and device model, with no location, address, identifier or screenshot
+          </td>
+        </tr>
+        <tr>
           <td>Nostr relays</td>
           <td>Traffic and incident fallback</td>
           <td>The anonymous samples and reports above</td>
@@ -128,8 +152,9 @@
           Imagery Sharing is on. Photo location and device details are removed before sharing.
         </li>
         <li>
-          <strong>Incident reports</strong> are shared over the peer-to-peer network, signed with a
-          throwaway key.
+          <strong>Incident reports</strong> and your "Still there" / "Gone" answers are shared over
+          the peer-to-peer network, signed with a throwaway key. A report disappears at most 2 hours
+          after it was made.
         </li>
       </ul>
 
@@ -142,8 +167,10 @@
 
       <h2>Retention and your rights</h2>
       <p>
-        We store nothing about you on any server. Traffic samples expire within minutes on the
-        devices that relay them. Reviews and map edits stay on their public networks under those
+        We store nothing that identifies you. The Parallax relay node keeps anonymous incident
+        reports and votes for 2 hours at most, and does not store IP addresses. Traffic samples
+        expire within minutes on the devices that relay them. Crash reports are kept by Sentry for
+        its retention period. Reviews and map edits stay on their public networks under those
         networks' rules. Under the GDPR you may ask us any question about your data, or ask us to
         help remove a review, at the address below.
       </p>
