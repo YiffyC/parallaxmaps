@@ -40,6 +40,7 @@ import { SettingsSectionNav, type SettingsSection } from './SettingsSectionNav';
 import { spacing, typography, iosListGroup } from '../../constants/theme';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../../constants/config';
 import { useTheme } from '../../contexts/ThemeContext';
+import { isCrashReportingEnabled, sendTestError } from '../../services/diagnostics/crashReporting';
 import { t } from '@/i18n';
 import { setOfflineSpeedCamerasEnabled } from '../../services/speedCameras/offlineCameraSync';
 import { confirmDisableOfflineSpeedCameras } from '../regions/OfflineSpeedCameraSection';
@@ -799,6 +800,19 @@ export function SettingsContent({
                   ATTRIBUTIONS.map((line) => t(line)).join('\n\n'),
                 )
               }
+            />
+            <SettingsRow
+              title={t('Send test crash report')}
+              value={isCrashReportingEnabled() ? t('On') : t('Off')}
+              onPress={() => {
+                const message = sendTestError();
+                Alert.alert(
+                  t('Send test crash report'),
+                  message
+                    ? t('Sent: {message}', { message })
+                    : t('Crash reporting is off in this build.'),
+                );
+              }}
             />
             <SettingsRow
               title={t('Privacy Policy')}

@@ -88,6 +88,26 @@ export function initCrashReporting(): boolean {
   return true;
 }
 
+/** Whether the SDK was started (a DSN was baked into this build). */
+export function isCrashReportingEnabled(): boolean {
+  return enabled;
+}
+
+/**
+ * Sends a test error through the app's real path: an unhandled promise
+ * rejection, which the SDK's error-handler integration reports. Returns the
+ * message so it can be searched for in Sentry, or null when reporting is off.
+ */
+export function sendTestError(now: number = Date.now()): string | null {
+  if (!enabled) return null;
+  const message = `Sentry test error ${now}`;
+  setTimeout(() => {
+    // Deliberately unhandled: this is the path a real async bug takes.
+    void Promise.reject(new Error(message));
+  }, 0);
+  return message;
+}
+
 /** Report a caught JS error. Safe to call before or without init. */
 export function reportError(error: unknown, fatal: boolean): void {
   if (!enabled) return;
