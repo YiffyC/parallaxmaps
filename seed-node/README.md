@@ -1,0 +1,59 @@
+# Parallax seed node
+
+An always-on peer of the traffic mesh, for a home server (Proxmox LXC or any
+Debian/Ubuntu box). While the app has few users, a report only reaches phones
+listening at that moment; this node keeps every incident and its "still there"
+/ "gone" votes for its cells until they expire (2 h at most), and hands them to
+every phone that connects.
+
+What it does:
+
+- Announces itself on the geohash4 topics of its area (`SEED_CELLS` or
+  `SEED_BBOX`), as a server.
+- Verifies each incident and vote signature (`envelopes.js`, contract-tested
+  against the app's own signing code in `__tests__/unit/seedNodeEnvelopes.test.ts`),
+  stores them, forwards new ones to the other phones, and resends what it holds
+  on every connection and every 5 minutes.
+- Reads incident events from Nostr relays: with fewer than 3 mesh peers, phones
+  publish incidents there, so this is how the node learns about them.
+- Aggregates probes with the app's aggregator (`backend/probe-aggregator.js`)
+  for its status page. It never relays probes.
+
+It does not publish anything to Nostr, answer condition or tile requests, or
+issue tokens.
+
+## Install (LXC, as root)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/YiffyC/parallaxmaps/main/seed-node/install-lxc.sh | PARALLAX_BRANCH=main bash
+nano /etc/parallax-seed.env        # set SEED_CELLS or SEED_BBOX
+systemctl restart parallax-seed
+curl -s http://127.0.0.1:8787      # status
+journalctl -u parallax-seed -f     # logs
+```
+
+Re-running the script updates the code and keeps the configuration. A
+Debian 12 or Ubuntu 24.04 container with 256 MB of RAM is enough.
+
+Forward **UDP 49737** (`SEED_PORT`) from the router to the container: phones
+then reach the node directly. Without it, Hyperswarm's hole punching works
+behind most home routers, but not all.
+
+To find your cells: geohash4 cells are about 39 × 20 km. Either list them
+(`SEED_CELLS=u0dt,u0dw`) or give a box (`SEED_BBOX=minLon,minLat,maxLon,maxLat`,
+200 cells at most).
+
+## Privacy
+
+The node sees the IP address of every phone that connects to it, and which
+cells they ask for. It is your machine, but say so in the privacy policy. It
+stores no IP addresses: only incidents and votes (throwaway keys), for 2 h.
+
+## Test
+
+```bash
+cd seed-node && npm install && npm run smoke
+```
+
+The smoke test runs the node on a local DHT testnet (nothing reaches the public
+DHT or the relays) with two fake phones signing like the app.
