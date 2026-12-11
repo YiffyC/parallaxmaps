@@ -79,11 +79,40 @@ if [ -z "$DC_ENABLED" ]; then
 fi
 
 if [ -n "$DC_ENABLED" ]; then
+  echo "==> Applying"
+  # Firewalled guest NICs go through a fwbr<ctid>i0 bridge. Turning the
+  # firewall on for a running container only takes effect once its NIC is
+  # recreated: restart it when that bridge is missing.
+  if ! ip link show "fwbr${CTID}i0" >/dev/null 2>&1; then
+    echo "    restarting container $CTID to attach its NIC to the firewall bridge"
+    pct reboot "$CTID"
+    for _ in $(seq 1 30); do
+      pct exec "$CTID" -- getent hosts github.com >/dev/null 2>&1 && break
+      sleep 2
+    done
+  fi
+  # pve-firewall recompiles rules every few seconds.
+  pve-firewall compile >/dev/null 2>&1 || true
+  systemctl restart pve-firewall 2>/dev/null || true
+
   echo "==> Checking from inside the container"
-  sleep 3
   HOST_IP="$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')"
-  if pct exec "$CTID" -- timeout 4 bash -c "</dev/tcp/${HOST_IP}/8006" 2>/dev/null; then
-    echo "FAIL: the container can still reach the Proxmox host (${HOST_IP}:8006)"
+  blocked=""
+  for _ in $(seq 1 15); do
+    if ! pct exec "$CTID" -- timeout 3 bash -c "</dev/tcp/${HOST_IP}/8006" 2>/dev/null; then
+      blocked=1
+      break
+    fi
+    sleep 2
+  done
+  if [ -z "$blocked" ]; then
+    echo "FAIL: the container can still reach the Proxmox host (${HOST_IP}:8006) after 30 s"
+    echo "  Diagnostics:"
+    echo "    pve-firewall status:  $(pve-firewall status 2>&1 | head -1)"
+    echo "    net0:                 $(pct config "$CTID" | sed -n 's/^net0: //p')"
+    echo "    firewall bridge:      $(ip -br link show "fwbr${CTID}i0" 2>&1 | head -1)"
+    echo "    rules for ${CTID}:        $(iptables-save 2>/dev/null | grep -c "veth${CTID}i0") iptables lines,"\
+      "$(nft list ruleset 2>/dev/null | grep -c "veth${CTID}i0") nftables lines"
     exit 1
   fi
   echo "    ok: Proxmox host ${HOST_IP}:8006 unreachable"
@@ -91,6 +120,12 @@ if [ -n "$DC_ENABLED" ]; then
     echo "    ok: internet reachable (github.com:443)"
   else
     echo "FAIL: the container cannot reach the internet"
+    exit 1
+  fi
+  if pct exec "$CTID" -- systemctl is-active --quiet parallax-seed; then
+    echo "    ok: parallax-seed running"
+  else
+    echo "FAIL: parallax-seed is not running after the restart"
     exit 1
   fi
 fi
