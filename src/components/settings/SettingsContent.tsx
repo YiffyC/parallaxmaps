@@ -16,6 +16,9 @@ import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSettingsStore, type NetworkMode, type ThemeMode } from '../../stores/settingsStore';
 import { getNostrTopicCount, isLiveTrafficActive } from '../../services/traffic/topicManager';
+import { useMatchPreferenceStore } from '../../stores/matchPreferenceStore';
+import { MATCH_DOMAINS } from '../../services/match/matchCatalog';
+import { configuredDomains } from '../../services/match/preferenceDocument';
 import { useTrafficStore } from '../../stores/trafficStore';
 import { summarizeTrafficBreakdown } from '../../services/traffic/trafficCoverage';
 import {
@@ -78,6 +81,7 @@ const NAV_SECTIONS: SettingsSection[] = [
   { id: 'street-imagery', label: t('Street imagery') },
   { id: 'dash-cam', label: t('Dash cam') },
   { id: 'accounts', label: t('Accounts') },
+  { id: 'match', label: t('Place matching') },
   { id: 'privacy', label: t('Privacy') },
   { id: 'developer', label: t('Developer') },
   { id: 'about', label: t('About') },
@@ -135,6 +139,8 @@ export function SettingsContent({
   const { colors, isDark } = useTheme();
   const router = useRouter();
   const styles = useMemo(() => createStyles(isDark), [isDark]);
+  const matchPreferences = useMatchPreferenceStore((state) => state.preferences);
+  const configuredMatchDomains = configuredDomains(matchPreferences).length;
   /**
    * Keep the pack mirror base filled without asking. The Archive item rolls over
    * monthly (`polaris-maps-map-data-YYYY-MM`), so a value the developer typed
@@ -446,6 +452,24 @@ export function SettingsContent({
                 </View>
               )}
             </View>
+          </SettingsGroup>
+        </View>
+
+        <View onLayout={handleSectionLayout('match')} style={groupStyle('match')}>
+          <SettingsGroup
+            header="Place matching"
+            icon={rowIcon('sparkles-outline')}
+            footer="Scores a place against your own tastes using its listing data. Category by category, and per occasion for restaurants."
+          >
+            <SettingsRow
+              title="Match preferences"
+              value={
+                configuredMatchDomains === 0
+                  ? 'Not set up'
+                  : `${configuredMatchDomains} of ${MATCH_DOMAINS.length} categories`
+              }
+              onPress={() => router.push('/settings/match-preferences')}
+            />
           </SettingsGroup>
         </View>
 

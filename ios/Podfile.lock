@@ -2838,7 +2838,7 @@ DEPENDENCIES:
   - "EXUpdatesInterface (from `../node_modules/.pnpm/expo-updates-interface@57.0.2_expo@57.0.31/node_modules/expo-updates-interface/ios`)"
   - "FBLazyVector (from `../node_modules/.pnpm/react-native@0.86.3_@babel+core@7.29.0_supports-color@8.1.1__@react-native-community+cl_bfbfbea10f6c85b78404b8467a981d0a/node_modules/react-native/Libraries/FBLazyVector`)"
   - "hermes-engine (from `../node_modules/.pnpm/react-native@0.86.3_@babel+core@7.29.0_supports-color@8.1.1__@react-native-community+cl_bfbfbea10f6c85b78404b8467a981d0a/node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)"
-  - "maplibre-react-native (from `../node_modules/.pnpm/@maplibre+maplibre-react-native@10.4.2_patch_hash=b4a396491372ba6281405e0330120a54aa518_57d9d1e7dfe59aee34875518ba33ca50/node_modules/@maplibre/maplibre-react-native`)"
+  - "maplibre-react-native (from `../node_modules/.pnpm/@maplibre+maplibre-react-native@10.4.2_patch_hash=96edc7ba2a4f98fac8922bd806c95e8a89ec8_bbae23911c720b3434299b70416d5ae0/node_modules/@maplibre/maplibre-react-native`)"
   - "NitroImage (from `../node_modules/.pnpm/react-native-nitro-image@0.15.2_react-native-nitro-modules@0.37.1_react-native@0.86.3_@_6e567d476cce9ac79b7c464e56347a8f/node_modules/react-native-nitro-image`)"
   - "NitroModules (from `../node_modules/.pnpm/react-native-nitro-modules@0.37.1_react-native@0.86.3_@babel+core@7.29.0_supports-color_fc4fb8b747b70cfdb3f641ad525f1bec/node_modules/react-native-nitro-modules`)"
   - "RCTDeprecation (from `../node_modules/.pnpm/react-native@0.86.3_@babel+core@7.29.0_supports-color@8.1.1__@react-native-community+cl_bfbfbea10f6c85b78404b8467a981d0a/node_modules/react-native/ReactApple/Libraries/RCTFoundation/RCTDeprecation`)"
@@ -3043,7 +3043,7 @@ EXTERNAL SOURCES:
     :podspec: "../node_modules/.pnpm/react-native@0.86.3_@babel+core@7.29.0_supports-color@8.1.1__@react-native-community+cl_bfbfbea10f6c85b78404b8467a981d0a/node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
     :tag: hermes-v250829098.0.17
   maplibre-react-native:
-    :path: "../node_modules/.pnpm/@maplibre+maplibre-react-native@10.4.2_patch_hash=b4a396491372ba6281405e0330120a54aa518_57d9d1e7dfe59aee34875518ba33ca50/node_modules/@maplibre/maplibre-react-native"
+    :path: "../node_modules/.pnpm/@maplibre+maplibre-react-native@10.4.2_patch_hash=96edc7ba2a4f98fac8922bd806c95e8a89ec8_bbae23911c720b3434299b70416d5ae0/node_modules/@maplibre/maplibre-react-native"
   NitroImage:
     :path: "../node_modules/.pnpm/react-native-nitro-image@0.15.2_react-native-nitro-modules@0.37.1_react-native@0.86.3_@_6e567d476cce9ac79b7c464e56347a8f/node_modules/react-native-nitro-image"
   NitroModules:
