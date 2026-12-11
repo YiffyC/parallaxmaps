@@ -22,7 +22,22 @@ What it does:
 It does not publish anything to Nostr, answer condition or tile requests, or
 issue tokens.
 
-## Install (LXC, as root)
+## Create the container and install (Proxmox host, as root)
+
+`create-proxmox-lxc.sh` creates an unprivileged Debian 12 container (1 core,
+512 MB, 4 GB, DHCP on `vmbr0`, started on boot), writes the configuration and
+runs `install-lxc.sh` inside it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/YiffyC/parallaxmaps/main/seed-node/create-proxmox-lxc.sh \
+  | SEED_CELLS=u0dt,u0dw bash
+```
+
+Every setting can be overridden from the environment (`CTID`, `CT_STORAGE`,
+`CT_BRIDGE`, `CT_IP=192.168.1.50/24` with `CT_GATEWAY`, `PARALLAX_BRANCH`…):
+see the top of the script.
+
+## Install in an existing container (as root)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/YiffyC/parallaxmaps/main/seed-node/install-lxc.sh | PARALLAX_BRANCH=main bash
