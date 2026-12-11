@@ -35,6 +35,23 @@ export const INCIDENT_TYPES: readonly IncidentType[] = [
   'other',
 ];
 
+/**
+ * Types this app lets drivers report, and accepts from others. Not `police`:
+ * in France (code de la route, art. L.130-11) a prefect may forbid
+ * broadcasting checks on given roads for a given time, and a serverless
+ * peer-to-peer app cannot apply such orders. The type stays in the wire format
+ * so older envelopes still decode; they are then dropped.
+ */
+export const REPORTABLE_INCIDENT_TYPES: readonly IncidentType[] = INCIDENT_TYPES.filter(
+  (type) => type !== 'police',
+);
+
+export function isReportableIncidentType(value: unknown): value is IncidentType {
+  return (
+    typeof value === 'string' && (REPORTABLE_INCIDENT_TYPES as readonly string[]).includes(value)
+  );
+}
+
 export function isIncidentType(value: unknown): value is IncidentType {
   return typeof value === 'string' && (INCIDENT_TYPES as readonly string[]).includes(value);
 }

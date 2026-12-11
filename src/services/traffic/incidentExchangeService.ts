@@ -1,5 +1,10 @@
 import { createSignedIncident } from './incidentReportService';
-import { decodeIncidentWire, encodeIncidentWire, verifyIncident } from './incidentWire';
+import {
+  decodeIncidentWire,
+  encodeIncidentWire,
+  isReportableIncidentType,
+  verifyIncident,
+} from './incidentWire';
 import {
   INCIDENT_LIFETIME,
   addVote,
@@ -171,6 +176,7 @@ function acceptIncident(incident: TrafficIncident): boolean {
   const now = Date.now();
 
   if (hardExpiry(incident) <= now) return false;
+  if (!isReportableIncidentType(incident.type)) return false;
   if (incident.reportedAt > now + MAX_FUTURE_SKEW_MS) return false;
   if (incident.description.length > MAX_DESCRIPTION_LENGTH) return false;
   if (geohashEncode(incident.lat, incident.lng, 6) !== incident.geohash6) return false;

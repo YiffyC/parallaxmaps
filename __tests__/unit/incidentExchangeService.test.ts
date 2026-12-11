@@ -155,6 +155,12 @@ describe('incident receipt', () => {
     expect(receiveIncidentWire(encodeIncidentWire(incident))).toBe(false);
   });
 
+  it('drops police checks (not reportable in France)', async () => {
+    const incident = await signedIncident({ type: 'police' });
+    expect(receiveIncidentWire(encodeIncidentWire(incident))).toBe(false);
+    expect(useTrafficStore.getState().incidents).toHaveLength(0);
+  });
+
   it('rejects a geohash that does not match the coordinates', async () => {
     const incident = await signedIncident({ lat: 41.5 });
     expect(receiveIncidentWire(encodeIncidentWire(incident))).toBe(false);

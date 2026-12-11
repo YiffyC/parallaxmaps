@@ -15,18 +15,13 @@ import {
   INCIDENT_TYPE_ICONS,
 } from '../../services/traffic/incidentReportService';
 import { reportIncident } from '../../services/traffic/incidentExchangeService';
+import { REPORTABLE_INCIDENT_TYPES } from '../../services/traffic/incidentWire';
 import { nav } from '../../constants/theme';
 import type { IncidentType } from '../../models/traffic';
 import { t } from '@/i18n';
 
-const INCIDENT_TYPES: IncidentType[] = [
-  'accident',
-  'road_closure',
-  'hazard',
-  'construction',
-  'police',
-  'other',
-];
+/** Police checks are not reportable (see REPORTABLE_INCIDENT_TYPES). */
+const INCIDENT_TYPES: readonly IncidentType[] = REPORTABLE_INCIDENT_TYPES;
 
 interface IncidentReportPanelProps {
   visible: boolean;
@@ -107,7 +102,7 @@ export function IncidentReportPanel({ visible, onClose, position }: IncidentRepo
                     style={[styles.typeChip, selectedType === type && styles.typeChipActive]}
                     onPress={() => setSelectedType(type)}
                     activeOpacity={0.7}
-                    accessibilityLabel={INCIDENT_TYPE_LABELS[type]}
+                    accessibilityLabel={t(INCIDENT_TYPE_LABELS[type])}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: selectedType === type }}
                   >
@@ -120,7 +115,7 @@ export function IncidentReportPanel({ visible, onClose, position }: IncidentRepo
                       style={[styles.typeLabel, selectedType === type && styles.typeLabelActive]}
                       numberOfLines={1}
                     >
-                      {INCIDENT_TYPE_LABELS[type]}
+                      {t(INCIDENT_TYPE_LABELS[type])}
                     </Text>
                   </TouchableOpacity>
                 ))}

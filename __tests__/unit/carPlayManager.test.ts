@@ -1518,6 +1518,16 @@ describe('CarPlayManager', () => {
     expect(voteOnIncident).toHaveBeenCalledWith('inc-1', 'gone');
   });
 
+  it('ignores a police report from an older head-unit build', async () => {
+    initCarPlay();
+    fireEvent('carPlayConnected');
+    fireEvent('carPlayReportIncident', { type: 'police', lat: 40.75, lng: -73.98 });
+
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(reportIncident).not.toHaveBeenCalled();
+  });
+
   it('ignores a CarPlay report with an unknown incident type', async () => {
     initCarPlay();
     fireEvent('carPlayConnected');
@@ -1532,11 +1542,11 @@ describe('CarPlayManager', () => {
     initCarPlay();
     fireEvent('carPlayConnected');
     useNavigationTrackingStore.getState().setNavPosition([-73.99, 40.71]);
-    fireEvent('carPlayReportIncident', { type: 'police', lat: 0, lng: 0 });
+    fireEvent('carPlayReportIncident', { type: 'hazard', lat: 0, lng: 0 });
 
     await new Promise((r) => setTimeout(r, 10));
 
-    expect(reportIncident).toHaveBeenCalledWith(40.71, -73.99, 'police', '');
+    expect(reportIncident).toHaveBeenCalledWith(40.71, -73.99, 'hazard', '');
   });
 
   describe('resolveReportPosition', () => {

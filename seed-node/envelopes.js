@@ -19,7 +19,7 @@ const INCIDENT_TYPES = new Set([
   'road_closure',
   'hazard',
   'construction',
-  'police',
+  // Not 'police': the app neither reports nor accepts police checks.
   'other',
 ]);
 const BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz';

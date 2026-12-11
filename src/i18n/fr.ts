@@ -318,8 +318,19 @@ export const FR: Record<string, string> = {
   'Map Data & Attributions': 'Données et crédits de la carte',
   'Map Layers': 'Calques',
   'Map Type': 'Type de carte',
-  'Map data © OpenStreetMap contributors (ODbL).\n\n':
-    'Données cartographiques © contributeurs OpenStreetMap (ODbL).\n\n',
+  'Map data © OpenStreetMap contributors (ODbL).':
+    'Données cartographiques © contributeurs OpenStreetMap (ODbL).',
+  'Map tiles: OpenFreeMap. Routing: Valhalla.':
+    'Fond de carte : OpenFreeMap. Itinéraires : Valhalla.',
+  'Postcodes: La Poste, base officielle des codes postaux (Licence Ouverte / Etalab 2.0).':
+    'Codes postaux : La Poste, base officielle des codes postaux (Licence Ouverte / Etalab 2.0).',
+  'Satellite imagery: USGS The National Map (NAIP, public domain) and Sentinel-2 cloudless by EOX (CC BY-SA).':
+    'Imagerie satellite : USGS The National Map (NAIP, domaine public) et Sentinel-2 cloudless par EOX (CC BY-SA).',
+  'Places: Overture Maps Foundation (CDLA-Permissive-2.0).':
+    'Lieux : Overture Maps Foundation (CDLA-Permissive-2.0).',
+  'Street-level imagery: Panoramax (CC BY-SA) and Mapillary (CC BY-SA).':
+    'Vues de rue : Panoramax (CC BY-SA) et Mapillary (CC BY-SA).',
+  'Reviews: Mangrove Reviews (open data).': 'Avis : Mangrove Reviews (données ouvertes).',
   'Map imagery attribution': "Crédits de l'imagerie",
   'Map layers and type': 'Calques et type de carte',
   'Mapillary account': 'Compte Mapillary',
@@ -572,7 +583,7 @@ export const FR: Record<string, string> = {
   'Sort by': 'Trier par',
   'Sort lists': 'Trier les listes',
   'Sort places': 'Trier les lieux',
-  'Speed check zones': 'Radars (zones de contrôle)',
+  'Speed check zones': 'Zones de contrôle',
   'Start on every drive': 'Démarrer à chaque trajet',
   Status: 'État',
   Steps: 'Étapes',
@@ -936,7 +947,7 @@ export const FR: Record<string, string> = {
   'Store speed check zones offline': 'Stocker les zones de contrôle hors ligne',
   'Download a region to store its speed check zones.':
     'Téléchargez une région pour stocker ses zones de contrôle.',
-  '{count} cameras': '{count} radars',
+  '{count} cameras': '{count} zones de contrôle',
   'updated {date}': 'mis à jour le {date}',
   'Not downloaded yet': 'Pas encore téléchargé',
   'Update speed check zones for {region}': 'Mettre à jour les zones de contrôle de {region}',
@@ -944,9 +955,9 @@ export const FR: Record<string, string> = {
   'Total: {size}': 'Total : {size}',
   'Turn-by-turn guidance is on CarPlay': 'Le guidage s’affiche sur CarPlay',
   'Store zones offline': 'Zones hors ligne',
-  'Keep speed cameras offline': 'Garder les radars hors ligne',
+  'Keep speed cameras offline': 'Garder les zones de contrôle hors ligne',
   'Speed cameras: during a trip they are looked up along the route, in any country (OpenStreetMap). Offline, only those you stored are known: your country and the regions you downloaded (Profile → Manage Regions).':
-    'Radars : pendant un trajet, ils sont cherchés le long de l’itinéraire, dans tous les pays (OpenStreetMap). Sans réseau, seuls ceux que vous avez gardés sont connus : votre pays et les régions téléchargées (Profil → Gérer les régions).',
+    'Zones de contrôle : pendant un trajet, elles sont cherchées le long de l’itinéraire, dans tous les pays (OpenStreetMap). Sans réseau, seules celles que vous avez gardées sont connues : votre pays et les régions téléchargées (Profil → Gérer les régions).',
   'All of {country}': '{country} — tout le pays',
   'Whole countries': 'Pays entiers',
   '{country}: all regions': '{country} : toutes les régions',

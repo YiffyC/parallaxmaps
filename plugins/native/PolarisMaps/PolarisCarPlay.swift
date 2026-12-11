@@ -1698,7 +1698,6 @@ final class CarPlayTemplateManager: NSObject,
   private static let reportIncidentTypes: [(type: String, title: String, symbol: String)] = [
     ("accident", "Accident", "car.fill"),
     ("hazard", "Hazard", "exclamationmark.triangle.fill"),
-    ("police", "Police", "shield.fill"),
     ("road_closure", "Road Closure", "nosign"),
     ("construction", "Construction", "hammer.fill"),
     ("other", "Other", "ellipsis.circle.fill"),

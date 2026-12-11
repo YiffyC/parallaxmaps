@@ -87,6 +87,17 @@ const NAV_SECTIONS: SettingsSection[] = [
   { id: 'about', label: t('About') },
 ];
 
+/** Every data source the app shows or ships, with its licence (ODbL, Etalab…). */
+const ATTRIBUTIONS = [
+  'Map data © OpenStreetMap contributors (ODbL).',
+  'Map tiles: OpenFreeMap. Routing: Valhalla.',
+  'Postcodes: La Poste, base officielle des codes postaux (Licence Ouverte / Etalab 2.0).',
+  'Satellite imagery: USGS The National Map (NAIP, public domain) and Sentinel-2 cloudless by EOX (CC BY-SA).',
+  'Places: Overture Maps Foundation (CDLA-Permissive-2.0).',
+  'Street-level imagery: Panoramax (CC BY-SA) and Mapillary (CC BY-SA).',
+  'Reviews: Mangrove Reviews (open data).',
+];
+
 interface SettingsContentProps {
   showHeading?: boolean;
   /**
@@ -785,11 +796,7 @@ export function SettingsContent({
               onPress={() =>
                 Alert.alert(
                   t('Map Data & Attributions'),
-                  t('Map data © OpenStreetMap contributors (ODbL).\n\n') +
-                    'Satellite imagery: USGS The National Map (NAIP, public domain) and Sentinel-2 cloudless by EOX (CC BY-SA).\n\n' +
-                    'Places: Overture Maps Foundation (CDLA-Permissive-2.0).\n\n' +
-                    'Street-level imagery: Panoramax (CC BY-SA) and Mapillary (CC BY-SA).\n\n' +
-                    'Reviews: Mangrove Reviews (open data).',
+                  ATTRIBUTIONS.map((line) => t(line)).join('\n\n'),
                 )
               }
             />

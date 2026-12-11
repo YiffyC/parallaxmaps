@@ -57,7 +57,7 @@ import { useOsmPoiStore } from '../../stores/osmPoiStore';
 import { findIncidentsAhead } from '../traffic/incidentAhead';
 import { PassedIncidentTracker } from '../traffic/incidentVotes';
 import { t } from '../../i18n';
-import { INCIDENT_TYPE_LABELS, isIncidentType } from '../traffic/incidentWire';
+import { INCIDENT_TYPE_LABELS, isReportableIncidentType } from '../traffic/incidentWire';
 import { noteFasterRouteDismissed } from '../traffic/rerouteCooldown';
 import { haversineMeters } from '../../utils/routeSnap';
 import { guidanceManeuverIndex } from '../../utils/navigationManeuvers';
@@ -1089,7 +1089,7 @@ async function onReportIncident({
   lat?: number;
   lng?: number;
 }): Promise<void> {
-  if (!isIncidentType(type)) return;
+  if (!isReportableIncidentType(type)) return;
   const position = resolveReportPosition(lat, lng);
   if (!position) return;
   try {
