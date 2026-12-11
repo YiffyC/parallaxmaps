@@ -9,7 +9,11 @@ import {
   type TileKey,
   type WireTilePayload,
 } from '../../models/trafficTile';
-import { TOMTOM_FLOW_TILES_BASE_URL, tomtomApiKey } from '../../constants/config';
+import {
+  TOMTOM_DELAY_TILES_BASE_URL,
+  TOMTOM_FLOW_TILES_BASE_URL,
+  tomtomApiKey,
+} from '../../constants/config';
 import {
   canCallTomTom,
   isTomTomConfigured,
@@ -54,7 +58,13 @@ import {
  * Tiles that this node holds are also served to peers on demand.
  */
 
+import { setTrafficCongestionTemplate } from './trafficCongestionStatus';
+import { allowsCommercialApis } from '../network/networkMode';
+
 const SOURCE_ID = 'traffic';
+/** Delay tiles fetched by the native server and filtered to orange/red. */
+const CONGESTION_SOURCE_ID = 'traffic-congestion';
+let congestionSourceReady = false;
 
 let serverBaseUrl: string | null = null;
 let serverStarted = false;
@@ -107,8 +117,21 @@ export async function ensureTrafficTileServer(): Promise<string | null> {
     if (port > 0) {
       // Native URL(fileURLWithPath:) needs a raw path, not a file:// URI.
       await addTileSource({ id: SOURCE_ID, filePath: cacheDir.replace(/^file:\/\//, '') });
+      if (tomtomApiKey) {
+        try {
+          await addTileSource({
+            id: CONGESTION_SOURCE_ID,
+            filePath: '',
+            remoteUrlTemplate: `${TOMTOM_DELAY_TILES_BASE_URL}/{z}/{x}/{y}.png?key=${encodeURIComponent(tomtomApiKey)}&tileSize=256&thickness=4`,
+          });
+          congestionSourceReady = true;
+        } catch (err) {
+          if (__DEV__) console.warn('[TrafficTiles] congestion source unavailable:', err);
+        }
+      }
       serverBaseUrl = getTileServerBaseUrl();
       serverStarted = serverBaseUrl.length > 0;
+      setTrafficCongestionTemplate(getTrafficCongestionUrlTemplate());
     }
   } catch (err) {
     if (__DEV__) console.warn('[TrafficTiles] native tile server unavailable:', err);
@@ -119,6 +142,15 @@ export async function ensureTrafficTileServer(): Promise<string | null> {
 /** True when the raster layer can use the local server instead of TomTom. */
 export function isTrafficTileServerAvailable(): boolean {
   return serverStarted && serverBaseUrl != null;
+}
+
+/**
+ * Slowdowns and jams only (orange / red, free flow transparent), live from the
+ * provider through the local server. Null without a key or a server.
+ */
+export function getTrafficCongestionUrlTemplate(): string | null {
+  if (!serverBaseUrl || !congestionSourceReady || !allowsCommercialApis()) return null;
+  return `${serverBaseUrl}/${CONGESTION_SOURCE_ID}/{z}/{x}/{y}.png?only=congestion`;
 }
 
 /** MapLibre RasterSource URL template for the local tile server. */

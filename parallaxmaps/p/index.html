@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/assets/icon.png" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/legal.css" />
+    <title>Place — Parallax Maps</title>
+  </head>
+  <body>
+    <main class="legal">
+      <h1>Open this place in Parallax Maps</h1>
+      <p>
+        This link opens a place in the Parallax Maps app. If you are reading this page, the app is
+        not installed on this device.
+      </p>
+      <p>
+        <a id="open" href="polaris-maps://place">Open in Parallax Maps</a> ·
+        <a id="osm" href="https://www.openstreetmap.org/">View on OpenStreetMap</a>
+      </p>
+    </main>
+    <script>
+      // `/p?lat=..&lng=..` or `/p/<id>?lat=..&lng=..`: offer the app scheme and an OSM fallback.
+      (function () {
+        var q = new URLSearchParams(window.location.search);
+        var id = window.location.pathname.replace(/^\/p\/?/, '');
+        document.getElementById('open').href =
+          'polaris-maps://place' +
+          (id ? '/' + encodeURIComponent(id) : '') +
+          window.location.search;
+        var lat = q.get('lat'),
+          lng = q.get('lng');
+        if (lat && lng) {
+          document.getElementById('osm').href =
+            'https://www.openstreetmap.org/?mlat=' +
+            lat +
+            '&mlon=' +
+            lng +
+            '#map=17/' +
+            lat +
+            '/' +
+            lng;
+        }
+      })();
+    </script>
+  </body>
+</html>

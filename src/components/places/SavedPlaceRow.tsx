@@ -10,6 +10,7 @@ import { PlacePhotoStrip } from './PlacePhotoStrip';
 import type { PlaceReviewSummary } from '../../services/places/placeReviewSummaryService';
 import type { RatingSourceId } from '../../services/poi/externalRatings/types';
 import type { SavedPlace } from '../../models/placeList';
+import { t } from '@/i18n';
 
 interface SavedPlaceRowProps {
   place: SavedPlace;
@@ -27,8 +28,6 @@ interface SavedPlaceRowProps {
 }
 
 const PROVIDER_LABEL: Record<RatingSourceId, string> = {
-  tripadvisor: 'Tripadvisor',
-  yelp: 'Yelp',
   mangrove: 'Mangrove',
 };
 
@@ -84,7 +83,7 @@ export const SavedPlaceRow = memo(function SavedPlaceRow({
               </Text>
               <Text style={[styles.reviewsSource, { color: colors.textSecondary }]}>
                 {reviewSummary.source === 'community'
-                  ? 'Community'
+                  ? t('Community')
                   : reviewSummary.providers.map((provider) => PROVIDER_LABEL[provider]).join(' · ')}
               </Text>
             </View>

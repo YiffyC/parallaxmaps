@@ -20,18 +20,21 @@ export interface RequestThrottle {
 }
 
 export function createRequestThrottle(minIntervalMs: number): RequestThrottle {
-  let lastRequestAt = 0;
+  // Each caller reserves its own slot before sleeping. Comparing against the
+  // last request time instead let concurrent callers all see the same gap,
+  // sleep the same amount and fire together — a burst the budget forbids.
+  let nextSlotAt = 0;
   return {
     async wait(signal?: AbortSignal | null): Promise<void> {
-      const elapsed = Date.now() - lastRequestAt;
-      if (elapsed < minIntervalMs) {
-        await sleepWithAbort(minIntervalMs - elapsed, signal);
-      }
       throwIfAborted(signal);
-      lastRequestAt = Date.now();
+      const now = Date.now();
+      const slot = Math.max(now, nextSlotAt);
+      nextSlotAt = slot + minIntervalMs;
+      if (slot > now) await sleepWithAbort(slot - now, signal);
+      throwIfAborted(signal);
     },
     reset(): void {
-      lastRequestAt = 0;
+      nextSlotAt = 0;
     },
   };
 }

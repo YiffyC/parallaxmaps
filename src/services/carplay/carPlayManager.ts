@@ -18,13 +18,28 @@ import { useNavigationTrackingStore } from '../../stores/navigationTrackingStore
 import { useTrafficStore } from '../../stores/trafficStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useMapStore } from '../../stores/mapStore';
-import { buildCarPlayTrafficRanges, trafficRangesSignature } from './carPlayTrafficRanges';
+import {
+  buildCarPlayTrafficRanges,
+  controlZoneIndexIntervals,
+  overlayControlZones,
+  trafficRangesSignature,
+} from './carPlayTrafficRanges';
 import { createSearchSession, type SearchSession } from '../search/searchSession';
 import { computeRoute } from '../routing/routingService';
 import { preferTurnManagedRoute } from '../routing/hassleTurns';
 import { ensureOfflineRoutingForPoints } from '../routing/offlineRouting';
 import { isForegroundInterpolationActive } from '../navigation/foregroundActivity';
 import { resolveSpeedLimitMph } from '../navigation/speedAlerts';
+import { controlZoneLimitMph } from '../speedCameras/controlZoneStatus';
+import { getRoadLimitMph } from '../speedLimits/roadLimitStatus';
+import { sharedNearbyRoadLimit } from '../speedLimits/nearbyRoadLimit';
+import { nearbyZoneSession } from '../speedCameras/nearbyZoneSession';
+import {
+  getTrafficCongestionTemplate,
+  subscribeTrafficCongestionTemplate,
+} from '../traffic/trafficCongestionStatus';
+import { withTrafficOverlay } from '../map/trafficOverlayStyle';
+import { allowsCommercialApis } from '../network/networkMode';
 import { formatDistance } from '../../utils/units';
 import { resolveMapStyle } from '../../components/map/mapStyleResolver';
 import { applyNavigationFocus } from '../map/navFocusStyle';
@@ -33,13 +48,16 @@ import { ETA_COLOR_GREEN, ETA_COLOR_ORANGE, ETA_COLOR_RED } from '../traffic/rou
 import { clearRouteTrafficCache, getRouteTrafficColor } from '../traffic/routeTrafficCache';
 import { decodePolyline } from '../../utils/polyline';
 import { getFavorites, subscribeFavorites } from '../favorites/favoritesService';
+import { favoriteMatches } from '../search/favoriteMatches';
 import type { FavoriteKind, FavoriteLocation } from '../favorites/favoritesService';
 import { getSearchHistory } from '../search/searchHistoryService';
 import { ADD_STOP_SHORTCUTS } from '../../constants/searchCategories';
 import { useCarPlayStore } from '../../stores/carPlayStore';
 import { useOsmPoiStore } from '../../stores/osmPoiStore';
 import { findIncidentsAhead } from '../traffic/incidentAhead';
-import { INCIDENT_TYPE_LABELS, isIncidentType } from '../traffic/incidentWire';
+import { PassedIncidentTracker } from '../traffic/incidentVotes';
+import { t } from '../../i18n';
+import { INCIDENT_TYPE_LABELS, isReportableIncidentType } from '../traffic/incidentWire';
 import { noteFasterRouteDismissed } from '../traffic/rerouteCooldown';
 import { haversineMeters } from '../../utils/routeSnap';
 import { guidanceManeuverIndex } from '../../utils/navigationManeuvers';
@@ -71,6 +89,8 @@ let trackingUnsubscribe: (() => void) | null = null;
 let trafficUnsubscribe: (() => void) | null = null;
 let settingsUnsubscribe: (() => void) | null = null;
 let mapStyleUnsubscribe: (() => void) | null = null;
+let nearbyZonesUnsubscribe: (() => void) | null = null;
+let trafficTemplateUnsubscribe: (() => void) | null = null;
 let favoritesUnsubscribe: (() => void) | null = null;
 let appearanceSubscription: { remove: () => void } | null = null;
 let lastMapStyleKey: string | null = null;
@@ -92,6 +112,7 @@ let lastTrafficSignature = '';
 /** Inputs of the last route-traffic rebuild, compared by identity. */
 let lastTrafficGeometry: string | null = null;
 let lastTrafficSegments: NormalizedTrafficSegment[] | null = null;
+let lastZoneLines: Array<Array<[number, number]>> | null = null;
 /**
  * Cheap view key of the navigation state CarPlay actually renders. The store
  * subscription skipped the whole sync when this is unchanged, so unrelated
@@ -127,6 +148,8 @@ let lastMapCenterLng = Number.NaN;
 let arrivalShown = false;
 let lastIncidentCheckAt = 0;
 let warnedIncidentIds = new Set<string>();
+/** Incidents driven past on this trip, to ask "still there?" on the head unit. */
+const passedIncidents = new PassedIncidentTracker();
 let lastIncidentSignature = '';
 /** Last GPS fix, cached so search ranking can promote nearby places. */
 let carPlayUserLocation: { lat: number; lng: number } | null = null;
@@ -276,6 +299,10 @@ export function initCarPlay(): void {
       guardCarPlay('onArrivalDismiss', onArrivalDismiss),
     ),
     CarPlay.emitter.addListener(
+      'carPlayIncidentVote',
+      guardCarPlay('onIncidentVote', onIncidentVote),
+    ),
+    CarPlay.emitter.addListener(
       'carPlayFasterRouteAccept',
       guardCarPlay('onFasterRouteAccept', onFasterRouteAccept),
     ),
@@ -339,6 +366,10 @@ export function teardownCarPlay(): void {
   settingsUnsubscribe = null;
   mapStyleUnsubscribe?.();
   mapStyleUnsubscribe = null;
+  nearbyZonesUnsubscribe?.();
+  nearbyZonesUnsubscribe = null;
+  trafficTemplateUnsubscribe?.();
+  trafficTemplateUnsubscribe = null;
   favoritesUnsubscribe?.();
   favoritesUnsubscribe = null;
   appearanceSubscription?.remove();
@@ -364,11 +395,13 @@ export function teardownCarPlay(): void {
   arrivalShown = false;
   lastIncidentCheckAt = 0;
   warnedIncidentIds = new Set();
+  passedIncidents.reset();
   lastIncidentSignature = '';
   lastDistanceBucket = null;
   lastTrafficSignature = '';
   lastTrafficGeometry = null;
   lastTrafficSegments = null;
+  lastZoneLines = null;
   lastNavViewKey = '';
   lastNavRoute = null;
   lastNavPreview = null;
@@ -421,6 +454,15 @@ function onConnected() {
   settingsUnsubscribe = useSettingsStore.subscribe(guardCarPlay('syncMapStyle', syncMapStyle));
   mapStyleUnsubscribe?.();
   mapStyleUnsubscribe = useMapStore.subscribe(guardCarPlay('syncMapStyle', syncMapStyle));
+  nearbyZonesUnsubscribe?.();
+  nearbyZonesUnsubscribe = nearbyZoneSession.subscribe(
+    guardCarPlay('syncNearbyZones', syncNearbyZones),
+  );
+  syncNearbyZones();
+  trafficTemplateUnsubscribe?.();
+  trafficTemplateUnsubscribe = subscribeTrafficCongestionTemplate(
+    guardCarPlay('syncMapStyle', syncMapStyle),
+  );
   favoritesUnsubscribe?.();
   favoritesUnsubscribe = subscribeFavorites(guardCarPlay('syncSavedPlaces', syncSavedPlaces));
 
@@ -461,15 +503,8 @@ async function ensureIdleLocationUpdates(): Promise<void> {
     const { status } = await Location.getForegroundPermissionsAsync();
     if (!connected || status !== 'granted') return;
     const subscription = await Location.watchPositionAsync(
-      // Idle map: follow closely enough that the moving 3D view stays smooth
-      // (the native follow glide bridges the gaps between fixes). High accuracy
-      // because the puck/heading now drive a nav-style camera, not just a dot.
-      //
-      // distanceInterval is the only spacing iOS honours (`timeInterval` is
-      // Android-only), so a large value delayed the first heading-up fix until
-      // the car had travelled that far — the map stayed north-up through a
-      // slow start. Keep it short; the native ticker smooths the extra pushes.
-      { accuracy: Location.Accuracy.High, distanceInterval: 5, timeInterval: 1000 },
+      // Request stationary fixes too, so the speedometer can return to zero.
+      { accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 0 },
       (location) => {
         if (!connected || !locationPushAllowed()) return;
         carPlayUserLocation = {
@@ -482,6 +517,8 @@ async function ensureIdleLocationUpdates(): Promise<void> {
         // host can tell "no course yet" apart from a real due-north course and
         // keep its last orientation.
         pushLocationFix(location.coords);
+        syncIdleSpeedLimit(location.coords);
+        nearbyZoneSession.update(location.coords.latitude, location.coords.longitude);
       },
     );
     if (!connected) {
@@ -501,6 +538,45 @@ function stopIdleLocationUpdates(): void {
   idleLocationSubscription = null;
 }
 
+/** Speed-check zones around the car, violet on the CarPlay map. */
+function syncNearbyZones(): void {
+  if (!connected) return;
+  CarPlay.updateZoneLines(nearbyZoneSession.getLines());
+}
+
+/** OSM limits around the car for no-trip driving (the trip has its own). */
+const nearbyRoadLimit = sharedNearbyRoadLimit;
+let lastIdleLimitKey = '';
+
+/**
+ * Sends CarPlay the posted limit of the road under the car while driving with
+ * no trip, so the speed badge turns red when speeding there too.
+ */
+function syncIdleSpeedLimit(coords: {
+  latitude: number;
+  longitude: number;
+  heading?: number | null;
+}): void {
+  if (useNavigationStore.getState().isNavigating) {
+    // Navigation owns the sign; re-send once the trip ends.
+    lastIdleLimitKey = '';
+    return;
+  }
+  const kmh = nearbyRoadLimit.update(
+    coords.latitude,
+    coords.longitude,
+    coords.heading != null && coords.heading >= 0 ? coords.heading : null,
+  );
+  const { speedLimitValue, speedLimitUnit } = toCarPlaySpeedLimit(
+    kmh === null ? undefined : kmh / 1.609344,
+  );
+  const unit = speedLimitUnit ?? 'km/h';
+  const key = `${speedLimitValue ?? ''}${unit}`;
+  if (key === lastIdleLimitKey) return;
+  lastIdleLimitKey = key;
+  CarPlay.updateIdleSpeedLimit(speedLimitValue ?? null, unit);
+}
+
 function onDisconnected() {
   connected = false;
   useCarPlayStore.getState().setConnected(false);
@@ -514,10 +590,16 @@ function onDisconnected() {
   settingsUnsubscribe = null;
   mapStyleUnsubscribe?.();
   mapStyleUnsubscribe = null;
+  nearbyZonesUnsubscribe?.();
+  nearbyZonesUnsubscribe = null;
+  trafficTemplateUnsubscribe?.();
+  trafficTemplateUnsubscribe = null;
   favoritesUnsubscribe?.();
   favoritesUnsubscribe = null;
   lastMapStyleKey = null;
   carPlayDark = null;
+  lastIdleLimitKey = '';
+  nearbyRoadLimit.reset();
   clearMapCenterUpdate();
   searchSession?.cancel();
   carPlayRouteRef = null;
@@ -527,11 +609,13 @@ function onDisconnected() {
   arrivalShown = false;
   lastIncidentCheckAt = 0;
   warnedIncidentIds = new Set();
+  passedIncidents.reset();
   lastIncidentSignature = '';
   lastDistanceBucket = null;
   lastTrafficSignature = '';
   lastTrafficGeometry = null;
   lastTrafficSegments = null;
+  lastZoneLines = null;
   lastNavViewKey = '';
   lastNavRoute = null;
   lastNavPreview = null;
@@ -634,6 +718,7 @@ function endCarPlayNavigationSession(state: ReturnType<typeof useNavigationStore
   lastTrafficSignature = '';
   lastTrafficGeometry = null;
   lastTrafficSegments = null;
+  lastZoneLines = null;
   hideRerouteAlert();
   syncFasterRouteAlert(null);
   syncIncidents();
@@ -696,9 +781,11 @@ function applyNavigationState(state: ReturnType<typeof useNavigationStore.getSta
     lastTrafficSignature = '';
     lastTrafficGeometry = null;
     lastTrafficSegments = null;
+    lastZoneLines = null;
     arrivalShown = false;
     lastIncidentCheckAt = 0;
     warnedIncidentIds = new Set();
+    passedIncidents.reset();
     lastIncidentSignature = '';
     syncRouteTraffic();
     syncIncidents();
@@ -747,7 +834,14 @@ function applyNavigationState(state: ReturnType<typeof useNavigationStore.getSta
     nextStreetNames: nextManeuver?.streetNames,
     // The limit for the road under the car, resolved the same way as the
     // phone's sign so both screens hold the same value across untagged gaps.
-    ...toCarPlaySpeedLimit(resolveSpeedLimitMph(allManeuvers, state.currentStepIndex) ?? undefined),
+    // OSM's limit for the exact road under the car first (the route only
+    // tags some maneuvers), then the route's, then a speed-check zone's camera
+    // limit — so the speed badge can flag speeding on most roads.
+    ...toCarPlaySpeedLimit(
+      getRoadLimitMph() ??
+        resolveSpeedLimitMph(allManeuvers, state.currentStepIndex) ??
+        controlZoneLimitMph(),
+    ),
     laneGuidance: maneuver.laneGuidance
       ? {
           laneCount: maneuver.laneGuidance.laneCount,
@@ -805,9 +899,47 @@ function checkIncidentsAhead(
 
   warnedIncidentIds.add(next.id);
   CarPlay.showIncidentAlert({
-    label: INCIDENT_TYPE_LABELS[next.type],
+    label: t(INCIDENT_TYPE_LABELS[next.type]),
     distanceMeters,
   });
+}
+
+/**
+ * Once the car has driven past an incident someone else reported, ask on the
+ * head unit whether it is still there (mirrors IncidentStillTherePrompt).
+ */
+function askAboutPassedIncidents(
+  tracking: ReturnType<typeof useNavigationTrackingStore.getState>,
+): void {
+  if (!isValidLatLng(tracking.navPosition?.[1], tracking.navPosition?.[0])) return;
+  const candidates = passedIncidents.update(
+    tracking.navPosition as [number, number],
+    useTrafficStore.getState().incidents,
+  );
+  if (candidates.length === 0) return;
+  const { canVoteOn } = incidentExchange();
+  const passed = candidates.find((incident) => canVoteOn(incident.id));
+  if (!passed) return;
+  CarPlay.showIncidentVoteAlert({
+    id: passed.id,
+    title: t('{label} still there?', { label: t(INCIDENT_TYPE_LABELS[passed.type]) }),
+    stillLabel: t('Still there'),
+    goneLabel: t('Gone'),
+  });
+}
+
+function onIncidentVote(body: { id?: unknown; kind?: unknown }): void {
+  if (typeof body?.id !== 'string') return;
+  if (body.kind !== 'still' && body.kind !== 'gone') return;
+  void incidentExchange()
+    .voteOnIncident(body.id, body.kind)
+    .catch(() => {});
+}
+
+/** Lazy, like the report path: the P2P chain must not load with CarPlay. */
+function incidentExchange(): typeof import('../traffic/incidentExchangeService') {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require('../traffic/incidentExchangeService') as typeof import('../traffic/incidentExchangeService');
 }
 
 /** Phone EtaDisplay's overall traffic color, mapped to the CarPlay enum. */
@@ -957,7 +1089,7 @@ async function onReportIncident({
   lat?: number;
   lng?: number;
 }): Promise<void> {
-  if (!isIncidentType(type)) return;
+  if (!isReportableIncidentType(type)) return;
   const position = resolveReportPosition(lat, lng);
   if (!position) return;
   try {
@@ -1098,10 +1230,11 @@ export function toCarPlaySpeedLimit(speedLimitMph: number | undefined): {
   speedLimitValue?: number;
   speedLimitUnit?: 'mph' | 'km/h';
 } {
-  if (speedLimitMph == null) return {};
   const useMetric = useSettingsStore.getState().useMetric;
+  // The unit is sent even without a limit: CarPlay's speed badge uses it.
+  if (speedLimitMph == null) return { speedLimitUnit: useMetric ? 'km/h' : 'mph' };
   return {
-    speedLimitValue: useMetric ? Math.round(speedLimitMph * 1.60934) : speedLimitMph,
+    speedLimitValue: useMetric ? Math.round(speedLimitMph * 1.609344) : speedLimitMph,
     speedLimitUnit: useMetric ? 'km/h' : 'mph',
   };
 }
@@ -1200,7 +1333,15 @@ export function syncMapStyle(): void {
   const mapStylePref = useMapStore.getState().mapStyle;
   const isNavigating = useNavigationStore.getState().isNavigating;
   const language = getDeviceLanguage();
-  const key = `${isDark ? 'dark' : 'light'}:${mapStylePref}:${isNavigating ? 'nav' : 'browse'}:${language}`;
+  // Slowdowns and jams (orange / red), when the phone's traffic layer is on.
+  // (The template appears once the local tile server is up; its subscription
+  // restyles then.)
+  // TomTom: only in the `full` network mode.
+  const trafficTemplate =
+    useMapStore.getState().trafficLayerVisible && allowsCommercialApis()
+      ? getTrafficCongestionTemplate()
+      : null;
+  const key = `${isDark ? 'dark' : 'light'}:${mapStylePref}:${isNavigating ? 'nav' : 'browse'}:${language}:${trafficTemplate ?? ''}`;
   if (key === lastMapStyleKey) return;
   lastMapStyleKey = key;
   try {
@@ -1208,6 +1349,7 @@ export function syncMapStyle(): void {
     if (isNavigating) {
       style = applyNavigationFocus(style, isDark);
     }
+    style = withTrafficOverlay(style, trafficTemplate);
     CarPlay.updateMapStyle(style);
   } catch {
     lastMapStyleKey = null;
@@ -1224,17 +1366,32 @@ function syncRouteTraffic(): void {
   const nav = useNavigationStore.getState();
   const route = nav.activeRoute;
   if (!nav.isNavigating || !isUsableRoute(route)) return;
-  const segments = useTrafficStore.getState().normalizedSegments;
+  const { normalizedSegments: segments, controlZoneLines: zoneLines } = useTrafficStore.getState();
   // Cheap identity check FIRST: the traffic refresh issues three store writes
   // per pass and this subscriber runs for each of them.
-  if (route.geometry === lastTrafficGeometry && segments === lastTrafficSegments) {
+  if (
+    route.geometry === lastTrafficGeometry &&
+    segments === lastTrafficSegments &&
+    zoneLines === lastZoneLines
+  ) {
     recordTrafficSkip();
     return;
   }
   lastTrafficGeometry = route.geometry;
   lastTrafficSegments = segments;
+  lastZoneLines = zoneLines;
   recordTrafficRebuild();
-  const ranges = buildCarPlayTrafficRanges(route.geometry, segments);
+  // Speed-check zones ahead are painted violet over the traffic colours, like
+  // the phone's SpeedControlZoneLayer.
+  let ranges = buildCarPlayTrafficRanges(route.geometry, segments);
+  if (zoneLines.length > 0) {
+    const coords = decodePolyline(route.geometry);
+    ranges = overlayControlZones(
+      ranges,
+      controlZoneIndexIntervals(coords, zoneLines),
+      coords.length,
+    );
+  }
   const signature = trafficRangesSignature(ranges);
   if (signature === lastTrafficSignature) return;
   lastTrafficSignature = signature;
@@ -1288,6 +1445,7 @@ function onTrackingUpdate(state: ReturnType<typeof useNavigationTrackingStore.ge
   if (!connected) return;
   const nav = useNavigationStore.getState();
   if (!nav.isNavigating || !nav.currentManeuver) return;
+  askAboutPassedIncidents(state);
   checkIncidentsAhead(state);
   const live = state.distanceToTurn ?? nav.currentManeuver.distanceMeters;
   const bucket = distanceBucket(live);
@@ -1397,7 +1555,8 @@ function pushLocationFix(coords: {
   speed?: number | null;
 }): void {
   const heading = coords.heading != null && coords.heading >= 0 ? coords.heading : -1;
-  const speed = coords.speed != null && coords.speed > 0 ? coords.speed : 0;
+  const speed =
+    coords.speed != null && Number.isFinite(coords.speed) && coords.speed > 0 ? coords.speed : 0;
   if (!isValidLatLng(coords.latitude, coords.longitude)) {
     recordRejectedPayload('pushLocationFix');
     return;
@@ -1471,6 +1630,9 @@ function getSearchSession(): SearchSession {
   if (!searchSession) {
     searchSession = createSearchSession({
       limit: 12,
+      // The user's matching favorites always come first.
+      getPinned: (query, context) =>
+        favoriteMatches(query, getFavorites(), context.userLocation ?? context),
       // Shorter than the phone's 300 ms: CarPlay delivers a completion per
       // keystroke, so a snappier full phase keeps suggestions current.
       debounceMs: 200,

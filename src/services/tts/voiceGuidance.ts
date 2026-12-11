@@ -1,5 +1,7 @@
 /** Advance-distance voice prompt ladder (pure logic, unit-testable). */
 
+import { t } from '../../i18n';
+
 export type AnnouncementBand = 'far' | 'mid' | 'near' | 'now';
 
 interface BandSpec {
@@ -39,7 +41,10 @@ export function announcementText(
   const text = instruction.trim();
   if (!text) return '';
   if (band === 'now') return text;
-  return `In ${formatDistance(distanceMeters)}, ${text}`;
+  return t('In {distance}, {instruction}', {
+    distance: formatDistance(distanceMeters),
+    instruction: text,
+  });
 }
 
 export interface Announcement {

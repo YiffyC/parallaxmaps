@@ -2,6 +2,7 @@ import { NativeModules, Platform, TurboModuleRegistry } from 'react-native';
 import { mapNativeManeuver } from '../routeMapping';
 import type { NativeMapKitPoi, NativeMapKitRoute } from './NativePolarisMapKit';
 import type { ValhallaRoute, ValhallaLeg, CostingModel } from '../../models/route';
+import { allowsCommercialApis } from '../../services/network/networkMode';
 
 export type { NativeMapKitPoi };
 
@@ -11,6 +12,15 @@ const NativeModule =
     ? (TurboModuleRegistry.get('PolarisMapKit') ?? NativeModules.PolarisMapKit ?? null)
     : null;
 const isAvailable = NativeModule != null;
+
+/**
+ * MapKit search and routing talk to Apple's servers (outside the app's
+ * URLSession, so the native network gate cannot see them): only in the
+ * `full` network mode.
+ */
+function available(): boolean {
+  return isAvailable && allowsCommercialApis();
+}
 
 if (Platform.OS === 'ios') {
   console.log(
@@ -36,7 +46,7 @@ export async function searchPOI(
   latitude: number,
   longitude: number,
 ): Promise<NativeMapKitPoi | null> {
-  if (!isAvailable) return null;
+  if (!available()) return null;
   return NativeModule!.searchPOI(query, latitude, longitude);
 }
 
@@ -51,7 +61,7 @@ export async function searchPlace(
   query: string,
   regionHint?: string | null,
 ): Promise<NativeMapKitPoi | null> {
-  if (!isAvailable) {
+  if (!available()) {
     console.warn('[PolarisMapKit] searchPlace: module not available');
     return null;
   }
@@ -68,7 +78,7 @@ export async function searchPlaceAll(
   query: string,
   regionHint?: string | null,
 ): Promise<NativeMapKitPoi[]> {
-  if (!isAvailable) return [];
+  if (!available()) return [];
   return NativeModule!.searchPlaceAll(query, regionHint ?? null);
 }
 
@@ -82,7 +92,7 @@ export async function searchNearby(
   longitude: number,
   radiusMeters: number = 10000,
 ): Promise<NativeMapKitPoi[]> {
-  if (!isAvailable) return [];
+  if (!available()) return [];
   return NativeModule!.searchNearby(query, latitude, longitude, radiusMeters);
 }
 
@@ -90,7 +100,7 @@ export async function searchNearby(
 
 /** Returns true if the MapKit native module is available (iOS only). */
 export function isMapKitAvailable(): boolean {
-  return isAvailable;
+  return available();
 }
 
 function mapNativeRoute(native: NativeMapKitRoute): ValhallaRoute {
@@ -123,7 +133,7 @@ export async function computeRoute(
   waypoints: Array<{ lat: number; lng: number }>,
   costing: CostingModel,
 ): Promise<ValhallaRoute[]> {
-  if (!isAvailable) throw new Error('MapKit routing is not available on this platform');
+  if (!available()) throw new Error('MapKit routing is not available on this platform');
   const results = await NativeModule!.computeRoute(waypoints, costing);
   return results.map(mapNativeRoute);
 }
@@ -136,7 +146,7 @@ export async function reroute(
   destination: { lat: number; lng: number },
   costing: CostingModel,
 ): Promise<ValhallaRoute> {
-  if (!isAvailable) throw new Error('MapKit routing is not available on this platform');
+  if (!available()) throw new Error('MapKit routing is not available on this platform');
   const result = await NativeModule!.reroute(currentPosition, destination, costing);
   return mapNativeRoute(result);
 }

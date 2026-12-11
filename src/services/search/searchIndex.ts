@@ -308,3 +308,209 @@ export async function countSearchDocs(kinds?: SearchDocKind[]): Promise<number> 
     return 0;
   }
 }
+
+/** A town or village reconstructed from the address rows that name it. */
+export interface LocalLocality {
+  /** Stable negative-safe id derived from the name (no OSM/GeoNames id exists). */
+  id: number;
+  name: string;
+  /** Centroid of the sampled addresses. */
+  lat: number;
+  lng: number;
+  /** Addresses sampled for this locality: a rough size proxy. */
+  addressCount: number;
+  regionId: string | null;
+  /** Postcode(s), space-separated, when the pack's place node carries them. */
+  postcode?: string | null;
+}
+
+/** Rows a postcode search returns (a French postcode spans ~1-15 communes). */
+const POSTCODE_LIMIT = 20;
+/** Two localities closer than this (degrees) with the same name are one place. */
+const SAME_PLACE_DEG = 0.2;
+
+/** A bare 5-digit postcode ("58170"). */
+export function isPostcodeQuery(query: string): boolean {
+  return /^\d{5}$/.test(query.trim());
+}
+
+/** Addresses sampled per query before grouping: bounds the cost of a short
+ *  prefix ("pa") that matches a whole metro. */
+const LOCALITY_SAMPLE_ROWS = 3000;
+
+/** Lower-case, strip accents, treat hyphens/apostrophes as spaces. */
+export function normalizeLocalityName(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[-'’]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isSamePlace(a: { lat: number; lng: number }, b: { lat: number; lng: number }): boolean {
+  return Math.abs(a.lat - b.lat) < SAME_PLACE_DEG && Math.abs(a.lng - b.lng) < SAME_PLACE_DEG;
+}
+
+/**
+ * Communes sharing a postcode ("58170" → Luzy, Poil, Millay…), from the place
+ * rows of the downloaded address packs; nearest first.
+ */
+async function searchLocalitiesByPostcode(
+  postcode: string,
+  anchor?: { lat: number; lng: number },
+): Promise<LocalLocality[]> {
+  try {
+    const db = await getDatabase();
+    const rows = await db.getAllAsync<{
+      name: string;
+      lat: number;
+      lng: number;
+      region_id: string | null;
+      postcode: string;
+    }>(
+      `SELECT name, lat, lng, region_id, postcode
+         FROM search_docs
+        WHERE kind = 'locality' AND (' ' || postcode || ' ') LIKE ?
+        LIMIT ?`,
+      [`% ${postcode} %`, POSTCODE_LIMIT],
+    );
+    const distance = (r: { lat: number; lng: number }) =>
+      anchor ? Math.hypot(r.lat - anchor.lat, r.lng - anchor.lng) : 0;
+    return rows
+      .sort((a, b) => distance(a) - distance(b))
+      .map((row) => ({
+        id: localityId(
+          `${normalizeLocalityName(row.name)}|${row.lat.toFixed(2)}|${row.lng.toFixed(2)}`,
+        ),
+        name: row.name,
+        lat: row.lat,
+        lng: row.lng,
+        addressCount: 100,
+        regionId: row.region_id,
+        postcode: row.postcode,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function localityId(key: string): number {
+  // FNV-1a, offset past the GeoNames id range so the two never collide.
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return 2_000_000_000 + ((hash >>> 0) % 100_000_000);
+}
+
+/**
+ * Towns and villages matching a query, from the downloaded address index.
+ *
+ * Region packs carry no `place=town/village` nodes, and the bundled city list
+ * stops at the ~6k largest cities, so "Jouy-en-Josas" resolved to nothing
+ * offline. Address, place and POI rows name their commune, though: grouping the
+ * matching rows by `city` gives the locality and a usable centroid, on-device.
+ * Addresses alone were not enough — a village like Poil (Nièvre) has a single
+ * row, filed as a place.
+ *
+ * Only localities whose name starts with the query (accent/hyphen-insensitive)
+ * are returned, nearest and best-covered first.
+ */
+export async function searchLocalLocalities(
+  query: string,
+  anchor?: { lat: number; lng: number },
+  limit = 5,
+): Promise<LocalLocality[]> {
+  const normalizedQuery = normalizeLocalityName(query);
+  if (normalizedQuery.length < 3) return [];
+  if (isPostcodeQuery(normalizedQuery)) return searchLocalitiesByPostcode(normalizedQuery, anchor);
+  const match = buildMatchQuery(normalizedQuery);
+  if (!match) return [];
+
+  try {
+    const db = await getDatabase();
+    // Real place nodes (`place=village` …) from the address pack: exact
+    // centre, and found even when the commune has no address at all.
+    const placeRows = await db.getAllAsync<{
+      name: string;
+      lat: number;
+      lng: number;
+      region_id: string | null;
+      postcode: string | null;
+    }>(
+      `SELECT d.name, d.lat, d.lng, d.region_id, d.postcode
+         FROM search_docs_fts f CROSS JOIN search_docs d ON d.id = f.rowid
+        WHERE search_docs_fts MATCH ? AND d.kind = 'locality'
+        LIMIT ?`,
+      [`name : (${match})`, LOCALITY_SAMPLE_ROWS],
+    );
+    const rows = await db.getAllAsync<{
+      city: string;
+      n: number;
+      lat: number;
+      lng: number;
+      region_id: string | null;
+    }>(
+      `SELECT city, COUNT(*) AS n, AVG(lat) AS lat, AVG(lng) AS lng, MAX(region_id) AS region_id
+         FROM (SELECT d.city, d.lat, d.lng, d.region_id
+                 FROM search_docs_fts f CROSS JOIN search_docs d ON d.id = f.rowid
+                WHERE search_docs_fts MATCH ? AND d.kind IN ('address', 'admin', 'poi') AND d.city IS NOT NULL AND d.city <> ''
+                LIMIT ?)
+        GROUP BY lower(replace(city, '-', ' '))`,
+      [`city : (${match})`, LOCALITY_SAMPLE_ROWS],
+    );
+
+    const byKey = new Map<string, LocalLocality>();
+    for (const row of rows) {
+      const key = normalizeLocalityName(row.city);
+      if (!key.startsWith(normalizedQuery)) continue;
+      const existing = byKey.get(key);
+      if (existing && existing.addressCount >= row.n) continue;
+      byKey.set(key, {
+        id: localityId(key),
+        name: row.city,
+        lat: row.lat,
+        lng: row.lng,
+        addressCount: row.n,
+        regionId: row.region_id,
+      });
+    }
+
+    // A place node replaces the address-reconstructed locality of the same
+    // name nearby (better centre); homonyms further apart stay separate.
+    const results: LocalLocality[] = [];
+    const reconstructed = [...byKey.entries()];
+    for (const row of placeRows) {
+      const key = normalizeLocalityName(row.name);
+      if (!key.startsWith(normalizedQuery)) continue;
+      if (results.some((r) => isSamePlace(r, row))) continue;
+      const twin = reconstructed.find(([k, r]) => k === key && isSamePlace(r, row));
+      if (twin) byKey.delete(twin[0]);
+      results.push({
+        id: localityId(`${key}|${row.lat.toFixed(2)}|${row.lng.toFixed(2)}`),
+        name: row.name,
+        lat: row.lat,
+        lng: row.lng,
+        // A place node is a whole commune: rank it like a well-covered one.
+        addressCount: Math.max(twin?.[1].addressCount ?? 0, 100),
+        regionId: row.region_id,
+        postcode: row.postcode,
+      });
+    }
+    results.push(...byKey.values());
+
+    const score = (place: LocalLocality): number => {
+      const key = normalizeLocalityName(place.name);
+      let s = key === normalizedQuery ? 0 : 10 + (key.length - normalizedQuery.length);
+      if (anchor) s += Math.hypot(place.lat - anchor.lat, place.lng - anchor.lng);
+      return s - Math.log10(place.addressCount + 1);
+    };
+    return results.sort((a, b) => score(a) - score(b)).slice(0, Math.max(1, limit));
+  } catch {
+    // Index unavailable or pre-migration DB: no localities, never a failure.
+    return [];
+  }
+}

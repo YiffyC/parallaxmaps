@@ -1,5 +1,6 @@
 import { Alert } from 'react-native';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { t } from '../../i18n';
 
 /**
  * One-time explainer before the first capture. Resolves true when the user has
@@ -11,12 +12,14 @@ export function confirmStreetViewConsent(): Promise<boolean> {
 
   return new Promise((resolve) => {
     Alert.alert(
-      'Capture street imagery?',
-      'Polaris can capture street-level photos while you navigate and upload them to Mapillary after the drive. Photos include GPS position, heading, and capture time. Mapillary blurs faces and licence plates on its servers. Published imagery is public under the platform licence. Only capture public streets, mount the phone before you start driving, and do not interact with it while driving.',
+      t('Capture street imagery?'),
+      t(
+        'Parallax can capture street-level photos while you navigate and upload them to Mapillary after the drive. Photos include GPS position, heading, and capture time. Mapillary blurs faces and licence plates on its servers. Published imagery is public under the platform licence. Only capture public streets, mount the phone before you start driving, and do not interact with it while driving.',
+      ),
       [
-        { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+        { text: t('Cancel'), style: 'cancel', onPress: () => resolve(false) },
         {
-          text: 'I understand',
+          text: t('I understand'),
           onPress: () => {
             useSettingsStore.getState().setStreetView({
               consentAccepted: true,

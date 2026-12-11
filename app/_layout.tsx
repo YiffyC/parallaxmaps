@@ -5,6 +5,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, InteractionManager, type AppStateStatus } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { allowsPeerNetwork, subscribeNetworkMode } from '@/services/network/networkMode';
 import { ColdOpenSplash, ConnectivityBanner } from '@/components/common';
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
@@ -15,6 +16,8 @@ import { initCarPlay } from '@/services/carplay/carPlayManager';
 import { initNavigationVoice } from '@/services/tts/navigationVoice';
 import { initNavigationBackgroundSession } from '@/services/navigation/backgroundSessionCoordinator';
 import { initArrivalCoordinator } from '@/services/navigation/arrivalCoordinator';
+import { initControlZoneSession } from '@/services/speedCameras/controlZoneSession';
+import { initRoadLimitSession } from '@/services/speedLimits/roadLimitSession';
 import {
   initFixDrivenRefresh,
   teardownFixDrivenRefresh,
@@ -26,13 +29,6 @@ import { StreetViewContribution } from '@/components/imagery/StreetViewContribut
 if (__DEV__) {
   void import('@/services/search/devSearchProbe');
 }
-// The place-card lag probe compiles into a build only when
-// `EXPO_PUBLIC_RATINGS_LAG_PROBE` is set — which is how a release/TestFlight
-// build gets instrumented. Unset (every shipping build) it installs nothing.
-// Imported for its side effects: publishes `globalThis.__polarisRatingsLag`.
-void import('@/services/poi/externalRatings/devRatingsLagProbe').then((m) =>
-  m.installRatingsLagProbe(),
-);
 import {
   initTrafficP2P,
   disposeTrafficP2P,
@@ -61,9 +57,9 @@ import {
 } from '@/services/config/remoteConfig';
 import { logDiagnostic } from '@/services/diagnostics/diagnosticsLog';
 import { scheduleGeonamesDownload } from '@/services/geocoding/geonamesDownloadScheduler';
-import { useAtprotoAuthStore } from '@/stores/atprotoAuthStore';
 import { useOsmAuthStore } from '@/stores/osmAuthStore';
 import { useICloudSync } from '@/hooks/useICloudSync';
+import { t } from '@/i18n';
 
 // Keep the native launch screen up until the branded cold-open overlay is on
 // screen, then hand off to it (see RootLayout) without a flash.
@@ -80,7 +76,6 @@ function RootLayoutInner() {
   useEffect(() => {
     // Portrait-first app: only the navigation screen unlocks landscape.
     void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
-    useAtprotoAuthStore.getState().restore();
     // Restore the persisted OSM session so a signed-in user is recognized
     // app-wide (auto-seeding gates on it) instead of only on the edit screen.
     void useOsmAuthStore.getState().hydrate();
@@ -100,6 +95,11 @@ function RootLayoutInner() {
     // Keep traffic/ETA and congestion reroutes fresh on a locked phone, where
     // the periodic setInterval monitors don't fire (driven off location fixes).
     initFixDrivenRefresh();
+    // Speed-check zones (ribbon, CarPlay violet, voice) for any driving trip,
+    // including one started from CarPlay with no navigation screen.
+    initControlZoneSession();
+    // OSM posted limits of the road under the car (speed sign, CarPlay badge).
+    initRoadLimitSession();
     // Show aggregate offline-download progress in a Live Activity while the
     // app is backgrounded during an active region download.
     initDownloadLiveActivity();
@@ -156,8 +156,9 @@ function RootLayoutInner() {
       disposeTrafficP2P();
     };
 
+    // The network mode can switch the mesh off too (offline mode).
     const applyTrafficFlag = () => {
-      if (isFeatureEnabled('trafficP2P')) startTraffic();
+      if (isFeatureEnabled('trafficP2P') && allowsPeerNetwork()) startTraffic();
       else stopTraffic();
     };
 
@@ -178,6 +179,7 @@ function RootLayoutInner() {
     initAutoRegionDownload();
 
     const unsubscribeConfig = subscribeRemoteConfig(applyTrafficFlag);
+    const unsubscribeNetworkMode = subscribeNetworkMode(applyTrafficFlag);
 
     // Suspend/resume the mesh with the app lifecycle to save battery.
     // Seed instrumentation samples the Hyperdrive swarm while foregrounded so
@@ -199,6 +201,7 @@ function RootLayoutInner() {
       task.cancel();
       sub.remove();
       unsubscribeConfig();
+      unsubscribeNetworkMode();
       stopTraffic();
       stopSeedInstrumentation();
       disposeAutoRegionDownload();
@@ -255,6 +258,36 @@ function RootLayoutInner() {
     };
   }, []);
 
+  useEffect(() => {
+    // Transit was removed: free the transit index and timetable files that
+    // regions downloaded earlier still hold (hundreds of MB for a metro pack).
+    const task = InteractionManager.runAfterInteractions(() => {
+      void import('@/services/regions/retiredPackAssets')
+        .then(({ removeRetiredPackAssets }) => removeRetiredPackAssets())
+        .catch(() => {})
+        // Then finish installed packs whose places or addresses never imported
+        // (see packRepair). The catalog refresh first, so an installed region
+        // picks up the address-bundle URL the catalog now publishes.
+        // Free the superseded address indexes (hundreds of MB) before packs
+        // are repaired, so a repair import does not pay to maintain them.
+        .then(() => import('@/services/database/init'))
+        .then(({ dropLegacyAddressIndexes }) => dropLegacyAddressIndexes())
+        .catch(() => {})
+        .then(() => import('@/services/regions/catalogService'))
+        .then(({ fetchAndSeedCatalog }) => fetchAndSeedCatalog())
+        .then(() => import('@/services/regions/packRepair'))
+        .then(({ repairInstalledPacks }) => repairInstalledPacks())
+        .catch(() => {})
+        // Offline speed cameras of a region whose pack fetch failed when it
+        // downloaded (Overpass was down): nothing retried, so the trip had no
+        // cameras there.
+        .then(() => import('@/services/speedCameras/offlineCameraSync'))
+        .then(({ storeMissingCameraPacks }) => storeMissingCameraPacks())
+        .catch(() => {});
+    });
+    return () => task.cancel();
+  }, []);
+
   // Theme-aware header chrome so the nav bar matches dark/light Settings.
   const screenOptions = useMemo(
     () => ({
@@ -278,19 +311,19 @@ function RootLayoutInner() {
       <Stack screenOptions={screenOptions}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding/index" options={{ headerShown: false }} />
-        <Stack.Screen name="poi/[id]" options={{ title: 'Place Details' }} />
-        <Stack.Screen name="poi/edit" options={{ title: 'Edit Place' }} />
-        <Stack.Screen name="poi/osm-edit" options={{ title: 'Update Place Info' }} />
-        <Stack.Screen name="poi/reviews" options={{ title: 'Reviews' }} />
-        <Stack.Screen name="regions/index" options={{ title: 'Download Regions' }} />
-        <Stack.Screen name="regions/offline" options={{ title: 'Offline Regions' }} />
-        <Stack.Screen name="imagery/viewer" options={{ title: 'Street View' }} />
+        <Stack.Screen name="poi/[id]" options={{ title: t('Place Details') }} />
+        <Stack.Screen name="poi/edit" options={{ title: t('Edit Place') }} />
+        <Stack.Screen name="poi/osm-edit" options={{ title: t('Update Place Info') }} />
+        <Stack.Screen name="poi/reviews" options={{ title: t('Reviews') }} />
+        <Stack.Screen name="regions/index" options={{ title: t('Download Regions') }} />
+        <Stack.Screen name="regions/offline" options={{ title: t('Offline Regions') }} />
+        <Stack.Screen name="imagery/viewer" options={{ title: t('Street View') }} />
         <Stack.Screen
           name="imagery/street-view"
-          options={{ title: 'Street View 3D', gestureEnabled: false }}
+          options={{ title: t('Street View 3D'), gestureEnabled: false }}
         />
-        <Stack.Screen name="imagery/capture" options={{ title: 'Capture' }} />
-        <Stack.Screen name="dashcam/index" options={{ title: 'Dash cam' }} />
+        <Stack.Screen name="imagery/capture" options={{ title: t('Capture') }} />
+        <Stack.Screen name="dashcam/index" options={{ title: t('Dash cam') }} />
         <Stack.Screen name="settings/index" options={{ title: '' }} />
         <Stack.Screen name="places/list" options={{ headerShown: false }} />
       </Stack>

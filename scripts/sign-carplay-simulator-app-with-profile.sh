@@ -20,7 +20,8 @@ if [ "$#" -ne 1 ]; then
 fi
 
 APP_PATH="$1"
-BUNDLE_ID="com.polarismaps.app"
+# Override for a fork signed under another team (e.g. a personal bundle id).
+BUNDLE_ID="${CARPLAY_BUNDLE_ID:-com.polarismaps.app}"
 CARPLAY_MAPS_KEY="com.apple.developer.carplay-maps"
 APP_IDENTIFIER_KEY="application-identifier"
 LEGACY_PROFILE_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"

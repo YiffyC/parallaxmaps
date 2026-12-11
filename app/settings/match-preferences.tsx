@@ -14,6 +14,7 @@ import { useMatchPreferenceStore } from '../../src/stores/matchPreferenceStore';
 import { useTheme } from '../../src/contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../src/constants/theme';
 import type { MatchDomainId, MatchVibeId } from '../../src/models/match';
+import { t } from '@/i18n';
 
 /**
  * Preference editor for the match score.
@@ -37,15 +38,15 @@ export default function MatchPreferencesScreen() {
 
   return (
     <ErrorBoundary>
-      <Stack.Screen options={{ title: 'Match preferences' }} />
+      <Stack.Screen options={{ title: t('Match preferences') }} />
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.background }}
         contentContainerStyle={styles.content}
       >
         <Text style={[styles.intro, { color: colors.textSecondary }]}>
-          Places are scored against these answers using each place’s own listing data — cuisine,
-          price range, amenities. Nothing leaves your device, and any question you skip simply isn’t
-          scored.
+          {t(
+            'Places are scored against these answers using each place’s own listing data — cuisine, price range, amenities. Nothing leaves your device, and any question you skip simply isn’t scored.',
+          )}
         </Text>
 
         {selected == null ? (
@@ -63,7 +64,7 @@ export default function MatchPreferencesScreen() {
                       setSelected(domain.id);
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel={`${domain.label} preferences`}
+                    accessibilityLabel={t('{label} preferences', { label: domain.label })}
                     accessibilityHint={domain.description}
                     style={({ pressed }) => [styles.row, { opacity: pressed ? 0.55 : 1 }]}
                   >
@@ -74,7 +75,7 @@ export default function MatchPreferencesScreen() {
                       <Text style={[styles.rowTitle, { color: colors.text }]}>{domain.label}</Text>
                       <Text style={[styles.rowSubtitle, { color: colors.textSecondary }]}>
                         {count === 0
-                          ? 'Not set up'
+                          ? t('Not set up')
                           : `${count} preference${count === 1 ? '' : 's'} set`}
                         {domain.vibes.length > 1 ? ' · per occasion' : ''}
                       </Text>
@@ -90,11 +91,13 @@ export default function MatchPreferencesScreen() {
             <Pressable
               onPress={() => setSelected(null)}
               accessibilityRole="button"
-              accessibilityLabel="Back to all categories"
+              accessibilityLabel={t('Back to all categories')}
               style={styles.backRow}
             >
               <Ionicons name="chevron-back" size={18} color={colors.primary} />
-              <Text style={[styles.backLabel, { color: colors.primary }]}>All categories</Text>
+              <Text style={[styles.backLabel, { color: colors.primary }]}>
+                {t('All categories')}
+              </Text>
             </Pressable>
             <PreferenceEditor
               domainId={selected}
@@ -116,21 +119,26 @@ export default function MatchPreferencesScreen() {
             </View>
             <View style={styles.rowText}>
               <Text style={[styles.rowTitle, { color: colors.error }]}>
-                {onboarded ? 'Reset all preferences' : 'Finish setup'}
+                {onboarded ? t('Reset all preferences') : t('Finish setup')}
               </Text>
               <Text style={[styles.rowSubtitle, { color: colors.textSecondary }]}>
                 {onboarded
-                  ? `Clears ${configured.length} ${configured.length === 1 ? 'category' : 'categories'} and hides all match scores`
-                  : 'Marks the onboarding questions as answered'}
+                  ? t(
+                      configured.length === 1
+                        ? 'Clears {count} category and hides all match scores'
+                        : 'Clears {count} categories and hides all match scores',
+                      { count: configured.length },
+                    )
+                  : t('Marks the onboarding questions as answered')}
               </Text>
             </View>
           </Pressable>
         </View>
 
         <Text style={[styles.footnote, { color: colors.textSecondary }]}>
-          If there isn't enough data about a place to judge at least three of your answers, no score
-          is shown at all — however far it is from what you like. Offline region packs already carry
-          the tags used here.
+          {t(
+            "If there isn't enough data about a place to judge at least three of your answers, no score is shown at all — however far it is from what you like. Offline region packs already carry the tags used here.",
+          )}
         </Text>
       </ScrollView>
     </ErrorBoundary>

@@ -257,11 +257,21 @@ export async function publishProfileConditions(
     if (!consumePublishBudget('profile', nowMs)) break;
     lastPublishAt.set(key, nowMs);
     signing.push(
+      // Daily throwaway key (a permanent one would map the cells a person
+      // drives through every week). Keys no longer replace each other across
+      // days, so each event expires (NIP-40) when its rows would go stale.
       createSignedEvent(
         TRAFFIC_PROFILE_KIND,
         buildProfileContent(cellRows),
-        buildProfileTags(cell, holiday),
+        [
+          ...buildProfileTags(cell, holiday),
+          [
+            'expiration',
+            String(nowSec + (holiday ? HOLIDAY_MAX_AGE_DAYS : HISTORICAL_MAX_AGE_DAYS) * 86_400),
+          ],
+        ],
         nowSec,
+        'profile',
       ).then((event) => {
         events.push(event);
       }),

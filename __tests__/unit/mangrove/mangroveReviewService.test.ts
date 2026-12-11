@@ -94,7 +94,7 @@ describe('payload builders', () => {
       sub: 'geo:1.000000,2.000000?q=Cafe&u=100',
       rating: 75,
       opinion: 'Great flat white',
-      metadata: { client_id: 'https://app.polarismaps.app', osm_id: 'node/42' },
+      metadata: { client_id: 'https://parallaxmaps.voidnode.zip', osm_id: 'node/42' },
     });
     expect(payload.action).toBeUndefined();
   });
@@ -102,17 +102,17 @@ describe('payload builders', () => {
   it('omits empty opinions and unknown osm refs', () => {
     const payload = buildMangroveNewReviewPayload('geo:1,2', { rating: 5, opinion: '   ' });
     expect(payload.opinion).toBeUndefined();
-    expect(payload.metadata).toEqual({ client_id: 'https://app.polarismaps.app' });
+    expect(payload.metadata).toEqual({ client_id: 'https://parallaxmaps.voidnode.zip' });
   });
 
   it('records the source URL of an imported review', () => {
     const originalUrl = 'https://www.google.com/maps/place//data=!4m2!3m1';
     expect(buildMangroveNewReviewPayload('geo:1,2', { rating: 4, originalUrl }).metadata).toEqual({
-      client_id: 'https://app.polarismaps.app',
+      client_id: 'https://parallaxmaps.voidnode.zip',
       original_url: originalUrl,
     });
     expect(buildMangroveEditPayload('sig-1', { rating: 4, originalUrl }).metadata).toEqual({
-      client_id: 'https://app.polarismaps.app',
+      client_id: 'https://parallaxmaps.voidnode.zip',
       original_url: originalUrl,
     });
   });

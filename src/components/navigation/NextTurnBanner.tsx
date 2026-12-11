@@ -7,6 +7,7 @@ import { formatDistanceParts } from '../../utils/units';
 import { maneuverGlyph } from './maneuverGlyphs';
 import type { ValhallaManeuver, LaneGuidance as LaneGuidanceType } from '../../models/route';
 import { LaneGuidance } from './LaneGuidance';
+import { t } from '@/i18n';
 
 interface NextTurnBannerProps {
   maneuver: ValhallaManeuver | null;
@@ -108,7 +109,7 @@ export function NextTurnBanner({
       {/* "Then" secondary hint */}
       {nextManeuver && nextIcon && (
         <View style={styles.thenRow}>
-          <Text style={styles.thenLabel}>Then</Text>
+          <Text style={styles.thenLabel}>{t('Then')}</Text>
           <MaterialCommunityIcons
             name={nextIcon.name as any}
             size={15}

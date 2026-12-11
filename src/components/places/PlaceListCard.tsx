@@ -5,6 +5,7 @@ import { spacing, typography, borderRadius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { suggestEmojiForList } from '../../utils/placeListEmoji';
 import type { PlaceList } from '../../models/placeList';
+import { t } from '@/i18n';
 
 interface PlaceListCardProps {
   list: PlaceList;
@@ -64,7 +65,7 @@ export const PlaceListCard = memo(function PlaceListCard({
           {list.name}
         </Text>
         <Text style={styles.meta}>
-          {list.isPrivate ? 'Private' : 'Shared'} · {list.places.length}{' '}
+          {list.isPrivate ? t('Private') : t('Shared')} · {list.places.length}{' '}
           {list.places.length === 1 ? 'place' : 'places'}
         </Text>
       </View>

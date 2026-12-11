@@ -69,7 +69,7 @@ export async function createChangeset(accessToken: string, comment: string): Pro
   const xml = [
     '<osm>',
     '  <changeset>',
-    `    <tag k="created_by" v="Polaris Maps"/>`,
+    `    <tag k="created_by" v="Parallax Maps"/>`,
     `    <tag k="comment" v="${escapeXml(comment)}"/>`,
     '  </changeset>',
     '</osm>',

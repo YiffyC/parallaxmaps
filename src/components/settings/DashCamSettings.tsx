@@ -15,6 +15,7 @@ import {
 } from '../../services/dashcam/dashCamQueue';
 import type { DashCamTotals } from '../../models/dashCam';
 import { formatBytes } from '../../utils/formatBytes';
+import { t } from '@/i18n';
 
 const CLIP_OPTIONS = [
   { label: '30s', value: 30 },
@@ -71,7 +72,7 @@ export function DashCamSettings() {
       .then(refresh)
       .catch((error) =>
         Alert.alert(
-          'Could not trim footage',
+          t('Could not trim footage'),
           error instanceof Error ? error.message : String(error),
         ),
       );
@@ -85,18 +86,18 @@ export function DashCamSettings() {
 
   return (
     <SettingsGroup
-      header="Dash cam"
+      header={t('Dash cam')}
       icon={<Ionicons name="videocam-outline" size={15} color={colors.textSecondary} />}
-      footer="Muted rolling video. The oldest clips are deleted when either limit is reached."
+      footer={t('Muted rolling video. The oldest clips are deleted when either limit is reached.')}
     >
       <SettingsRow
-        title="Dash cam"
+        title={t('Dash cam')}
         rightAdornment={
           <Switch value={dashCam.enabled} onValueChange={toggleEnabled} trackColor={trackColor} />
         }
       />
       <SettingsRow
-        title="Start on every drive"
+        title={t('Start on every drive')}
         rightAdornment={
           <Switch
             value={dashCam.autoStart}
@@ -107,33 +108,35 @@ export function DashCamSettings() {
         }
       />
       <SettingsChoiceRow
-        title="Clip length"
+        title={t('Clip length')}
         options={CLIP_OPTIONS}
         value={dashCam.clipSeconds}
         onChange={(clipSeconds) => setDashCam({ clipSeconds })}
       />
       <SettingsChoiceRow
-        title="Keep footage"
+        title={t('Keep footage')}
         detail={`${keptMinutes} of ${dashCam.maxMinutes} min`}
         options={KEEP_OPTIONS}
         value={dashCam.maxMinutes}
         onChange={(maxMinutes) => applyRetention({ maxMinutes })}
       />
       <SettingsChoiceRow
-        title="Storage limit"
+        title={t('Storage limit')}
         detail={`${formatBytes(totals.bytes)} used`}
         options={SIZE_OPTIONS}
         value={dashCam.maxBytes}
         onChange={(maxBytes) => applyRetention({ maxBytes })}
       />
       <SettingsRow
-        title="Recordings"
-        value={totals.clips > 0 ? `${totals.clips} clip${totals.clips === 1 ? '' : 's'}` : 'None'}
+        title={t('Recordings')}
+        value={
+          totals.clips > 0 ? `${totals.clips} clip${totals.clips === 1 ? '' : 's'}` : t('None')
+        }
         onPress={() => router.push('/dashcam')}
       />
       {recording ? (
         <Text style={[styles.recordingHint, { color: colors.textSecondary }]}>
-          Recording now — stop from the map.
+          {t('Recording now — stop from the map.')}
         </Text>
       ) : null}
     </SettingsGroup>

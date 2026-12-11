@@ -27,12 +27,13 @@ import { suggestEmojiForList } from '../../src/utils/placeListEmoji';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { PlaceList } from '../../src/models/placeList';
+import { t } from '@/i18n';
 
 type ListSortMode = SavedListsSortMode;
 
 const LIST_SORT_OPTIONS: SortOption<ListSortMode>[] = [
-  { key: 'recent', label: 'Most recently updated' },
-  { key: 'name', label: 'Name (A–Z)' },
+  { key: 'recent', label: t('Most recently updated') },
+  { key: 'name', label: t('Name (A–Z)') },
 ];
 
 export default function MyPlacesScreen() {
@@ -68,10 +69,10 @@ export default function MyPlacesScreen() {
 
   const handleDeleteList = useCallback(
     (list: PlaceList) => {
-      Alert.alert('Delete List', `Delete "${list.name}" and all its places?`, [
-        { text: 'Cancel', style: 'cancel' },
+      Alert.alert(t('Delete List'), `Delete "${list.name}" and all its places?`, [
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: () => deleteList(list.id),
         },
@@ -82,12 +83,12 @@ export default function MyPlacesScreen() {
 
   const handleClearAll = useCallback(() => {
     Alert.alert(
-      'Erase All Places',
-      'This will permanently delete all your lists and saved places. This cannot be undone.',
+      t('Erase All Places'),
+      t('This will permanently delete all your lists and saved places. This cannot be undone.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Erase Everything',
+          text: t('Erase Everything'),
           style: 'destructive',
           onPress: clearAllLists,
         },
@@ -132,11 +133,11 @@ export default function MyPlacesScreen() {
       useReviewImportStore.getState().clearTakeoutReminder();
       setShowImport(false);
       Alert.alert(
-        'Import Complete',
+        t('Import Complete'),
         `"${imported.name}" with ${imported.places.length} places imported.`,
       );
     } catch (e) {
-      Alert.alert('Import Error', (e as Error).message || 'Could not read file');
+      Alert.alert(t('Import Error'), (e as Error).message || 'Could not read file');
     }
   }, []);
 
@@ -170,14 +171,14 @@ export default function MyPlacesScreen() {
       const summary = `${totalLists} list${totalLists !== 1 ? 's' : ''} with ${totalPlaces} total places imported.`;
       if (errors.length) {
         Alert.alert(
-          'Import Partially Complete',
+          t('Import Partially Complete'),
           `${summary}\n\nFailed to parse: ${errors.join(', ')}`,
         );
       } else {
-        Alert.alert('Import Complete', summary);
+        Alert.alert(t('Import Complete'), summary);
       }
     } catch (e) {
-      Alert.alert('Import Error', (e as Error).message || 'Could not read files');
+      Alert.alert(t('Import Error'), (e as Error).message || 'Could not read files');
     }
   }, []);
 
@@ -188,13 +189,13 @@ export default function MyPlacesScreen() {
       const imported = parseImport(text);
       usePlaceListStore.getState().importList(imported);
       Alert.alert(
-        'Import Complete',
+        t('Import Complete'),
         `"${imported.name}" with ${imported.places.length} places imported.`,
       );
       setImportText('');
       setShowImport(false);
     } catch (e) {
-      Alert.alert('Import Error', (e as Error).message ?? 'Could not parse data');
+      Alert.alert(t('Import Error'), (e as Error).message ?? 'Could not parse data');
     }
   }, [importText]);
 
@@ -230,20 +231,20 @@ export default function MyPlacesScreen() {
       {
         key: 'new',
         icon: 'add-circle-outline',
-        label: 'New list',
+        label: t('New list'),
         onPress: () => setShowNewList(true),
       },
       {
         key: 'sort',
         icon: 'swap-vertical',
-        label: 'Sort lists',
+        label: t('Sort lists'),
         onPress: () => setShowSort(true),
         active: sortMode !== 'recent',
       },
       {
         key: 'edit',
         icon: 'pencil',
-        label: editMode ? 'Done editing' : 'Edit lists',
+        label: editMode ? t('Done editing') : t('Edit lists'),
         onPress: () => setEditMode((prev) => !prev),
         active: editMode,
       },
@@ -256,11 +257,11 @@ export default function MyPlacesScreen() {
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.heading}>My Places</Text>
+            <Text style={styles.heading}>{t('My Places')}</Text>
             {cloudAvailable !== null && (
               <GlassView material="regular" style={styles.syncBadge}>
                 <Text style={styles.syncBadgeText}>
-                  {cloudAvailable ? '☁️ iCloud' : 'Local only'}
+                  {cloudAvailable ? '☁️ iCloud' : t('Local only')}
                 </Text>
               </GlassView>
             )}
@@ -268,7 +269,7 @@ export default function MyPlacesScreen() {
           <TouchableOpacity
             onPress={() => router.navigate('/(tabs)')}
             accessibilityRole="button"
-            accessibilityLabel="Close My Places"
+            accessibilityLabel={t('Close My Places')}
             hitSlop={8}
           >
             <GlassView material="regular" isInteractive style={styles.closeCircle}>
@@ -280,43 +281,50 @@ export default function MyPlacesScreen() {
         {editMode ? (
           <View style={styles.editActions}>
             <Button
-              title="Import places"
+              title={t('Import places')}
               onPress={() => setShowImport(true)}
               variant="outline"
               size="sm"
             />
             <Button
-              title="Import reviews"
+              title={t('Import reviews')}
               onPress={() => setShowReviews(true)}
               variant="outline"
               size="sm"
             />
             {lists.length > 0 && (
-              <Button title="Erase all" onPress={handleClearAll} variant="ghost" size="sm" />
+              <Button title={t('Erase all')} onPress={handleClearAll} variant="ghost" size="sm" />
             )}
           </View>
         ) : (
           <Text style={styles.homeWorkHint}>
-            Home/Work favorites are set from the map search bar for quick routing.
+            {t('Home/Work favorites are set from the map search bar for quick routing.')}
           </Text>
         )}
 
         {reminderDue && (
           <GlassView material="regular" style={styles.reminderCard}>
-            <Text style={styles.reminderTitle}>Your Google Takeout is probably ready 📦</Text>
+            <Text style={styles.reminderTitle}>
+              {t('Your Google Takeout is probably ready 📦')}
+            </Text>
             <Text style={styles.reminderBody}>
               It has been 24 hours — Google has likely emailed your export link. Download and unzip
               it, then import your saved places and reviews.
             </Text>
             <View style={styles.reminderActions}>
-              <Button title="Import places" onPress={() => setShowImport(true)} size="sm" />
+              <Button title={t('Import places')} onPress={() => setShowImport(true)} size="sm" />
               <Button
-                title="Import reviews"
+                title={t('Import reviews')}
                 onPress={() => setShowReviews(true)}
                 variant="outline"
                 size="sm"
               />
-              <Button title="Dismiss" onPress={clearTakeoutReminder} variant="ghost" size="sm" />
+              <Button
+                title={t('Dismiss')}
+                onPress={clearTakeoutReminder}
+                variant="ghost"
+                size="sm"
+              />
             </View>
           </GlassView>
         )}
@@ -329,9 +337,9 @@ export default function MyPlacesScreen() {
           ListEmptyComponent={
             <View style={styles.emptyState}>
               <Text style={styles.emptyIcon}>📍</Text>
-              <Text style={styles.emptyTitle}>No lists yet</Text>
+              <Text style={styles.emptyTitle}>{t('No lists yet')}</Text>
               <Text style={styles.emptyBody}>
-                Create a list to save your favorite places, or import from Google Maps.
+                {t('Create a list to save your favorite places, or import from Google Maps.')}
               </Text>
             </View>
           }
@@ -361,15 +369,15 @@ export default function MyPlacesScreen() {
             setShowImport(false);
             setImportText('');
           }}
-          title="Import Places"
+          title={t('Import Places')}
         >
           <Button
-            title="Choose file (CSV, JSON, KML, GPX…)"
+            title={t('Choose file (CSV, JSON, KML, GPX…)')}
             onPress={handlePickFile}
             variant="outline"
           />
           <Button
-            title="Import multiple CSVs (Google Maps export)"
+            title={t('Import multiple CSVs (Google Maps export)')}
             onPress={handlePickMultipleFiles}
             variant="outline"
           />
@@ -382,7 +390,7 @@ export default function MyPlacesScreen() {
             <GlassView material="regular" style={styles.importInputWrapper}>
               <TextInput
                 style={styles.importInput}
-                placeholder="Paste exported data here…"
+                placeholder={t('Paste exported data here…')}
                 placeholderTextColor={colors.textSecondary}
                 value={importText}
                 onChangeText={setImportText}
@@ -394,26 +402,34 @@ export default function MyPlacesScreen() {
           </ScrollView>
           <View style={styles.modalActions}>
             <Button
-              title="Cancel"
+              title={t('Cancel')}
               onPress={() => {
                 setShowImport(false);
                 setImportText('');
               }}
               variant="ghost"
             />
-            <Button title="Import" onPress={handleImportSubmit} disabled={!importText.trim()} />
+            <Button
+              title={t('Import')}
+              onPress={handleImportSubmit}
+              disabled={!importText.trim()}
+            />
           </View>
         </Modal>
 
-        <Modal visible={showReviews} onClose={() => setShowReviews(false)} title="Google Reviews">
+        <Modal
+          visible={showReviews}
+          onClose={() => setShowReviews(false)}
+          title={t('Google Reviews')}
+        >
           <GoogleReviewsImport />
         </Modal>
 
-        <Modal visible={showNewList} onClose={() => setShowNewList(false)} title="New List">
+        <Modal visible={showNewList} onClose={() => setShowNewList(false)} title={t('New List')}>
           <GlassView material="regular" style={styles.inputWrapper}>
             <TextInput
               style={styles.input}
-              placeholder="List name"
+              placeholder={t('List name')}
               placeholderTextColor={colors.textSecondary}
               value={newName}
               onChangeText={setNewName}
@@ -423,11 +439,11 @@ export default function MyPlacesScreen() {
             />
           </GlassView>
           <Text style={styles.importHint}>
-            An icon is chosen automatically from the name — you can change it later.
+            {t('An icon is chosen automatically from the name — you can change it later.')}
           </Text>
           <View style={styles.modalActions}>
-            <Button title="Cancel" onPress={() => setShowNewList(false)} variant="ghost" />
-            <Button title="Create" onPress={handleCreateList} disabled={!newName.trim()} />
+            <Button title={t('Cancel')} onPress={() => setShowNewList(false)} variant="ghost" />
+            <Button title={t('Create')} onPress={handleCreateList} disabled={!newName.trim()} />
           </View>
         </Modal>
       </View>

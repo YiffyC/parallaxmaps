@@ -15,7 +15,6 @@
 import { isTrustedPublisher } from '../regions/regionManifest';
 import { setOverpassEnabled } from '../overpassClient';
 import { setNominatimEnabled } from '../geocoding/nominatimPolicy';
-import { setTransitousPlanEnabled } from '../transit/transitousPlanPolicy';
 import { setPhotonFallbackEnabled } from '../search/photonFallbackPolicy';
 import { setBasemapTilesUrl } from '../map/basemapSource';
 import { createSigningPayload, verify } from '../identity/signing';
@@ -28,7 +27,7 @@ import { logDiagnostic } from '../diagnostics/diagnosticsLog';
  * Signed kill-switch document.
  *
  * Polaris runs no CDN, so this lives on the pack release alongside the catalog
- * and the packs themselves. It was previously pinned to `app.polarismaps.app`,
+ * and the packs themselves. It was previously pinned to `parallaxmaps.voidnode.zip`,
  * which serves nothing — so the signature check could never pass and every flag
  * stayed at its compiled default, with no way to turn an origin off short of an
  * App Store release. Override to self-host the same signed JSON.
@@ -84,19 +83,10 @@ export interface RemoteConfigFlags {
    */
   nominatimFallback: boolean;
   /**
-   * Transitous `/plan` routing tier.
-   *
-   * Unsigned for the same reason as {@link overpassQuery}. Defaults to
-   * **disabled**: Transitous publishes a 720-requests-per-24h ceiling for the
-   * whole application, so a default-on router cannot stay inside it once the app
-   * has a real user base. See `services/transit/transitousPlanPolicy`.
-   */
-  transitousPlan: boolean;
-  /**
    * Photon (komoot) fuzzy geocoder fallback for text search.
    *
    * Unsigned for the same reason as {@link overpassQuery}. Defaults to
-   * **enabled**, unlike Nominatim and Transitous, because there is no published
+   * **enabled**, unlike Nominatim, because there is no published
    * quota to violate — the risk is komoot's goodwill rather than a policy
    * ceiling. That is addressed by rationing instead of disabling: the tier is
    * already fallback-only (it runs when the local index found no strong match)
@@ -138,7 +128,6 @@ export const DEFAULT_REMOTE_FLAGS: RemoteConfigFlags = {
   tomtomBridge: true,
   overpassQuery: true,
   nominatimFallback: false,
-  transitousPlan: false,
   photonFallback: true,
 };
 
@@ -209,7 +198,6 @@ export function parseRemoteConfig(
   if (typeof rawFlags.nominatimFallback === 'boolean') {
     flags.nominatimFallback = rawFlags.nominatimFallback;
   }
-  if (typeof rawFlags.transitousPlan === 'boolean') flags.transitousPlan = rawFlags.transitousPlan;
   if (typeof rawFlags.photonFallback === 'boolean') flags.photonFallback = rawFlags.photonFallback;
   if (typeof rawFlags.basemapTilesUrl === 'string')
     flags.basemapTilesUrl = rawFlags.basemapTilesUrl;
@@ -256,8 +244,6 @@ export function applyRemoteFlags(flags: RemoteConfigFlags): void {
   setOverpassEnabled(flags.overpassQuery !== false);
   // Nominatim defaults to off; only an explicit flag turns it on.
   setNominatimEnabled(flags.nominatimFallback === true);
-  // Transitous plan routing is off unless a signed config enables it.
-  setTransitousPlanEnabled(flags.transitousPlan === true);
   setPhotonFallbackEnabled(flags.photonFallback !== false);
   setBasemapTilesUrl(flags.basemapTilesUrl ?? null);
   notify();

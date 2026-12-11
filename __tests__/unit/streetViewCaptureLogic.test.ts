@@ -30,7 +30,6 @@ describe('isDrivingCosting', () => {
     expect(isDrivingCosting('auto')).toBe(true);
     expect(isDrivingCosting('pedestrian')).toBe(false);
     expect(isDrivingCosting('bicycle')).toBe(false);
-    expect(isDrivingCosting('transit')).toBe(false);
   });
 });
 

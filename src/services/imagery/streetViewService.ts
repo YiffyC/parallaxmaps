@@ -2,32 +2,26 @@
  * Unified street-level imagery lookup.
  *
  * Sources, in result precedence order:
- *   1. Google Street View — default-on exception to the no-corporate-cloud
- *      rule (no API key needed), online-only, never cached. Leads the lookup
- *      wherever it has coverage. See `streetlevelService` for the protocol.
- *   2. Mapillary — opt-in exception to the no-corporate-cloud rule: only
+ *   1. Mapillary — opt-in exception to the no-corporate-cloud rule: only
  *      queried when `EXPO_PUBLIC_MAPILLARY_TOKEN` is configured, online-only,
  *      never cached for offline.
- *   3. Panoramax — open (CC-BY-SA), no token, always queried; follows the
- *      others, most recently captured panoramas first.
+ *   2. Panoramax — open (CC-BY-SA), no token, always queried; follows
+ *      Mapillary, most recently captured panoramas first.
+ *
+ * Google Street View is deliberately not a source: its imagery is only
+ * licensed through Google's own API and viewers, never fetched directly.
  *
  * This is separate from the P2P `street_imagery` feed (see `browseService`),
  * which stays the primary, offline-capable source. Results here are online
  * supplements for the 3D panorama viewer.
  */
 
+import { allowsCommercialApis } from '../network/networkMode';
 import { MAPILLARY_TOKEN, PANORAMAX_SEARCH_URL } from '../../constants/config';
 import { isFeatureEnabled } from '../config/remoteConfig';
 import { haversineMeters } from '../../utils/routeSnap';
-import {
-  buildTileGrids,
-  findGoogleStreetViewPano,
-  googlePermalink,
-  googleThumbnailUrl,
-  type StreetViewTileGrid,
-} from './streetlevelService';
 
-export type StreetViewSource = 'panoramax' | 'mapillary' | 'google';
+export type StreetViewSource = 'panoramax' | 'mapillary';
 
 export interface StreetViewPanorama {
   id: string;
@@ -43,12 +37,6 @@ export interface StreetViewPanorama {
   /** Full-resolution equirectangular image URL. */
   imageUrl: string;
   thumbnailUrl?: string;
-  /**
-   * Tiled panorama levels (Google Street View), low → high quality. When
-   * present the viewer stitches these instead of loading {@link imageUrl},
-   * which is then only the flat fallback.
-   */
-  tiles?: StreetViewTileGrid[];
   attribution: string;
   license?: string;
   licenseUrl?: string;
@@ -60,8 +48,6 @@ export interface StreetViewQuery {
   limit?: number;
   /** Force-disable Mapillary even when a token is configured (default: enabled). */
   includeMapillary?: boolean;
-  /** Force-disable Google Street View (default: enabled). */
-  includeGoogle?: boolean;
 }
 
 const DEFAULT_RADIUS_DEG = 0.004; // ~450 m
@@ -73,8 +59,8 @@ const FETCH_TIMEOUT_MS = 12_000;
  * Measured against their live API on this repo's token, the exact lookup below
  * took 2.6s, 3.0s, 3.2s, 3.6s and **10.5s** across five back-to-back calls. The
  * shared 12s budget was therefore one slow response away from aborting the only
- * source that had a 2026 capture nearby — which is exactly what made the viewer
- * fall through to Google.
+ * source that had a 2026 capture nearby — and a source dropped
+ * that way leaves only older captures.
  */
 export const MAPILLARY_TIMEOUT_MS = 20_000;
 /**
@@ -87,12 +73,8 @@ export const MAPILLARY_TIMEOUT_MS = 20_000;
  * them to make recency meaningful.
  */
 const MAPILLARY_RESULT_LIMIT = 50;
-/** Metres per degree of latitude, to translate the bbox radius to a search radius. */
-const METERS_PER_DEGREE = 111_320;
-
 export const PANORAMAX_ATTRIBUTION = 'Panoramax (CC-BY-SA)';
 export const MAPILLARY_ATTRIBUTION = 'Mapillary (CC-BY-SA)';
-export const GOOGLE_ATTRIBUTION = 'Google Street View (© Google)';
 
 /** True when a Mapillary client token is configured. */
 export function isMapillaryConfigured(): boolean {
@@ -254,48 +236,12 @@ async function fetchMapillary(
   return normalizeMapillary(payload);
 }
 
-// ── Google Street View (streetlevel protocol) ───────────────────────
-
-async function fetchGoogle(
-  lat: number,
-  lng: number,
-  radiusDeg: number,
-): Promise<StreetViewPanorama[]> {
-  const radiusMeters = Math.max(50, Math.round(radiusDeg * METERS_PER_DEGREE));
-  const pano = await findGoogleStreetViewPano(lat, lng, radiusMeters);
-  if (!pano) return [];
-
-  const tiles = buildTileGrids(pano);
-  const panoid = pano.panoid;
-  return [
-    {
-      id: `google:${panoid}`,
-      source: 'google',
-      lat: pano.lat,
-      lng: pano.lng,
-      capturedAt: pano.capturedAt,
-      // Compass heading of the capture; passed to the viewer as the initial yaw
-      // (same convention as Mapillary's compass_angle).
-      bearing: pano.heading,
-      // Google's official road coverage is always a 360° equirectangular pano.
-      isPano: true,
-      // Flat preview crop: the viewer's fallback, and the POI-card thumbnail.
-      imageUrl: googleThumbnailUrl(panoid),
-      thumbnailUrl: googleThumbnailUrl(panoid, { width: 400, height: 200 }),
-      tiles: tiles.length > 0 ? tiles : undefined,
-      attribution: pano.copyright ? `Google Street View (${pano.copyright})` : GOOGLE_ATTRIBUTION,
-      licenseUrl: googlePermalink(pano),
-    },
-  ];
-}
-
 // ── Public API ──────────────────────────────────────────────────────
 
 /**
  * Find nearby 360° panoramas from every configured source, deduped by id,
- * and capped. Google Street View panoramas come first (nearest first), then
- * Mapillary (nearest first), then the open Panoramax panoramas (most recently
- * captured first). Best-effort: a failing source contributes nothing. Only
+ * and capped. Mapillary panoramas come first (nearest first), then the open
+ * Panoramax panoramas (most recently captured first). Best-effort: a failing source contributes nothing. Only
  * panoramas (`isPano`) are returned for the 3D viewer.
  */
 export async function findStreetViewPanoramas(
@@ -307,24 +253,17 @@ export async function findStreetViewPanoramas(
 
   const radiusDeg = query.radiusDeg ?? DEFAULT_RADIUS_DEG;
   const limit = query.limit ?? DEFAULT_LIMIT;
-  const includeMapillary = query.includeMapillary !== false;
-  const includeGoogle = query.includeGoogle !== false;
+  // Mapillary (Meta) is commercial: only in the `full` network mode.
+  const includeMapillary = query.includeMapillary !== false && allowsCommercialApis();
 
-  const [panoramax, mapillary, google] = await Promise.all([
+  const [panoramax, mapillary] = await Promise.all([
     fetchPanoramax(lat, lng, radiusDeg),
     includeMapillary ? fetchMapillary(lat, lng, radiusDeg) : Promise.resolve([]),
-    includeGoogle ? fetchGoogle(lat, lng, radiusDeg) : Promise.resolve([]),
   ]);
 
   const seen = new Set<string>();
-  const googlePanes: StreetViewPanorama[] = [];
   const mapillaryPanes: StreetViewPanorama[] = [];
   const panoramaxPanes: StreetViewPanorama[] = [];
-  for (const item of google) {
-    if (!item.isPano || seen.has(item.id)) continue;
-    seen.add(item.id);
-    googlePanes.push(item);
-  }
   for (const item of mapillary) {
     if (!item.isPano || seen.has(item.id)) continue;
     seen.add(item.id);
@@ -338,12 +277,11 @@ export async function findStreetViewPanoramas(
 
   const distanceFromCenter = (p: StreetViewPanorama) => haversineMeters([lng, lat], [p.lng, p.lat]);
 
-  googlePanes.sort((a, b) => distanceFromCenter(a) - distanceFromCenter(b));
   mapillaryPanes.sort((a, b) => distanceFromCenter(a) - distanceFromCenter(b));
   // Most recently captured first; undated panoramas sort last.
   panoramaxPanes.sort((a, b) => (b.capturedAt ?? -Infinity) - (a.capturedAt ?? -Infinity));
 
-  return [...googlePanes, ...mapillaryPanes, ...panoramaxPanes].slice(0, limit);
+  return [...mapillaryPanes, ...panoramaxPanes].slice(0, limit);
 }
 
 /**

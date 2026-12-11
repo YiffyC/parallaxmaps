@@ -1,0 +1,22 @@
+[Unit]
+Description=Parallax traffic mesh seed node
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=parallax
+EnvironmentFile=/etc/parallax-seed.env
+WorkingDirectory=/opt/parallax/seed-node
+ExecStart=/usr/bin/node /opt/parallax/seed-node/index.mjs
+Restart=always
+RestartSec=10
+# Hardening: the node needs the network and its state directory, nothing else.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/parallax-seed
+StateDirectory=parallax-seed
+
+[Install]
+WantedBy=multi-user.target

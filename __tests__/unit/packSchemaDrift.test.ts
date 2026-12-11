@@ -19,7 +19,6 @@ jest.mock('expo-sqlite', () => ({}));
 jest.mock('../../src/services/database/init', () => ({ getDatabase: jest.fn() }));
 
 import { PACK_POI_SCHEMA_SQL } from '../../src/services/poi/localPoiIndex';
-import { PACK_TRANSIT_SCHEMA_SQL } from '../../src/services/transit/localTransitIndex';
 
 const BUILDER = resolve(__dirname, '../../scripts/osm-to-search-sqlite.py');
 const GEOCODING_BUILDER = resolve(__dirname, '../../scripts/osm-to-geocoding-sqlite.py');
@@ -92,24 +91,8 @@ describe('pack schema drift', () => {
     }
   });
 
-  it('transit.sqlite columns match PACK_TRANSIT_SCHEMA_SQL', () => {
-    const builder = tableColumns(pythonDdl(BUILDER_SOURCE, 'TRANSIT_SCHEMA'));
-    const app = tableColumns(PACK_TRANSIT_SCHEMA_SQL);
-
-    expect(Object.keys(builder).sort()).toEqual([
-      'osm_transit_route_stops',
-      'osm_transit_routes',
-      'osm_transit_stops',
-    ]);
-    for (const table of Object.keys(app)) {
-      expect(builder[table]).toBeDefined();
-      expect(builder[table]).toEqual(app[table]);
-    }
-  });
-
   it('the builder writes every column the importer selects', () => {
-    // Mirrors the column list in importLocalPoiIndexFromPack / the transit
-    // importer: a builder that omits one of these makes the INSERT..SELECT fail.
+    // Mirrors the column list in importLocalPoiIndexFromPack: a builder that omits one of these makes the INSERT..SELECT fail.
     const poi = tableColumns(pythonDdl(BUILDER_SOURCE, 'POI_SCHEMA')).osm_pois!.map(
       (column) => column.name,
     );

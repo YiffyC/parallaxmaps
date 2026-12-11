@@ -20,22 +20,23 @@ import {
   type OsmNodeData,
 } from '@/services/osm/osmEditService';
 import { colors, spacing, typography, borderRadius } from '@/constants/theme';
+import { t } from '@/i18n';
 
 /**
  * Editable OSM tag fields.
  * Maps a human-readable label → OSM tag key(s).
  */
 const EDITABLE_FIELDS = [
-  { label: 'Name', key: 'name' },
-  { label: 'Phone', key: 'phone' },
-  { label: 'Website', key: 'website' },
-  { label: 'Opening Hours', key: 'opening_hours' },
-  { label: 'Cuisine', key: 'cuisine' },
-  { label: 'Email', key: 'email' },
-  { label: 'Description', key: 'description' },
-  { label: 'Wheelchair Access', key: 'wheelchair', hint: 'yes / limited / no' },
-  { label: 'Wi-Fi', key: 'internet_access', hint: 'wlan / no' },
-  { label: 'Outdoor Seating', key: 'outdoor_seating', hint: 'yes / no' },
+  { label: t('Name'), key: 'name' },
+  { label: t('Phone'), key: 'phone' },
+  { label: t('Website'), key: 'website' },
+  { label: t('Opening Hours'), key: 'opening_hours' },
+  { label: t('Cuisine'), key: 'cuisine' },
+  { label: t('Email'), key: 'email' },
+  { label: t('Description'), key: 'description' },
+  { label: t('Wheelchair Access'), key: 'wheelchair', hint: 'yes / limited / no' },
+  { label: t('Wi-Fi'), key: 'internet_access', hint: 'wlan / no' },
+  { label: t('Outdoor Seating'), key: 'outdoor_seating', hint: 'yes / no' },
 ] as const;
 
 export default function OsmEditScreen() {
@@ -135,7 +136,7 @@ export default function OsmEditScreen() {
         setEditedTags(initial);
       })
       .catch((e) => {
-        Alert.alert('Error', `Could not load place data: ${(e as Error).message}`);
+        Alert.alert(t('Error'), `Could not load place data: ${(e as Error).message}`);
       })
       .finally(() => setLoading(false));
   }, [hydrated, isCreateMode, nodeId, paramInitialTags, createLat, createLng]);
@@ -163,7 +164,7 @@ export default function OsmEditScreen() {
     try {
       await login();
     } catch (e) {
-      Alert.alert('Login Failed', (e as Error).message);
+      Alert.alert(t('Login Failed'), (e as Error).message);
     }
   }, [login]);
 
@@ -173,8 +174,8 @@ export default function OsmEditScreen() {
     // Validate token is still good
     const valid = await ensureValid();
     if (!valid) {
-      Alert.alert('Session Expired', 'Your OSM session has expired. Please log in again.', [
-        { text: 'Log In', onPress: handleLogin },
+      Alert.alert(t('Session Expired'), t('Your OSM session has expired. Please log in again.'), [
+        { text: t('Log In'), onPress: handleLogin },
       ]);
       return;
     }
@@ -194,7 +195,7 @@ export default function OsmEditScreen() {
           comment,
         );
         Alert.alert(
-          'Place Added to OSM',
+          t('Place Added to OSM'),
           `Your new place has been submitted to OpenStreetMap.\n\n` +
             `Node #${result.nodeId}\nChangeset #${result.changesetId}`,
           [{ text: 'OK', onPress: () => router.back() }],
@@ -202,13 +203,13 @@ export default function OsmEditScreen() {
       } else {
         const result = await submitOsmNodeEdit(accessToken, node.id, changedTags, comment);
         Alert.alert(
-          'Edit Submitted',
+          t('Edit Submitted'),
           `Your changes have been submitted to OpenStreetMap.\n\nChangeset #${result.changesetId}`,
           [{ text: 'OK', onPress: () => router.back() }],
         );
       }
     } catch (e) {
-      Alert.alert('Submission Failed', (e as Error).message);
+      Alert.alert(t('Submission Failed'), (e as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -238,11 +239,11 @@ export default function OsmEditScreen() {
   if (!node) {
     return (
       <View style={styles.center}>
-        <Text style={styles.errorText}>Could not load this place.</Text>
+        <Text style={styles.errorText}>{t('Could not load this place.')}</Text>
         <Text style={styles.errorSub}>
           {isCreateMode
-            ? 'Missing coordinates. Please try again from the place details screen.'
-            : 'Only OSM nodes with a positive ID can be edited.'}
+            ? t('Missing coordinates. Please try again from the place details screen.')
+            : t('Only OSM nodes with a positive ID can be edited.')}
         </Text>
       </View>
     );
@@ -251,14 +252,16 @@ export default function OsmEditScreen() {
   // ── Not logged in — redirect to Settings
   if (!accessToken) {
     Alert.alert(
-      'Sign In Required',
-      'You need to sign in to OpenStreetMap before you can add or edit places. You can sign in from the Settings screen.',
+      t('Sign In Required'),
+      t(
+        'You need to sign in to OpenStreetMap before you can add or edit places. You can sign in from the Settings screen.',
+      ),
       [
         {
-          text: 'Go to Settings',
+          text: t('Go to Settings'),
           onPress: () => router.replace('/settings'),
         },
-        { text: 'Cancel', onPress: () => router.back() },
+        { text: t('Cancel'), onPress: () => router.back() },
       ],
     );
     return (
@@ -285,18 +288,20 @@ export default function OsmEditScreen() {
           </View>
         )}
         <Text style={styles.userName}>
-          {isCreateMode ? 'Adding as ' : 'Editing as '}
+          {isCreateMode ? t('Adding as ') : t('Editing as ')}
           <Text style={styles.userNameBold}>{user?.displayName ?? 'OSM User'}</Text>
         </Text>
       </View>
 
       <Text style={styles.heading}>
-        {isCreateMode ? 'Add Place to OpenStreetMap' : 'Update Place Info'}
+        {isCreateMode ? t('Add Place to OpenStreetMap') : t('Update Place Info')}
       </Text>
       <Text style={styles.subheading}>
         {isCreateMode
-          ? 'This data comes from Overture Maps. Review and adjust before submitting to OpenStreetMap.'
-          : 'Edit the fields below. Changes are submitted directly to OpenStreetMap.'}
+          ? t(
+              'This data comes from Overture Maps. Review and adjust before submitting to OpenStreetMap.',
+            )
+          : t('Edit the fields below. Changes are submitted directly to OpenStreetMap.')}
       </Text>
       {!isCreateMode && node != null && (
         <Text style={styles.hint}>
@@ -328,32 +333,34 @@ export default function OsmEditScreen() {
           />
           {!isCreateMode && editedTags[field.key] !== (node.tags[field.key] ?? '') && (
             <Text style={styles.changedLabel}>
-              {node.tags[field.key] ? `Was: ${node.tags[field.key]}` : 'New value'}
+              {node.tags[field.key] ? `Was: ${node.tags[field.key]}` : t('New value')}
             </Text>
           )}
           {isCreateMode && editedTags[field.key] !== '' && (
-            <Text style={styles.filledLabel}>Will be added to OSM</Text>
+            <Text style={styles.filledLabel}>{t('Will be added to OSM')}</Text>
           )}
         </View>
       ))}
 
       {/* Changeset comment */}
       <View style={styles.field}>
-        <Text style={styles.label}>Change Comment</Text>
+        <Text style={styles.label}>{t('Change Comment')}</Text>
         <TextInput
           style={[styles.input, styles.commentInput]}
           value={changeComment}
           onChangeText={setChangeComment}
           placeholder={
             isCreateMode
-              ? `Added ${poiName ?? 'place'} via Polaris Maps (source: Overture Maps)`
-              : `Updated ${poiName ?? 'place'} via Polaris Maps`
+              ? `Added ${poiName ?? 'place'} via Parallax Maps (source: Overture Maps)`
+              : `Updated ${poiName ?? 'place'} via Parallax Maps`
           }
           placeholderTextColor={colors.textSecondary}
           multiline
           numberOfLines={2}
         />
-        <Text style={styles.hint}>Describe what you changed (visible on your OSM changeset)</Text>
+        <Text style={styles.hint}>
+          {t('Describe what you changed (visible on your OSM changeset)')}
+        </Text>
       </View>
 
       {/* Submit */}
@@ -370,7 +377,7 @@ export default function OsmEditScreen() {
             <Ionicons name="cloud-upload-outline" size={20} color="#fff" />
             <Text style={styles.submitButtonText}>
               {isCreateMode
-                ? 'Add Place to OpenStreetMap'
+                ? t('Add Place to OpenStreetMap')
                 : `Submit ${Object.keys(changedTags).length} ${Object.keys(changedTags).length === 1 ? 'change' : 'changes'} to OSM`}
             </Text>
           </>
@@ -380,8 +387,8 @@ export default function OsmEditScreen() {
       {!hasChanges && (
         <Text style={styles.noChangesHint}>
           {isCreateMode
-            ? 'Fill in at least one field above to add this place to OSM.'
-            : 'Modify at least one field above to submit changes.'}
+            ? t('Fill in at least one field above to add this place to OSM.')
+            : t('Modify at least one field above to submit changes.')}
         </Text>
       )}
 
@@ -389,8 +396,12 @@ export default function OsmEditScreen() {
         <Ionicons name="information-circle-outline" size={14} color={colors.textSecondary} />
         <Text style={styles.footerText}>
           {isCreateMode
-            ? 'New places go live on OpenStreetMap and are reviewed by the community. Please only submit accurate information from the Overture data source.'
-            : 'Changes go live on OpenStreetMap and are reviewed by the community. Please only submit accurate information.'}
+            ? t(
+                'New places go live on OpenStreetMap and are reviewed by the community. Please only submit accurate information from the Overture data source.',
+              )
+            : t(
+                'Changes go live on OpenStreetMap and are reviewed by the community. Please only submit accurate information.',
+              )}
         </Text>
       </View>
     </ScrollView>

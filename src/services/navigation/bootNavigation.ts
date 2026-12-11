@@ -3,6 +3,8 @@ import { initNavigationBackgroundSession } from './backgroundSessionCoordinator'
 import { initArrivalCoordinator } from './arrivalCoordinator';
 import { initFixDrivenRefresh } from './fixDrivenRefresh';
 import { initNavigationVoice } from '../tts/navigationVoice';
+import { initControlZoneSession } from '../speedCameras/controlZoneSession';
+import { initRoadLimitSession } from '../speedLimits/roadLimitSession';
 
 /**
  * Initialise the headless navigation lifecycle at JS bundle-load time, before
@@ -29,4 +31,6 @@ export function bootNavigation(): void {
   initNavigationVoice();
   initArrivalCoordinator();
   initFixDrivenRefresh();
+  initControlZoneSession();
+  initRoadLimitSession();
 }

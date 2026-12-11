@@ -12,6 +12,7 @@ import { EtaDisplay } from './EtaDisplay';
 import { GlassView } from '../common/GlassView';
 import type { NextStop, UpcomingStop } from '../../utils/navigationStops';
 import { spacing, borderRadius, nav, sheet as sheetTokens } from '../../constants/theme';
+import { t } from '@/i18n';
 
 const SHEET_MAX_HEIGHT = 320;
 const LIST_MAX_HEIGHT = 240;
@@ -188,8 +189,8 @@ export function NavigationHud({
           style={styles.handleZone}
           accessible
           accessibilityRole="button"
-          accessibilityLabel={expanded ? 'Collapse stops' : 'Expand stops'}
-          accessibilityHint="Drag up or double tap to show all destinations"
+          accessibilityLabel={expanded ? t('Collapse stops') : t('Expand stops')}
+          accessibilityHint={t('Drag up or double tap to show all destinations')}
           onAccessibilityTap={() => setExpansion(!expandedRef.current)}
         >
           <View style={styles.handleBar} />
@@ -211,11 +212,11 @@ export function NavigationHud({
           onPress={handleAddStop}
           activeOpacity={0.7}
           accessibilityRole="button"
-          accessibilityLabel="Add another stop"
-          accessibilityHint="Search for another stop along your route"
+          accessibilityLabel={t('Add another stop')}
+          accessibilityHint={t('Search for another stop along your route')}
         >
           <Ionicons name="add" size={22} color={nav.accent} />
-          <Text style={styles.addStopText}>Add Stop</Text>
+          <Text style={styles.addStopText}>{t('Add Stop')}</Text>
         </TouchableOpacity>
       </Animated.View>
 

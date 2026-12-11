@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, spacing, typography, borderRadius } from '../../constants/theme';
 import { ReviewPhotoGallery } from './ReviewPhotoGallery';
 import type { Review } from '../../models/review';
+import { t } from '@/i18n';
 
 interface ReviewCardProps {
   review: Review;
@@ -29,7 +30,7 @@ export const ReviewCard = memo(function ReviewCard({
     ? shortenReviewerId(review.authorHandle ?? review.authorPubkey)
     : isAtproto
       ? (review.authorHandle ?? review.authorPubkey)
-      : 'Anonymous';
+      : t('Anonymous');
   const authorIcon = isMangrove ? 'fingerprint' : isAtproto ? 'butterfly' : 'incognito';
   const authorColor = isAtproto ? '#0085FF' : colors.textSecondary;
   const rating = Math.min(Math.max(Math.round(review.rating), 0), 5);
@@ -51,7 +52,7 @@ export const ReviewCard = memo(function ReviewCard({
             {'☆'.repeat(5 - rating)}
           </Text>
         ) : (
-          <Text style={styles.noRating}>No rating</Text>
+          <Text style={styles.noRating}>{t('No rating')}</Text>
         )}
         <Text style={styles.date}>{dateStr}</Text>
       </View>

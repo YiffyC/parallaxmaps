@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as SQLite from 'expo-sqlite';
+import { sqliteFileLocation } from '../../utils/fileUri';
 import {
   importOverturePlacesFromGeoJSON,
   overtureFeatureToPlace,
@@ -159,7 +160,8 @@ function rowToOvertureFeature(row: OvertureBundleRow): OverturePlace {
  * written (after the shared validity/confidence filtering).
  */
 export async function importRegionOverturePlacesFromSqlite(dbPath: string): Promise<number> {
-  const src = await SQLite.openDatabaseAsync(dbPath, { enableChangeListener: false });
+  const { name, directory } = sqliteFileLocation(dbPath);
+  const src = await SQLite.openDatabaseAsync(name, { enableChangeListener: false }, directory);
   try {
     const table = await src.getFirstAsync<{ name: string }>(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'places'",

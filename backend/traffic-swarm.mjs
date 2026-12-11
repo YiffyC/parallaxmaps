@@ -23,6 +23,7 @@ import Hyperswarm from 'hyperswarm';
 import { sha256 } from './node_modules/@noble/hashes/sha256.js';
 import b4a from 'b4a';
 import goodbye from 'graceful-goodbye';
+import { ProbeAggregator } from './probe-aggregator.js';
 
 // ── RPC command IDs ─────────────────────────────────────────────────
 
@@ -55,9 +56,6 @@ const TOPIC_PREFIX = 'polaris-traffic-v1-';
 
 // ── Constants ───────────────────────────────────────────────────────
 
-const WINDOW_MS = 5 * 60 * 1000; // 5-minute rolling window
-const MAX_SPEED_MPH = 125;
-const MAX_TIMESTAMP_DRIFT_S = 300; // ±5 minutes
 const AGGREGATE_BROADCAST_INTERVAL_MS = 3_000;
 
 /**
@@ -71,6 +69,12 @@ const MAX_PEERS_PER_TOPIC = 24;
 /** Split the global budget so one direction cannot starve the other. */
 const MAX_CLIENT_CONNECTIONS = 32;
 const MAX_SERVER_CONNECTIONS = 32;
+/**
+ * Connections per remote IP. One attacker can open many connections with
+ * fresh Hyperswarm keys; carrier NAT puts many honest phones behind one IP,
+ * hence a wide cap (probes are also budgeted per IP in the aggregator).
+ */
+const MAX_CONNECTIONS_PER_IP = 8;
 /** Rotating subsets: each message reaches at most this many peers. */
 const PROBE_FANOUT = 12;
 const INCIDENT_FANOUT = 16;
@@ -88,7 +92,8 @@ const PEER_COUNT_BROADCAST_MIN_INTERVAL_MS = 250;
 
 let swarm = null;
 const joinedTopics = new Map(); // geohash4 → { discovery, connections: Set }
-const peerProtocols = new Map(); // connection → { info, connId }
+const peerProtocols = new Map(); // connection → { info, connId, ip }
+const connectionsByIp = new Map(); // remote IP → open connection count
 const connById = new Map(); // connId → connection
 const topicCellByHex = new Map(); // hex(topic) → geohash4
 let nextConnId = 1;
@@ -101,9 +106,13 @@ let prunedConnections = 0;
 let peerCountBroadcastTimer = null;
 let lastPeerCountBroadcastAt = 0;
 
-// Probe aggregation (per-segment rolling window)
-const segmentProbes = new Map(); // segmentId → [{ speedMph, timestamp }]
-const aggregated = new Map(); // segmentId → { segmentId, avgSpeedMph, sampleCount, congestionLevel, lastUpdated }
+// Probe aggregation: one vote per probe id, budget per connection, quorum
+// (see probe-aggregator.js).
+const aggregator = new ProbeAggregator();
+/** Probes refused, by reason (surfaced in status/diagnostics). */
+const rejectedProbes = { invalid: 0, future: 0, stale: 0, teleport: 0, budget: 0 };
+/** Peers dropped for flooding probes. */
+let floodDisconnects = 0;
 
 // ── IPC / RPC setup ─────────────────────────────────────────────────
 
@@ -163,7 +172,9 @@ function handleRequest(req) {
           peerCount: swarm ? swarm.connections.size : 0,
           topicCount: joinedTopics.size,
           topics: Array.from(joinedTopics.keys()),
-          segmentCount: aggregated.size,
+          segmentCount: aggregator.all().length,
+          rejectedProbes,
+          floodDisconnects,
           metered,
           prunedConnections,
         });
@@ -352,6 +363,18 @@ function setupPeerProtocol(conn, info) {
     return;
   }
 
+  const ip = remoteIp(conn);
+  if (ip && (connectionsByIp.get(ip) || 0) >= MAX_CONNECTIONS_PER_IP) {
+    prunedConnections++;
+    try {
+      conn.destroy();
+    } catch {
+      // Already closed.
+    }
+    return;
+  }
+  if (ip) connectionsByIp.set(ip, (connectionsByIp.get(ip) || 0) + 1);
+
   const connId = nextConnId++;
   connById.set(connId, conn);
   if (topicEntry) topicEntry.connections.add(conn);
@@ -360,7 +383,15 @@ function setupPeerProtocol(conn, info) {
     handleConnectionData(data, conn, connId);
   });
 
+  let detached = false;
   const detach = () => {
+    if (detached) return;
+    detached = true;
+    if (ip) {
+      const left = (connectionsByIp.get(ip) || 1) - 1;
+      if (left > 0) connectionsByIp.set(ip, left);
+      else connectionsByIp.delete(ip);
+    }
     peerProtocols.delete(conn);
     connById.delete(connId);
     if (topicEntry) topicEntry.connections.delete(conn);
@@ -375,7 +406,7 @@ function setupPeerProtocol(conn, info) {
     detach();
   });
 
-  peerProtocols.set(conn, { info, connId });
+  peerProtocols.set(conn, { info, connId, ip });
   broadcastPeerCount();
 }
 
@@ -412,7 +443,8 @@ function handleConnectionData(data, conn, connId) {
 
   // Incident envelopes must be handled before the legacy probe decoder so an
   // incident never produces a traffic probe.
-  if (msg && msg.t === 'i') {
+  // Votes on incidents ('iv') travel the same way.
+  if (msg && (msg.t === 'i' || msg.t === 'iv')) {
     notifyIncident(msg);
     return;
   }
@@ -505,61 +537,66 @@ function handleSendTileResponse(data) {
 
 // ── Probe ingestion & aggregation ───────────────────────────────────
 
+/** Remote IP of a Hyperswarm connection (its UDX stream), or null. */
+function remoteIp(conn) {
+  try {
+    const raw = conn.rawStream;
+    return (raw && raw.remoteHost) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** A probe id as a string key (the app sends it as a byte array). */
+function probeKey(probeId) {
+  if (typeof probeId === 'string') return probeId;
+  if (Array.isArray(probeId)) {
+    return probeId.map((b) => (Number(b) & 0xff).toString(16).padStart(2, '0')).join('');
+  }
+  return '';
+}
+
 function handleIncomingProbe(data, sourceConn) {
   try {
     const probe = decodeProbe(data);
     if (!probe) return;
 
-    // Validate
-    if (probe.speedMph < 0 || probe.speedMph > MAX_SPEED_MPH) return;
-    if (probe.bearing < 0 || probe.bearing >= 360) return;
-    const now = Math.floor(Date.now() / 1000);
-    if (Math.abs(probe.timestamp - now) > MAX_TIMESTAMP_DRIFT_S) return;
-    if (!probe.segmentId) return;
+    // Our own probes are not charged to a budget; a peer's are charged to its
+    // connection, which outlives its rotating probe ids.
+    const peer = sourceConn ? peerProtocols.get(sourceConn) : null;
+    const result = aggregator.ingest(
+      {
+        segmentId: probe.segmentId,
+        geohash6: probe.geohash6,
+        speedMph: probe.speedMph,
+        timestamp: probe.timestamp,
+        key: probeKey(probe.probeId),
+        source: sourceConn ? `conn:${peer ? peer.connId : 'unknown'}` : null,
+        sourceGroup: peer && peer.ip ? `ip:${peer.ip}` : null,
+        origin: 'mesh',
+        version: probe.version,
+      },
+      Math.floor(Date.now() / 1000),
+    );
 
-    // Store
-    let entries = segmentProbes.get(probe.segmentId);
-    if (!entries) {
-      entries = [];
-      segmentProbes.set(probe.segmentId, entries);
-    }
-    entries.push({ speedMph: probe.speedMph, timestamp: probe.timestamp });
-
-    // Evict old
-    const cutoff = now - WINDOW_MS / 1000;
-    const fresh = entries.filter((e) => e.timestamp > cutoff);
-    segmentProbes.set(probe.segmentId, fresh);
-
-    if (fresh.length === 0) {
-      aggregated.delete(probe.segmentId);
+    if (!result.accepted) {
+      if (result.reason && result.reason in rejectedProbes) rejectedProbes[result.reason]++;
+      if (result.disconnect && sourceConn) {
+        floodDisconnects++;
+        try {
+          sourceConn.destroy();
+        } catch {
+          // Already closed.
+        }
+      }
       return;
     }
-
-    // Compute
-    const totalSpeed = fresh.reduce((sum, e) => sum + e.speedMph, 0);
-    const avgSpeed = totalSpeed / fresh.length;
-    const congestionLevel = classifyCongestion(avgSpeed);
-
-    aggregated.set(probe.segmentId, {
-      segmentId: probe.segmentId,
-      avgSpeedMph: Math.round(avgSpeed * 10) / 10,
-      sampleCount: fresh.length,
-      congestionLevel,
-      lastUpdated: now,
-    });
 
     // Forward to RN
     notifyProbeReceived(probe);
   } catch {
     // Malformed probe — skip
   }
-}
-
-function classifyCongestion(avgSpeedMph) {
-  if (avgSpeedMph < 3) return 'stopped';
-  if (avgSpeedMph < 15) return 'congested';
-  if (avgSpeedMph < 30) return 'slow';
-  return 'free_flow';
 }
 
 // ── Probe encoding/decoding (compact JSON → migrate to protobuf) ────
@@ -574,6 +611,7 @@ function decodeProbe(data) {
       bearing: json.brg || json.bearing || 0,
       timestamp: json.ts || json.timestamp || 0,
       probeId: json.pid || json.probe_id || '',
+      version: Number(json.v) || 1,
     };
   } catch {
     return null;
@@ -589,6 +627,7 @@ function encodeProbe(probe) {
       brg: probe.bearing,
       ts: probe.timestamp,
       pid: probe.probeId,
+      v: probe.version || 1,
     }),
   );
 }
@@ -714,9 +753,9 @@ function sendPeerCount() {
 }
 
 function broadcastAggregatedState() {
-  if (aggregated.size === 0) return;
+  const states = aggregator.all();
+  if (states.length === 0) return;
   try {
-    const states = Array.from(aggregated.values());
     const req = rpc.request(CMD_AGGREGATED_UPDATE);
     req.send(b4a.from(JSON.stringify(states)));
   } catch {

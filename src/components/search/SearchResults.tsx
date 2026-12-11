@@ -6,6 +6,7 @@ import { useThemedStyles, type Theme } from '../../hooks/useThemedStyles';
 import { GlassView } from '../common/GlassView';
 import { SearchResultRow } from './SearchResultRow';
 import type { UnifiedSearchResult } from '../../services/search/unifiedSearch';
+import { t } from '@/i18n';
 
 interface SearchResultsProps {
   results: UnifiedSearchResult[];
@@ -50,7 +51,7 @@ export function SearchResults({ results, onSelect, onEndReached, hasMore }: Sear
               <ActivityIndicator size="small" color={colors.primary} />
             </View>
           ) : results.length > 4 ? (
-            <Text style={styles.endText}>End of results</Text>
+            <Text style={styles.endText}>{t('End of results')}</Text>
           ) : null
         }
       />

@@ -5,6 +5,7 @@ import { spacing, typography, borderRadius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { GlassView } from '../common/GlassView';
 import type { PeerNode } from '../../models/peer';
+import { t } from '@/i18n';
 
 interface NodeDashboardProps {
   node: PeerNode | null;
@@ -30,23 +31,23 @@ export function NodeDashboard({ node, activePeers, syncingFeeds, isOnline }: Nod
           ]}
         />
         <Text style={[styles.statusText, { color: colors.text }]}>
-          {isOnline ? 'Connected' : 'Offline'}
+          {isOnline ? t('Connected') : t('Offline')}
         </Text>
       </View>
 
       <View style={styles.metricsRow}>
-        <MetricCard label="Active Peers" value={activePeers} />
-        <MetricCard label="Syncing Feeds" value={syncingFeeds} />
+        <MetricCard label={t('Active Peers')} value={activePeers} />
+        <MetricCard label={t('Syncing Feeds')} value={syncingFeeds} />
       </View>
 
       <View style={styles.metricsRow}>
-        <MetricCard label="Data Served" value={dataServedMb} unit="MB" />
-        <MetricCard label="Cache Size" value={cacheSizeMb} unit="MB" />
+        <MetricCard label={t('Data Served')} value={dataServedMb} unit="MB" />
+        <MetricCard label={t('Cache Size')} value={cacheSizeMb} unit="MB" />
       </View>
 
       <View style={styles.metricsRow}>
-        <MetricCard label="Uptime" value={uptimeHours} unit="hrs" />
-        <MetricCard label="Regions" value={regionsCount} />
+        <MetricCard label={t('Uptime')} value={uptimeHours} unit="hrs" />
+        <MetricCard label={t('Regions')} value={regionsCount} />
       </View>
 
       <Text style={[styles.explainer, { color: colors.textSecondary }]}>

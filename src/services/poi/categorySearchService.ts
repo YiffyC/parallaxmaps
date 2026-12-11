@@ -6,6 +6,7 @@ import { hasLocalPoiCoverage, hasLocalPoiShapeCoverage, queryLocalPois } from '.
 import { isOverpassEnabled } from '../overpassClient';
 import { isAbortError, throwIfAborted, withTimeout } from '../search/abortUtils';
 import { nominatimThrottle } from '../search/requestThrottle';
+import { isNominatimEnabled } from '../geocoding/nominatimPolicy';
 import { logDiagnostic } from '../diagnostics/diagnosticsLog';
 import { placeToOsmPoi } from '../../utils/placeToOsmPoi';
 import {
@@ -13,6 +14,7 @@ import {
   categoryToOverpassTags,
   extractCuisineHint,
 } from './categoryResolver';
+import { APP_USER_AGENT } from '../../constants/userAgent';
 
 /** Minimum local results before triggering an Overpass fallback. */
 const LOCAL_SUFFICIENCY_THRESHOLD = 5;
@@ -208,22 +210,26 @@ export async function searchByCategory(
     };
   }
 
-  // Step 3: Nominatim fallback — query with cuisine-specific or category terms + viewbox
+  // Step 3: Nominatim fallback — query with cuisine-specific or category terms + viewbox.
+  // Off unless enabled (see `nominatimPolicy`): OSMF's one request per second is
+  // for the whole app, not per device.
   let nominatimPois: OsmPoi[] = [];
-  try {
-    nominatimPois = await fetchNominatimPois(
-      categories,
-      south,
-      west,
-      north,
-      east,
-      limit,
-      cuisineHint,
-      opts?.signal,
-    );
-  } catch (err) {
-    // A caller abort must propagate; otherwise return whatever local data we have.
-    if (isAbortError(err) || opts?.signal?.aborted) throw err;
+  if (isNominatimEnabled()) {
+    try {
+      nominatimPois = await fetchNominatimPois(
+        categories,
+        south,
+        west,
+        north,
+        east,
+        limit,
+        cuisineHint,
+        opts?.signal,
+      );
+    } catch (err) {
+      // A caller abort must propagate; otherwise return whatever local data we have.
+      if (isAbortError(err) || opts?.signal?.aborted) throw err;
+    }
   }
 
   // Step 4: Merge — local takes priority for deduplication
@@ -423,7 +429,7 @@ async function fetchNominatimPoiSingle(
       `https://nominatim.openstreetmap.org/search?${params.toString()}`,
       {
         headers: {
-          'User-Agent': 'PolarisMaps/1.0',
+          'User-Agent': APP_USER_AGENT,
           Accept: 'application/json',
         },
         signal: fetchSignal,

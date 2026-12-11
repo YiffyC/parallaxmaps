@@ -2,7 +2,7 @@
  * End-to-end: pack build → shards → import → query.
  *
  * Runs the *real* importer and query code (ATTACH-based pack import, FTS/tag
- * query, transit join) against real SQLite through an async adapter, and the
+ * query) against real SQLite through an async adapter, and the
  * *real* shard builder script. What this proves is the thing unit tests can
  * miss: that a pack produced by the builder is queryable by the app.
  */
@@ -14,11 +14,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 jest.mock('expo-sqlite', () => ({
-  // The row-wise fallback opens the pack with a second connection.
-  openDatabaseAsync: async (path: string) => {
+  // The row-wise fallback opens the pack with a second connection. Same
+  // contract as expo-sqlite: the name is joined onto the directory, which is
+  // why passing a `file://` URI as the name used to open an empty database.
+  openDatabaseAsync: async (name: string, _options?: unknown, directory?: string) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { DatabaseSync: SqliteDb } = require('node:sqlite') as typeof import('node:sqlite');
-    return mockAdapt(new SqliteDb(path));
+    if (!directory) throw new Error(`test: no directory for ${name}`);
+    return mockAdapt(new SqliteDb(`${directory.replace(/\/+$/, '')}/${name.replace(/^\/+/, '')}`));
   },
 }));
 jest.mock('../../src/services/diagnostics/diagnosticsLog', () => ({
@@ -73,15 +76,6 @@ import {
   importLocalPoiIndexFromPack,
   queryLocalPois,
 } from '../../src/services/poi/localPoiIndex';
-import {
-  PACK_TRANSIT_SCHEMA_SQL,
-  LOCAL_TRANSIT_SCHEMA_SQL,
-  importLocalTransitIndexFromPack,
-  localRoutesAtPoint,
-  queryRouteTagsAtStops,
-  queryTransitRoutesInBounds,
-  queryTransitStopsNear,
-} from '../../src/services/transit/localTransitIndex';
 import { parseShardPayload, verifyShardPayload } from '../../src/services/poi/shardedPoiSource';
 import { buildShardRoot } from '../../src/services/poi/verifiableShardIndex';
 import { verifyShardBytes, type ShardDescriptor } from '../../src/services/regions/shardManifest';
@@ -139,11 +133,9 @@ const PACK_POIS: PackPoi[] = [
   },
 ];
 
-function writePack(dir: string): { poiPath: string; transitPath: string } {
+function writePack(dir: string): { poiPath: string } {
   const poiPath = join(dir, 'search.sqlite');
-  const transitPath = join(dir, 'transit.sqlite');
   rmSync(poiPath, { force: true });
-  rmSync(transitPath, { force: true });
 
   const poiDb = new DatabaseSync(poiPath);
   poiDb.exec(PACK_POI_SCHEMA_SQL);
@@ -168,25 +160,7 @@ function writePack(dir: string): { poiPath: string; transitPath: string } {
   }
   poiDb.close();
 
-  const transitDb = new DatabaseSync(transitPath);
-  transitDb.exec(PACK_TRANSIT_SCHEMA_SQL);
-  transitDb.exec(`
-    INSERT INTO osm_transit_stops (osm_id, name, lat, lng, tags_json, updated_at)
-    VALUES (100, 'Bleecker St', 40.7255, -73.9947, '{"railway":"station"}', 1),
-           (101, 'Astor Pl', 40.7300, -73.9910, '{"railway":"station"}', 1);
-
-    INSERT INTO osm_transit_routes
-      (osm_id, mode, ref, name, colour, geometry_json, stop_ids_json,
-       south, west, north, east, updated_at)
-    VALUES (9, 'SUBWAY', '6', 'Lexington Av Local', '00933C',
-            '[[40.7255,-73.9947],[40.73,-73.991]]', '[100,101]',
-            40.7255, -73.9947, 40.73, -73.991, 1);
-
-    INSERT INTO osm_transit_route_stops (stop_osm_id, route_osm_id) VALUES (100, 9), (101, 9);
-  `);
-  transitDb.close();
-
-  return { poiPath, transitPath };
+  return { poiPath };
 }
 
 describe('pack → shards → index → query', () => {
@@ -196,7 +170,6 @@ describe('pack → shards → index → query', () => {
     dir = mkdtempSync(join(tmpdir(), 'polaris-pipeline-'));
     mockHolder.db = new DatabaseSync(':memory:');
     mockHolder.db.exec(LOCAL_POI_SCHEMA_SQL);
-    mockHolder.db.exec(LOCAL_TRANSIT_SCHEMA_SQL);
   });
 
   afterAll(() => {
@@ -233,30 +206,27 @@ describe('pack → shards → index → query', () => {
     expect(count.n).toBe(PACK_POIS.length);
   });
 
-  it('imports transit and answers the stop-card query locally', async () => {
-    const { transitPath } = writePack(dir);
+  it('imports a pack given as a file:// URI, as the app passes it', async () => {
+    // The device hands the importer `file:///var/.../search.sqlite`. Both paths
+    // used to treat that as a relative name and read an empty database, so
+    // every downloaded region imported 0 places.
+    const { poiPath } = writePack(dir);
+    const uri = `file://${poiPath}`;
 
-    await importLocalTransitIndexFromPack(transitPath, 'us-ny-new-york', GEO);
+    mockHolder.db!.exec('DELETE FROM osm_pois');
+    expect(await importLocalPoiIndexFromPack(uri, 'uri-attach', GEO)).toBe(PACK_POIS.length);
 
-    const stops = await queryTransitStopsNear(40.7255, -73.9947, 100);
-    expect(stops.map((stop) => stop.name)).toContain('Bleecker St');
-
-    const routes = await queryRouteTagsAtStops([100]);
-    expect(routes).toEqual([
-      { ref: '6', name: 'Lexington Av Local', colour: '00933C', mode: 'SUBWAY' },
-    ]);
-
-    const viaPoint = await localRoutesAtPoint(40.7255, -73.9947);
-    expect(viaPoint?.map((route) => route.ref)).toEqual(['6']);
-
-    const viewport = await queryTransitRoutesInBounds({
-      south: 40.7,
-      west: -74.02,
-      north: 40.8,
-      east: -73.95,
-    });
-    expect(viewport.map((route) => route.osmId)).toEqual([9]);
-    expect(viewport[0]!.geometry.length).toBeGreaterThanOrEqual(2);
+    mockHolder.db!.exec('DELETE FROM osm_pois');
+    mockHolder.failAttach = true;
+    try {
+      expect(await importLocalPoiIndexFromPack(uri, 'uri-rowwise', GEO)).toBe(PACK_POIS.length);
+    } finally {
+      mockHolder.failAttach = false;
+    }
+    const count = mockHolder.db!.prepare('SELECT COUNT(*) AS n FROM osm_pois').get() as {
+      n: number;
+    };
+    expect(count.n).toBe(PACK_POIS.length);
   });
 
   it('produces shards whose bytes and roots verify against the app code', () => {

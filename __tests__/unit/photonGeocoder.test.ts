@@ -21,7 +21,11 @@ jest.mock('../../src/services/identity/keypair', () => ({
   getOrCreateKeypair: jest.fn(),
 }));
 
-import { searchPhoton } from '../../src/services/search/photonGeocoder';
+import {
+  searchPhoton,
+  resetPhotonCooldown,
+  PhotonCoolingDownError,
+} from '../../src/services/search/photonGeocoder';
 
 // ---------------------------------------------------------------------------
 // Mock global.fetch
@@ -74,6 +78,40 @@ function photonFeature(opts: {
 describe('searchPhoton', () => {
   beforeEach(() => {
     mockFetch.mockReset();
+    resetPhotonCooldown();
+  });
+
+  it('skips the request while cooling down after a failure, then retries', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    mockFetch.mockRejectedValueOnce(new Error('timed out'));
+    await expect(searchPhoton('bakery', 48.85, 2.35)).rejects.toThrow('timed out');
+
+    // Inside the cooldown: fails at once, no network request.
+    now.mockReturnValue(1_000_000 + 60_000);
+    await expect(searchPhoton('bakery', 48.85, 2.35)).rejects.toBeInstanceOf(
+      PhotonCoolingDownError,
+    );
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    // Boundary: the cooldown has expired, Photon is asked again.
+    now.mockReturnValue(1_000_000 + 120_001);
+    mockFetch.mockResolvedValueOnce(photonResponse([]));
+    await expect(searchPhoton('bakery', 48.85, 2.35)).resolves.toEqual([]);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    now.mockRestore();
+  });
+
+  it('does not cool down when the caller aborted', async () => {
+    const controller = new AbortController();
+    mockFetch.mockImplementationOnce(async () => {
+      controller.abort();
+      throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+    });
+    await expect(
+      searchPhoton('bakery', 48.85, 2.35, 14, 10, 'en', undefined, { signal: controller.signal }),
+    ).rejects.toThrow();
+    mockFetch.mockResolvedValueOnce(photonResponse([]));
+    await expect(searchPhoton('bakery', 48.85, 2.35)).resolves.toEqual([]);
   });
 
   it('returns POI results for amenity-class features', async () => {

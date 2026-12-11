@@ -17,7 +17,7 @@ require 'fileutils'
 
 ROOT = File.expand_path(__dir__)
 OUT = File.join(ROOT, 'build', 'CaptureHarness.xcodeproj')
-BUNDLE_ID = 'com.polarismaps.app'
+BUNDLE_ID = 'fr.voidnode.parallaxmaps'
 
 FileUtils.rm_rf(File.join(ROOT, 'build'))
 FileUtils.mkdir_p(File.dirname(OUT))

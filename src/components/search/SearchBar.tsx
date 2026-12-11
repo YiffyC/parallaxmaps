@@ -6,6 +6,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useThemedStyles, type Theme } from '../../hooks/useThemedStyles';
 import { useVoiceSearch } from '../../hooks/useVoiceSearch';
 import { GlassView } from '../common/GlassView';
+import { t } from '@/i18n';
 
 interface SearchBarProps {
   onSearch: (query: string) => void;
@@ -45,20 +46,20 @@ export function SearchBar({ onSearch, placeholder = 'Search for an address...' }
           style={styles.input}
           value={query}
           onChangeText={handleChangeText}
-          placeholder={isListening ? 'Listening...' : placeholder}
+          placeholder={isListening ? t('Listening...') : placeholder}
           placeholderTextColor={colors.textSecondary}
           autoCorrect={false}
           clearButtonMode="while-editing"
           returnKeyType="search"
-          accessibilityLabel="Search"
-          accessibilityHint="Type an address, place name, or category to search"
+          accessibilityLabel={t('Search')}
+          accessibilityHint={t('Type an address, place name, or category to search')}
         />
         <TouchableOpacity
           onPress={handleMicPress}
           style={[styles.micButton, isListening && styles.micButtonActive]}
           activeOpacity={0.7}
-          accessibilityLabel={isListening ? 'Stop voice search' : 'Voice search'}
-          accessibilityHint="Tap to search by voice"
+          accessibilityLabel={isListening ? t('Stop voice search') : t('Voice search')}
+          accessibilityHint={t('Tap to search by voice')}
           accessibilityRole="button"
         >
           <Ionicons

@@ -104,6 +104,8 @@ jest.mock('../../src/services/traffic/incidentAhead', () => ({
 }));
 jest.mock('../../src/services/traffic/incidentExchangeService', () => ({
   reportIncident: jest.fn(),
+  voteOnIncident: jest.fn(() => Promise.resolve(true)),
+  canVoteOn: jest.fn(() => true),
 }));
 
 import { NativeModules } from 'react-native';
@@ -134,7 +136,7 @@ import { computeRoute } from '../../src/services/routing/routingService';
 import { getFavorites } from '../../src/services/favorites/favoritesService';
 import { getSearchHistory } from '../../src/services/search/searchHistoryService';
 import { findIncidentsAhead } from '../../src/services/traffic/incidentAhead';
-import { reportIncident } from '../../src/services/traffic/incidentExchangeService';
+import { reportIncident, voteOnIncident } from '../../src/services/traffic/incidentExchangeService';
 import type { ValhallaRoute } from '../../src/models/route';
 
 // Grab a reference to the emitter created at module load time (before clearAllMocks)
@@ -289,8 +291,8 @@ describe('CarPlayManager', () => {
   it('does not initialise twice', () => {
     initCarPlay();
     initCarPlay();
-    // addListener should be called only 15 times (once per event), not 30
-    expect(carPlayEmitter.addListener).toHaveBeenCalledTimes(15);
+    // addListener should be called only 16 times (once per event), not 32
+    expect(carPlayEmitter.addListener).toHaveBeenCalledTimes(16);
   });
 
   it('tracks connected state', () => {
@@ -339,9 +341,8 @@ describe('CarPlayManager', () => {
 
     const calls = (Location.watchPositionAsync as jest.Mock).mock.calls;
     expect(calls.length).toBeGreaterThan(0);
-    // iOS only honours distanceInterval, so it must be small enough to deliver
-    // the first moving fix promptly instead of after 25 m.
-    expect(calls[calls.length - 1][0]).toMatchObject({ distanceInterval: 5 });
+    // A stationary fix should reach the speedometer without a distance filter.
+    expect(calls[calls.length - 1][0]).toMatchObject({ distanceInterval: 0 });
     const onUpdate = calls[calls.length - 1][1] as (loc: unknown) => void;
     onUpdate({ coords: { latitude: 40.7, longitude: -74.0, heading: 90, speed: 10 } });
 
@@ -877,7 +878,8 @@ describe('CarPlayManager', () => {
   });
 
   it('converts the speed limit to metric when preferred', () => {
-    expect(toCarPlaySpeedLimit(undefined)).toEqual({});
+    expect(toCarPlaySpeedLimit(undefined).speedLimitValue).toBeUndefined();
+    expect(toCarPlaySpeedLimit(undefined).speedLimitUnit).toBeDefined();
     expect(toCarPlaySpeedLimit(25)).toEqual({ speedLimitValue: 25, speedLimitUnit: 'mph' });
 
     useSettingsStore.getState().setUseMetric(true);
@@ -1506,6 +1508,26 @@ describe('CarPlayManager', () => {
     expect(reportIncident).toHaveBeenCalledWith(40.75, -73.98, 'hazard', '');
   });
 
+  it('sends the head unit "still there?" answer as a vote, ignoring junk', () => {
+    initCarPlay();
+    fireEvent('carPlayConnected');
+    fireEvent('carPlayIncidentVote', { id: 'inc-1', kind: 'gone' });
+    fireEvent('carPlayIncidentVote', { id: 'inc-2', kind: 'maybe' });
+    fireEvent('carPlayIncidentVote', { kind: 'still' });
+    expect(voteOnIncident).toHaveBeenCalledTimes(1);
+    expect(voteOnIncident).toHaveBeenCalledWith('inc-1', 'gone');
+  });
+
+  it('ignores a police report from an older head-unit build', async () => {
+    initCarPlay();
+    fireEvent('carPlayConnected');
+    fireEvent('carPlayReportIncident', { type: 'police', lat: 40.75, lng: -73.98 });
+
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(reportIncident).not.toHaveBeenCalled();
+  });
+
   it('ignores a CarPlay report with an unknown incident type', async () => {
     initCarPlay();
     fireEvent('carPlayConnected');
@@ -1520,11 +1542,11 @@ describe('CarPlayManager', () => {
     initCarPlay();
     fireEvent('carPlayConnected');
     useNavigationTrackingStore.getState().setNavPosition([-73.99, 40.71]);
-    fireEvent('carPlayReportIncident', { type: 'police', lat: 0, lng: 0 });
+    fireEvent('carPlayReportIncident', { type: 'hazard', lat: 0, lng: 0 });
 
     await new Promise((r) => setTimeout(r, 10));
 
-    expect(reportIncident).toHaveBeenCalledWith(40.71, -73.99, 'police', '');
+    expect(reportIncident).toHaveBeenCalledWith(40.71, -73.99, 'hazard', '');
   });
 
   describe('resolveReportPosition', () => {

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f8fb" />
+    <link rel="icon" href="../assets/icon.png" />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="../legal.css" />
+    <title>Privacy policy — Parallax Maps</title>
+  </head>
+  <body>
+    <header class="top">
+      <div class="shell bar">
+        <a class="brand" href="../"
+          ><img src="../assets/icon.png" alt="" width="34" height="34" /> Parallax Maps</a
+        >
+        <a class="language" href="../fr/privacy/" hreflang="fr">Français</a>
+      </div>
+    </header>
+    <main class="legal" id="content">
+      <h1>Privacy policy</h1>
+      <p class="updated">Last updated: December 11, 2026</p>
+      <p>
+        Parallax Maps is published by <strong>Team Voidnode</strong>. It is built so that as much as
+        possible happens on your phone, and so that what does leave it cannot be tied back to you.
+        There is no Parallax account. The only Parallax server is a traffic relay node, described
+        below, which keeps nothing but anonymous incident reports, for 2 hours at most.
+      </p>
+
+      <h2>In short</h2>
+      <ul>
+        <li>No advertising, no analytics, no cross-app tracking. We sell nothing.</li>
+        <li>
+          With a downloaded region, routing, posted speed limits, search and the map run on the
+          device.
+        </li>
+        <li>
+          Anonymous traffic sharing is on by default and can be turned off in Settings → Privacy.
+        </li>
+        <li>Requests to outside services carry only what they need to answer.</li>
+      </ul>
+
+      <h2>Location</h2>
+      <p>
+        Your location shows your position and drives turn-by-turn guidance. It stays on the device,
+        except as described below. Background location is used only while guidance is running.
+      </p>
+      <p>
+        <strong>Traffic telemetry</strong> (on by default): while you drive, the app shares speed
+        samples with other devices over a peer-to-peer network to build live traffic. Each sample
+        holds an approximate location, speed, heading and a time rounded to 30 seconds. Samples are
+        signed with throwaway keys that exist only in memory and change every 2.5 km or every 10
+        minutes, and at each new trip. The first 800 metres of every trip are never shared; during
+        navigation nothing within 800 metres of the destination or a stop is shared, and without a
+        destination samples are held back for 800 metres. So a sample stream does not start at your
+        home or end at your destination. No account, device identifier or advertising identifier is
+        attached.
+      </p>
+      <p>
+        The app only joins the peer-to-peer traffic network while you drive (navigation or
+        CarPlay), on mobile data, once past the first 800 metres. At home on your Wi-Fi it does not
+        announce itself on it. Devices on the network see the IP address of those they connect to:
+        that is how any peer-to-peer network works.
+      </p>
+
+      <h2>Requests to outside services</h2>
+      <p>
+        When the answer is not already on the device, the app asks these services. They receive your
+        request and your IP address, under their own privacy policies.
+      </p>
+      <table>
+        <tr>
+          <th>Service</th>
+          <th>Used for</th>
+          <th>What it receives</th>
+        </tr>
+        <tr>
+          <td>OpenFreeMap</td>
+          <td>Map tiles outside downloaded regions</td>
+          <td>The map area shown</td>
+        </tr>
+        <tr>
+          <td>FOSSGIS Valhalla (openstreetmap.de)</td>
+          <td>Routes and posted speed limits outside downloaded regions</td>
+          <td>Route points</td>
+        </tr>
+        <tr>
+          <td>Photon (komoot), Nominatim</td>
+          <td>Search outside downloaded regions</td>
+          <td>Search text and a position rounded to about 1 km</td>
+        </tr>
+        <tr>
+          <td>Overpass (OpenStreetMap)</td>
+          <td>Speed-camera zones and place details</td>
+          <td>The area around the route or place</td>
+        </tr>
+        <tr>
+          <td>Apple MapKit</td>
+          <td>Fallback routing and place lookups</td>
+          <td>Route points or search text</td>
+        </tr>
+        <tr>
+          <td>GitHub</td>
+          <td>Downloading offline map packs</td>
+          <td>The pack requested</td>
+        </tr>
+        <tr>
+          <td>Transit agencies, Transitous</td>
+          <td>Departures and transit routes</td>
+          <td>Stops, routes, trip points</td>
+        </tr>
+        <tr>
+          <td>Parallax relay node</td>
+          <td>Passes incident reports on to cars that arrive later</td>
+          <td>
+            Your IP address when you connect to it while driving, the anonymous samples and reports
+            above
+          </td>
+        </tr>
+        <tr>
+          <td>Sentry</td>
+          <td>Crash reports</td>
+          <td>
+            The error trace and device model, with no location, address, identifier or screenshot
+          </td>
+        </tr>
+        <tr>
+          <td>Nostr relays</td>
+          <td>Traffic and incident fallback</td>
+          <td>The anonymous samples and reports above</td>
+        </tr>
+        <tr>
+          <td>TomTom (off by default)</td>
+          <td>Extra live traffic, only if you turn it on</td>
+          <td>The map area shown and your route</td>
+        </tr>
+      </table>
+
+      <h2>Things you choose to publish</h2>
+      <ul>
+        <li>
+          <strong>Place reviews</strong> are published publicly on Mangrove Reviews, signed with a
+          key made on your device.
+        </li>
+        <li>
+          <strong>Map edits</strong> go to OpenStreetMap under your OpenStreetMap account, if you
+          sign in.
+        </li>
+        <li>
+          <strong>Street-level photos</strong> are shared to Panoramax or Mapillary only when
+          Imagery Sharing is on. Photo location and device details are removed before sharing.
+        </li>
+        <li>
+          <strong>Incident reports</strong> and your "Still there" / "Gone" answers are shared over
+          the peer-to-peer network, signed with a throwaway key. A report disappears at most 2 hours
+          after it was made.
+        </li>
+      </ul>
+
+      <h2>Your controls</h2>
+      <p>
+        Settings → Privacy turns off location, traffic telemetry, place contributions, imagery
+        sharing and review photo sharing at any time. Settings → Network → Mode "Offline" stops all
+        automatic network use; "Open" blocks every commercial service.
+      </p>
+
+      <h2>Retention and your rights</h2>
+      <p>
+        We store nothing that identifies you. The Parallax relay node keeps anonymous incident
+        reports and votes for 2 hours at most, and does not store IP addresses. Traffic samples
+        expire within minutes on the devices that relay them. Crash reports are kept by Sentry for
+        its retention period. Reviews and map edits stay on their public networks under those
+        networks' rules. Under the GDPR you may ask us any question about your data, or ask us to
+        help remove a review, at the address below.
+      </p>
+
+      <h2>Children</h2>
+      <p>Parallax Maps is not aimed at children under 13.</p>
+
+      <h2>Contact</h2>
+      <p>Team Voidnode — <a href="mailto:parallax@voidnode.zip">parallax@voidnode.zip</a></p>
+      <p>
+        We will post any change to this policy on this page and note it in the app's release notes.
+      </p>
+    </main>
+    <footer>
+      <div class="shell bar">
+        <a class="brand" href="../"
+          ><img src="../assets/icon.png" alt="" width="34" height="34" /> Parallax Maps</a
+        >
+        <a href="mailto:parallax@voidnode.zip">parallax@voidnode.zip</a>
+      </div>
+    </footer>
+  </body>
+</html>

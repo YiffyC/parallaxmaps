@@ -177,11 +177,14 @@ function makeTrackedRoute() {
   };
 }
 
+// Background fixes 3 s apart: three off-route readings span the 5 s needed.
+let fixClock = Date.now();
+
 /** A fix ~850 m east of the route — well past the off-route threshold. */
 function offRouteFix() {
   return {
     coords: { latitude: 40.705, longitude: -73.99, speed: 10, heading: 90 },
-    timestamp: Date.now(),
+    timestamp: (fixClock += 3_000),
   };
 }
 
@@ -549,8 +552,7 @@ describe('background navigation task handler', () => {
     ]);
     mockReroute.mockResolvedValue(alongDeviation);
 
-    const fix = offRouteFix();
-    await getHandler()({ data: { locations: [fix, fix, fix] } });
+    await getHandler()({ data: { locations: [offRouteFix(), offRouteFix(), offRouteFix()] } });
     await Promise.resolve();
     await Promise.resolve();
 
@@ -570,8 +572,7 @@ describe('background navigation task handler', () => {
     // road the driver deviated from (~850 m away), so the car is not on it.
     mockReroute.mockResolvedValue(route);
 
-    const fix = offRouteFix();
-    await getHandler()({ data: { locations: [fix, fix, fix] } });
+    await getHandler()({ data: { locations: [offRouteFix(), offRouteFix(), offRouteFix()] } });
     await Promise.resolve();
     await Promise.resolve();
 
@@ -596,8 +597,7 @@ describe('background navigation task handler', () => {
     ]);
     mockReroute.mockResolvedValue(alongDeviation);
 
-    const fix = offRouteFix();
-    await getHandler()({ data: { locations: [fix, fix, fix] } });
+    await getHandler()({ data: { locations: [offRouteFix(), offRouteFix(), offRouteFix()] } });
     await Promise.resolve();
     await Promise.resolve();
 

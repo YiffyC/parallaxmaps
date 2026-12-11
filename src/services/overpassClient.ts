@@ -1,9 +1,9 @@
 /**
  * Shared Overpass API client — fallback only.
  *
- * POI and transit answers normally come from the on-device indices
- * (`services/poi/localPoiIndex`, `services/transit/localTransitIndex`), which
- * are built from signed region packs. This client is the escape hatch for
+ * POI answers normally come from the on-device index
+ * (`services/poi/localPoiIndex`), which
+ * is built from signed region packs. This client is the escape hatch for
  * areas with no local pack coverage, and it is written to be a good citizen of
  * volunteer-run infrastructure:
  *
@@ -27,11 +27,18 @@
 import { abortError, isAbortError, sleepWithAbort, throwIfAborted } from './search/abortUtils';
 import { logDiagnostic } from './diagnostics/diagnosticsLog';
 
-/** Public mirrors, tried in this order. Primary (DE) first. */
+/**
+ * Public mirrors, tried in this order. Primary (DE) first.
+ *
+ * Checked 2026-12-09: overpass.openstreetmap.fr answers 403 "only available to
+ * white-listed usages", so it could never serve the app and only added a
+ * failure to every chain. The VK instance (maps.mail.ru) is a public mirror
+ * listed on the OSM wiki and was answering when DE returned 502s.
+ */
 export const OVERPASS_MIRRORS = [
   'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.openstreetmap.fr/api/interpreter',
 ] as const;
 
 /**
@@ -41,14 +48,21 @@ export const OVERPASS_MIRRORS = [
  * endpoint, nothing that has to stay up for the app to work.
  */
 export const OVERPASS_USER_AGENT =
-  'PolarisMaps/0.1 (+https://app.polarismaps.app; OSM fallback client)';
+  'ParallaxMaps/1.0 (+https://parallaxmaps.voidnode.zip; OSM fallback client)';
 
 /** Minimum gap between successive Overpass requests (ms). */
 const OVERPASS_MIN_INTERVAL_MS = 1_000;
 /** Cooldown after a 429/5xx: the mirror is telling us to go away. */
 const RATE_LIMIT_COOLDOWN_MS = 5 * 60_000;
-/** Cooldown after a network error/timeout. */
+/** Cooldown after a network error (no route, reset connection). */
 const FAILURE_COOLDOWN_MS = 30_000;
+/**
+ * Cooldown after a timeout: the mirror accepted the request and never answered.
+ * A hung server costs the whole client timeout on every try (and requests are
+ * serialised app-wide), so it stays out longer than a quick network error —
+ * overpass-api.de hung like this and kept every later query waiting 70 s.
+ */
+const TIMEOUT_COOLDOWN_MS = 5 * 60_000;
 /** Upper bound for exponential cooldowns. */
 const MAX_COOLDOWN_MS = 10 * 60_000;
 
@@ -105,6 +119,12 @@ let _now = () => Date.now();
 /** Serialises requests: at most one Overpass request in flight app-wide. */
 let _serial: Promise<unknown> = Promise.resolve();
 const _policies = new Map<string, MirrorPolicy>();
+/**
+ * The mirror that answered last. Tried first next time: with the primary down,
+ * every request otherwise paid the primary's timeout before reaching a mirror
+ * that works.
+ */
+let _preferred: string | null = null;
 let _hydrated = false;
 
 /**
@@ -204,6 +224,7 @@ export function __resetOverpassPolicyForTests(): void {
   _now = () => Date.now();
   _serial = Promise.resolve();
   _policies.clear();
+  _preferred = null;
   _hydrated = false;
   try {
     getPolicyCache()?.delete(POLICY_STORAGE_KEY);
@@ -261,7 +282,20 @@ async function requestFrom<T>(mirror: string, opts: OverpassRequestOptions): Pro
       signal: controller.signal,
     });
     if (!res.ok) throw new OverpassRequestError(res.status, `HTTP ${res.status}`);
-    return (await res.json()) as T;
+    // A broken mirror can answer 200 with an HTML error page (database down),
+    // or with JSON whose `remark` reports a runtime error and no elements.
+    // Both must count as a failure, not as "nothing here".
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      throw new OverpassRequestError(502, 'invalid response');
+    }
+    const remark = (body as { remark?: unknown })?.remark;
+    if (typeof remark === 'string' && /runtime error|timed out|out of memory/i.test(remark)) {
+      throw new OverpassRequestError(503, `remark: ${remark.slice(0, 80)}`);
+    }
+    return body as T;
   } catch (err) {
     if (opts.signal?.aborted) throw abortError();
     if (timedOut) throw new OverpassRequestError(0, 'timeout');
@@ -282,7 +316,13 @@ function penalize(mirror: string, err: unknown): number {
   const policy = policyFor(mirror);
   policy.consecutiveFailures += 1;
   const status = err instanceof OverpassRequestError ? err.status : 0;
-  const base = status === 429 || status >= 500 ? RATE_LIMIT_COOLDOWN_MS : FAILURE_COOLDOWN_MS;
+  const timedOut = err instanceof OverpassRequestError && err.message === 'timeout';
+  const base =
+    status === 429 || status >= 500
+      ? RATE_LIMIT_COOLDOWN_MS
+      : timedOut
+        ? TIMEOUT_COOLDOWN_MS
+        : FAILURE_COOLDOWN_MS;
   const backoff = base * Math.pow(2, Math.min(policy.consecutiveFailures - 1, 4));
   policy.cooldownUntil = _now() + Math.min(backoff, MAX_COOLDOWN_MS);
   savePersistedPolicies();
@@ -293,7 +333,11 @@ async function attempt<T>(opts: OverpassRequestOptions): Promise<T> {
   const failures: string[] = [];
   let earliestRetry: number | null = null;
 
-  for (const mirror of OVERPASS_MIRRORS) {
+  const order =
+    _preferred && (OVERPASS_MIRRORS as readonly string[]).includes(_preferred)
+      ? [_preferred, ...OVERPASS_MIRRORS.filter((m) => m !== _preferred)]
+      : [...OVERPASS_MIRRORS];
+  for (const mirror of order) {
     throwIfAborted(opts.signal);
     const policy = policyFor(mirror);
     const now = _now();
@@ -312,6 +356,7 @@ async function attempt<T>(opts: OverpassRequestOptions): Promise<T> {
 
     try {
       const value = await requestFrom<T>(mirror, opts);
+      _preferred = mirror;
       policy.consecutiveFailures = 0;
       policy.cooldownUntil = 0;
       savePersistedPolicies();

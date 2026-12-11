@@ -1,0 +1,18 @@
+{
+  "name": "parallax-seed-node",
+  "private": true,
+  "type": "module",
+  "description": "Always-on peer of the Parallax traffic mesh: keeps incidents and votes for its cells and hands them to phones. Runs on Node 22+ (home server / LXC).",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "smoke": "node smoke-test.mjs"
+  },
+  "dependencies": {
+    "@noble/curves": "1.8.0",
+    "@noble/hashes": "1.8.0",
+    "hyperswarm": "4.17.0"
+  }
+}

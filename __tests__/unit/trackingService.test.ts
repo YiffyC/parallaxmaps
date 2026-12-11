@@ -35,6 +35,7 @@ import {
   distToIndex,
   isOffRouteActive,
   isWrongWayDriving,
+  OFF_ROUTE_MIN_DURATION_MS,
 } from '../../src/services/navigation/trackingService';
 import { haversineMeters, snapToRoute } from '../../src/utils/routeSnap';
 import { markForegroundInterpolationTick } from '../../src/services/navigation/foregroundActivity';
@@ -122,6 +123,9 @@ type FixOverrides = Partial<{
   accuracy: number | null;
 }>;
 
+// Fixes 3 s apart, so three off-route readings span the 5 s the tracker needs.
+let fixClock = Date.now();
+
 function makeFix({
   lat,
   lng,
@@ -139,7 +143,7 @@ function makeFix({
       heading,
       speed,
     },
-    timestamp: Date.now(),
+    timestamp: (fixClock += 3_000),
     mocked: false,
   } as Parameters<typeof processFix>[0];
 }
@@ -603,6 +607,20 @@ describe('trackingService — off-route detection & rerouting', () => {
     expect(getAnchor()!.pos).toEqual([A[0] + 0.01, A[1]]);
   });
 
+  it('does not reroute on a brief excursion shorter than the minimum duration', () => {
+    startNav(makeRoute());
+    startTracking(makeRoute());
+    // Three far fixes, 1 s apart: a 1 Hz stream crossing a bend or GPS drift.
+    const start = fixClock;
+    for (let i = 1; i <= 3; i++) {
+      const fix = farOffRouteFix();
+      fix.timestamp = start + i * 1_000;
+      processFix(fix);
+    }
+    expect(mockReroute).not.toHaveBeenCalled();
+    expect(OFF_ROUTE_MIN_DURATION_MS).toBe(5_000);
+  });
+
   it('clears the rerouting flag when the reroute request fails', async () => {
     startNav(makeRoute());
     startTracking(makeRoute());
@@ -884,7 +902,7 @@ describe('trackingService — dead reckoning rules', () => {
     // First fix stationary-ish (slow speed → no extrapolation).
     nowMs = 1000;
     processFix(makeFix({ lat: A[1], lng: A[0], speed: 0 }));
-    // dt > 0.1 s and speed 0 → estimated speed from displacement; move far north.
+    // The next GPS fix reports movement far north.
     nowMs = 5000;
     processFix(makeFix({ lat: A[1] + 0.005, lng: A[0], speed: 20 }));
 
@@ -899,6 +917,18 @@ describe('trackingService — dead reckoning rules', () => {
     processFix(makeFix({ lat: (A[1] + B[1]) / 2, lng: A[0], speed: 120 }));
 
     expect(getAnchor()!.speedMps).toBeLessThanOrEqual(55);
+  });
+
+  it('keeps a measured stop at zero even if the GPS position drifts', () => {
+    startNav(makeRoute());
+    startTracking(makeRoute());
+
+    processFix(makeFix({ lat: A[1] + 0.001, lng: A[0], speed: 12 }));
+    nowMs += 1000;
+    processFix(makeFix({ lat: A[1] + 0.0012, lng: A[0], speed: 0 }));
+
+    expect(getAnchor()?.speedMps).toBe(0);
+    expect(useNavigationTrackingStore.getState().navSpeedMps).toBe(0);
   });
 
   it('estimates speed from displacement when GPS speed is unavailable', () => {

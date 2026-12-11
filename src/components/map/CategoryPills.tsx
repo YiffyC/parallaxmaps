@@ -5,6 +5,7 @@ import {
   SEARCH_CATEGORIES as CATEGORIES,
   type CategoryPill,
 } from '../../constants/searchCategories';
+import { t } from '@/i18n';
 
 export type { CategoryPill };
 
@@ -33,7 +34,7 @@ export function CategoryPills({ onCategoryPress, activeCategory, loading }: Cate
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.container}
       accessibilityRole="toolbar"
-      accessibilityLabel="Quick category search"
+      accessibilityLabel={t('Quick category search')}
     >
       {CATEGORIES.map((category) => {
         const isActive = activeCategory === category.id;

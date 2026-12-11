@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { MatchDomainDefinition, MatchVibeId } from '../../models/match';
 import { useTheme } from '../../contexts/ThemeContext';
 import { borderRadius, spacing } from '../../constants/theme';
+import { t } from '@/i18n';
 
 export interface VibeSelectorProps {
   domain: MatchDomainDefinition | null;
@@ -39,7 +40,7 @@ export function VibeSelector({ domain, vibeId, onChange, label, hideCaption }: V
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
         accessibilityRole="radiogroup"
-        accessibilityLabel={label ?? 'Occasion'}
+        accessibilityLabel={label ?? t('Occasion')}
       >
         {domain.vibes.map((vibe) => {
           const selected = vibe.id === vibeId;

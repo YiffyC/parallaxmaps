@@ -64,13 +64,23 @@ jest.mock('@react-native-community/netinfo', () => ({
     fetch: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })),
   },
 }));
-jest.mock('react-native', () => ({
-  NativeEventEmitter: jest.fn().mockImplementation(() => ({
-    addListener: jest.fn(() => ({ remove: jest.fn() })),
-  })),
-  NativeModules: {},
-  TurboModuleRegistry: { get: jest.fn(() => null) },
-}));
+// Only what this suite controls is replaced; the rest of react-native stays
+// real, since expo's lazy `fetch` global needs Platform and the native module
+// registry.
+jest.mock('react-native', () => {
+  const actual = jest.requireActual('react-native');
+  const overrides: Record<string, unknown> = {
+    NativeEventEmitter: jest.fn().mockImplementation(() => ({
+      addListener: jest.fn(() => ({ remove: jest.fn() })),
+    })),
+    NativeModules: {},
+    TurboModuleRegistry: { get: jest.fn(() => null) },
+  };
+  return new Proxy(actual, {
+    get: (target, key) =>
+      typeof key === 'string' && key in overrides ? overrides[key] : target[key],
+  });
+});
 jest.mock('../../src/services/poi/overtureFetcher', () => ({
   fetchOverturePlaces: jest.fn(),
 }));

@@ -4,6 +4,8 @@ packages:
 allowBuilds:
   core-js: true
   unrs-resolver: true
+  # Downloads the sentry-cli binary, only needed to upload source maps.
+  '@sentry/cli': false
 
 patchedDependencies:
   '@maplibre/maplibre-react-native': patches/@maplibre__maplibre-react-native.patch

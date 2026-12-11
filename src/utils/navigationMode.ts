@@ -1,7 +1,7 @@
 import type { CostingModel } from '../models/route';
 
 /** Guidance mode derived from the routing costing model. */
-export type NavigationMode = 'driving' | 'walking' | 'cycling' | 'transit';
+export type NavigationMode = 'driving' | 'walking' | 'cycling';
 
 /** Which automotive-only guidance widgets a mode should display. */
 export interface NavigationModeCapabilities {
@@ -14,7 +14,6 @@ export const NAVIGATION_MODE_CAPABILITIES: Record<NavigationMode, NavigationMode
   driving: { laneGuidance: true, speedLimit: true, speedometer: true },
   walking: { laneGuidance: false, speedLimit: false, speedometer: false },
   cycling: { laneGuidance: false, speedLimit: false, speedometer: false },
-  transit: { laneGuidance: false, speedLimit: false, speedometer: false },
 };
 
 export function navigationModeForCosting(costing: CostingModel): NavigationMode {
@@ -23,8 +22,6 @@ export function navigationModeForCosting(costing: CostingModel): NavigationMode 
       return 'walking';
     case 'bicycle':
       return 'cycling';
-    case 'transit':
-      return 'transit';
     default:
       return 'driving';
   }

@@ -31,6 +31,7 @@
 
 import * as SQLite from 'expo-sqlite';
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { sqliteFileLocation, toFilePath } from '../../utils/fileUri';
 import { getDatabase } from '../database/init';
 import { logDiagnostic } from '../diagnostics/diagnosticsLog';
 import type { OsmPoi } from './osmFetcher';
@@ -592,7 +593,10 @@ async function importPoiRowsViaAttach(
   packPath: string,
   regionId: string,
 ): Promise<number> {
-  await db.runAsync(`ATTACH DATABASE '${packPath.replace(/'/g, "''")}' AS pack`);
+  // ATTACH takes a filesystem path: a `file://` URI is not one (URI filenames
+  // are off), so it would attach an empty database and import nothing.
+  const attachPath = toFilePath(packPath);
+  await db.runAsync(`ATTACH DATABASE '${attachPath.replace(/'/g, "''")}' AS pack`);
   try {
     // Older packs have no shape table: importing is then a no-op and the app
     // falls back to bbox-only coverage for that region.
@@ -641,11 +645,16 @@ async function importPoiRowsViaAttach(
 
 /** Second connection + paged reads: works where ATTACH does not. */
 async function importPoiRowsRowWise(packPath: string, regionId: string): Promise<number> {
-  const packDb = await SQLite.openDatabaseAsync(packPath, {
-    // The pack carries an FTS5-backed schema in some builds; see
-    // database/init.ts (expo/expo#38168).
-    finalizeUnusedStatementsBeforeClosing: false,
-  });
+  const { name, directory } = sqliteFileLocation(packPath);
+  const packDb = await SQLite.openDatabaseAsync(
+    name,
+    {
+      // The pack carries an FTS5-backed schema in some builds; see
+      // database/init.ts (expo/expo#38168).
+      finalizeUnusedStatementsBeforeClosing: false,
+    },
+    directory,
+  );
   const db = await getDatabase();
 
   let offset = 0;

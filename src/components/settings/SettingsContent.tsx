@@ -14,7 +14,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSettingsStore, type ThemeMode } from '../../stores/settingsStore';
+import { useSettingsStore, type NetworkMode, type ThemeMode } from '../../stores/settingsStore';
+import { getNostrTopicCount, isLiveTrafficActive } from '../../services/traffic/topicManager';
 import { useMatchPreferenceStore } from '../../stores/matchPreferenceStore';
 import { MATCH_DOMAINS } from '../../services/match/matchCatalog';
 import { configuredDomains } from '../../services/match/preferenceDocument';
@@ -24,7 +25,6 @@ import {
   clearPlaceDetailCache,
   countPlaceDetailCache,
 } from '../../services/places/placeDetailCache';
-import { useAtprotoAuthStore } from '../../stores/atprotoAuthStore';
 import { useOsmAuthStore } from '../../stores/osmAuthStore';
 import { Button, SettingsChoiceRow, SettingsGroup, SettingsRow, SFSymbol } from '../common';
 import { StreetViewSettings } from './StreetViewSettings';
@@ -34,35 +34,68 @@ import {
   resolvePackMirrorBase,
 } from '../../services/regions/packMirrorSource';
 import { DashCamSettings } from './DashCamSettings';
+import { GuidanceVoiceRow } from './GuidanceVoiceRow';
 import { OfflineMapsSection } from './OfflineMapsSection';
 import { SettingsSectionNav, type SettingsSection } from './SettingsSectionNav';
 import { spacing, typography, iosListGroup } from '../../constants/theme';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../../constants/config';
 import { useTheme } from '../../contexts/ThemeContext';
+import { t } from '@/i18n';
+import { setOfflineSpeedCamerasEnabled } from '../../services/speedCameras/offlineCameraSync';
+import { confirmDisableOfflineSpeedCameras } from '../regions/OfflineSpeedCameraSection';
 
 const THEME_OPTIONS: { label: string; value: ThemeMode }[] = [
-  { label: 'System', value: 'system' },
-  { label: 'Light', value: 'light' },
-  { label: 'Dark', value: 'dark' },
+  { label: t('System'), value: 'system' },
+  { label: t('Light'), value: 'light' },
+  { label: t('Dark'), value: 'dark' },
 ];
 
+const NETWORK_OPTIONS: { label: string; value: NetworkMode }[] = [
+  { label: t('Normal'), value: 'full' },
+  { label: t('No APIs'), value: 'open' },
+  { label: t('Offline'), value: 'offline' },
+];
+
+const NETWORK_FOOTERS: Record<NetworkMode, string> = {
+  full: t(
+    'Everything is on: the peer-to-peer network, open community services and commercial services (Mapillary imagery, Apple search, and TomTom traffic if you turn it on).',
+  ),
+  open: t(
+    'No commercial or keyed service. The peer-to-peer network and open community services (OpenStreetMap, OpenFreeMap, Panoramax, Mangrove) keep working.',
+  ),
+  offline: t(
+    'No network at all: maps, routes and search come from downloaded regions. A download you start yourself still runs.',
+  ),
+};
+
 const UNIT_OPTIONS: { label: string; metric: boolean }[] = [
-  { label: 'Miles', metric: false },
-  { label: 'Kilometres', metric: true },
+  { label: t('Miles'), metric: false },
+  { label: t('Kilometres'), metric: true },
 ];
 
 /** Sections reachable from the "jump to" strip, in render order. */
 const NAV_SECTIONS: SettingsSection[] = [
-  { id: 'display', label: 'Display' },
-  { id: 'offline-maps', label: 'Offline maps' },
-  { id: 'navigation', label: 'Navigation' },
-  { id: 'street-imagery', label: 'Street imagery' },
-  { id: 'dash-cam', label: 'Dash cam' },
-  { id: 'accounts', label: 'Accounts' },
-  { id: 'match', label: 'Place matching' },
-  { id: 'privacy', label: 'Privacy' },
-  { id: 'developer', label: 'Developer' },
-  { id: 'about', label: 'About' },
+  { id: 'display', label: t('Display') },
+  { id: 'offline-maps', label: t('Offline maps') },
+  { id: 'navigation', label: t('Navigation') },
+  { id: 'street-imagery', label: t('Street imagery') },
+  { id: 'dash-cam', label: t('Dash cam') },
+  { id: 'accounts', label: t('Accounts') },
+  { id: 'match', label: t('Place matching') },
+  { id: 'privacy', label: t('Privacy') },
+  { id: 'developer', label: t('Developer') },
+  { id: 'about', label: t('About') },
+];
+
+/** Every data source the app shows or ships, with its licence (ODbL, Etalab…). */
+const ATTRIBUTIONS = [
+  'Map data © OpenStreetMap contributors (ODbL).',
+  'Map tiles: OpenFreeMap. Routing: Valhalla.',
+  'Postcodes: La Poste, base officielle des codes postaux (Licence Ouverte / Etalab 2.0).',
+  'Satellite imagery: USGS The National Map (NAIP, public domain) and Sentinel-2 cloudless by EOX (CC BY-SA).',
+  'Places: Overture Maps Foundation (CDLA-Permissive-2.0).',
+  'Street-level imagery: Panoramax (CC BY-SA) and Mapillary (CC BY-SA).',
+  'Reviews: Mangrove Reviews (open data).',
 ];
 
 interface SettingsContentProps {
@@ -94,14 +127,19 @@ export function SettingsContent({
     only == null || only.includes(id) ? undefined : styles.hidden;
   const permissions = useSettingsStore((s) => s.permissions);
   const themeMode = useSettingsStore((s) => s.themeMode);
+  const networkMode = useSettingsStore((s) => s.networkMode);
+  const setNetworkMode = useSettingsStore((s) => s.setNetworkMode);
   const useMetric = useSettingsStore((s) => s.useMetric);
   const voiceGuidanceEnabled = useSettingsStore((s) => s.voiceGuidanceEnabled);
+  const speedCheckZonesEnabled = useSettingsStore((s) => s.speedCheckZonesEnabled);
+  const speedCameraOfflineEnabled = useSettingsStore((s) => s.speedCameraOfflineEnabled);
   const routePreferences = useSettingsStore((s) => s.routePreferences);
   const setPermissions = useSettingsStore((s) => s.setPermissions);
   const setRoutePreferences = useSettingsStore((s) => s.setRoutePreferences);
   const setThemeMode = useSettingsStore((s) => s.setThemeMode);
   const setUseMetric = useSettingsStore((s) => s.setUseMetric);
   const setVoiceGuidanceEnabled = useSettingsStore((s) => s.setVoiceGuidanceEnabled);
+  const setSpeedCheckZonesEnabled = useSettingsStore((s) => s.setSpeedCheckZonesEnabled);
   const showOnboardingOnLaunch = useSettingsStore((s) => s.showOnboardingOnLaunch);
   const setShowOnboardingOnLaunch = useSettingsStore((s) => s.setShowOnboardingOnLaunch);
   const devMode = useSettingsStore((s) => s.devMode);
@@ -195,11 +233,6 @@ export function SettingsContent({
     };
   }, [diagnosticsVisible]);
 
-  const bskySession = useAtprotoAuthStore((s) => s.session);
-  const bskyError = useAtprotoAuthStore((s) => s.error);
-  const bskyIsLoading = useAtprotoAuthStore((s) => s.isLoading);
-  const bskyLogin = useAtprotoAuthStore((s) => s.login);
-  const bskyLogout = useAtprotoAuthStore((s) => s.logout);
   const osmUser = useOsmAuthStore((s) => s.user);
   const osmAccessToken = useOsmAuthStore((s) => s.accessToken);
   const osmIsLoggingIn = useOsmAuthStore((s) => s.isLoggingIn);
@@ -231,7 +264,7 @@ export function SettingsContent({
     <View style={styles.root}>
       {showHeading && (
         <View style={styles.headerArea}>
-          <Text style={styles.heading}>Settings</Text>
+          <Text style={styles.heading}>{t('Settings')}</Text>
         </View>
       )}
       {only != null ? null : (
@@ -250,18 +283,33 @@ export function SettingsContent({
         onScroll={handleScroll}
       >
         <View onLayout={handleSectionLayout('display')} style={groupStyle('display')}>
-          <SettingsGroup header="Display" icon={rowIcon('color-palette-outline')}>
+          <SettingsGroup header={t('Display')} icon={rowIcon('color-palette-outline')}>
             <SettingsChoiceRow
-              title="Theme"
+              title={t('Theme')}
               options={THEME_OPTIONS.map((opt) => ({ label: opt.label, value: opt.value }))}
               value={themeMode}
               onChange={setThemeMode}
             />
             <SettingsChoiceRow
-              title="Units"
+              title={t('Units')}
               options={UNIT_OPTIONS.map((opt) => ({ label: opt.label, value: opt.metric }))}
               value={useMetric}
               onChange={setUseMetric}
+            />
+          </SettingsGroup>
+        </View>
+
+        <View onLayout={handleSectionLayout('network')} style={groupStyle('network')}>
+          <SettingsGroup
+            header={t('Network')}
+            icon={rowIcon('globe-outline')}
+            footer={NETWORK_FOOTERS[networkMode]}
+          >
+            <SettingsChoiceRow
+              title={t('Mode')}
+              options={NETWORK_OPTIONS}
+              value={networkMode}
+              onChange={setNetworkMode}
             />
           </SettingsGroup>
         </View>
@@ -274,9 +322,15 @@ export function SettingsContent({
         </View>
 
         <View onLayout={handleSectionLayout('navigation')} style={groupStyle('navigation')}>
-          <SettingsGroup header="Navigation" icon={rowIcon('navigate-outline')}>
+          <SettingsGroup
+            header={t('Navigation')}
+            icon={rowIcon('navigate-outline')}
+            footer={t(
+              'Speed cameras: during a trip they are looked up along the route, in any country (OpenStreetMap). Offline, only those you stored are known: your country and the regions you downloaded (Profile → Manage Regions).',
+            )}
+          >
             <SettingsRow
-              title="Voice guidance"
+              title={t('Voice guidance')}
               rightAdornment={
                 <Switch
                   value={voiceGuidanceEnabled}
@@ -285,8 +339,37 @@ export function SettingsContent({
                 />
               }
             />
+            {voiceGuidanceEnabled && <GuidanceVoiceRow />}
             <SettingsRow
-              title="Avoid tolls"
+              title={t('Speed check zones')}
+              rightAdornment={
+                <Switch
+                  value={speedCheckZonesEnabled}
+                  onValueChange={setSpeedCheckZonesEnabled}
+                  trackColor={trackColor}
+                  accessibilityLabel={t('Speed check zones')}
+                />
+              }
+            />
+            {speedCheckZonesEnabled && (
+              <SettingsRow
+                title={t('Keep speed cameras offline')}
+                rightAdornment={
+                  <Switch
+                    value={speedCameraOfflineEnabled}
+                    onValueChange={(next) =>
+                      next
+                        ? void setOfflineSpeedCamerasEnabled(true)
+                        : confirmDisableOfflineSpeedCameras()
+                    }
+                    trackColor={trackColor}
+                    accessibilityLabel={t('Store speed check zones offline')}
+                  />
+                }
+              />
+            )}
+            <SettingsRow
+              title={t('Avoid tolls')}
               rightAdornment={
                 <Switch
                   value={routePreferences.avoidTolls}
@@ -296,7 +379,7 @@ export function SettingsContent({
               }
             />
             <SettingsRow
-              title="Avoid highways"
+              title={t('Avoid highways')}
               rightAdornment={
                 <Switch
                   value={routePreferences.avoidHighways}
@@ -306,7 +389,7 @@ export function SettingsContent({
               }
             />
             <SettingsRow
-              title="Avoid ferries"
+              title={t('Avoid ferries')}
               rightAdornment={
                 <Switch
                   value={routePreferences.avoidFerries}
@@ -315,7 +398,7 @@ export function SettingsContent({
                 />
               }
             />
-            <SettingsRow title="CarPlay" value="Automatic when connected" />
+            <SettingsRow title={t('CarPlay')} value={t('Automatic when connected')} />
           </SettingsGroup>
         </View>
 
@@ -329,9 +412,9 @@ export function SettingsContent({
 
         <View onLayout={handleSectionLayout('accounts')} style={groupStyle('accounts')}>
           <SettingsGroup
-            header="Accounts"
+            header={t('Accounts')}
             icon={rowIcon('person-circle-outline')}
-            footer="Sign in to edit map data or leave reviews."
+            footer={t('Sign in to edit map data or leave reviews.')}
           >
             <View style={styles.accountCard}>
               {osmAccessToken && osmUser ? (
@@ -345,19 +428,19 @@ export function SettingsContent({
                         {osmUser.displayName}
                       </Text>
                       <Text style={styles.accountCaption} numberOfLines={1}>
-                        Signed in to edit map data
+                        {t('Signed in to edit map data')}
                       </Text>
                     </View>
                   </View>
                   <SettingsRow
-                    title="View Latest Contributions"
+                    title={t('View Latest Contributions')}
                     onPress={() => {
                       Linking.openURL(
                         `https://www.openstreetmap.org/user/${encodeURIComponent(osmUser.displayName)}/history`,
                       );
                     }}
                   />
-                  <SettingsRow title="Sign Out" onPress={osmLogout} />
+                  <SettingsRow title={t('Sign Out')} onPress={osmLogout} />
                 </>
               ) : (
                 <View style={styles.signinBlock}>
@@ -366,56 +449,15 @@ export function SettingsContent({
                       <MaterialCommunityIcons name="map" size={16} color="#FFFFFF" />
                     </View>
                     <View style={styles.accountTextCol}>
-                      <Text style={styles.accountName}>OpenStreetMap</Text>
-                      <Text style={styles.accountCaption}>Edit map data</Text>
+                      <Text style={styles.accountName}>{t('OpenStreetMap')}</Text>
+                      <Text style={styles.accountCaption}>{t('Edit map data')}</Text>
                     </View>
                   </View>
                   <Button
-                    title={osmIsLoggingIn ? 'Signing in…' : 'Sign in with OpenStreetMap'}
+                    title={osmIsLoggingIn ? t('Signing in…') : t('Sign in with OpenStreetMap')}
                     variant="primary"
                     onPress={() => osmLogin().catch(() => {})}
                     disabled={osmIsLoggingIn}
-                    style={styles.signinBtn}
-                  />
-                </View>
-              )}
-            </View>
-
-            <View style={styles.accountCard}>
-              {bskySession ? (
-                <>
-                  <View style={styles.accountRow}>
-                    <View style={[styles.accountIcon, { backgroundColor: '#0085FF' }]}>
-                      <MaterialCommunityIcons name="butterfly" size={16} color="#FFFFFF" />
-                    </View>
-                    <View style={styles.accountTextCol}>
-                      <Text style={styles.accountName} numberOfLines={1}>
-                        @{bskySession.handle}
-                      </Text>
-                      <Text style={styles.accountCaption} numberOfLines={1}>
-                        Signed in to leave reviews
-                      </Text>
-                    </View>
-                  </View>
-                  <SettingsRow title="Disconnect" onPress={bskyLogout} destructive />
-                </>
-              ) : (
-                <View style={styles.signinBlock}>
-                  <View style={styles.accountRow}>
-                    <View style={[styles.accountIcon, { backgroundColor: '#0085FF' }]}>
-                      <MaterialCommunityIcons name="butterfly" size={16} color="#FFFFFF" />
-                    </View>
-                    <View style={styles.accountTextCol}>
-                      <Text style={styles.accountName}>Bluesky</Text>
-                      <Text style={styles.accountCaption}>Leave place reviews</Text>
-                    </View>
-                  </View>
-                  {bskyError ? <Text style={styles.errorText}>{bskyError}</Text> : null}
-                  <Button
-                    title={bskyIsLoading ? 'Signing in…' : 'Sign in with Bluesky'}
-                    variant="primary"
-                    onPress={() => bskyLogin().catch(() => {})}
-                    disabled={bskyIsLoading}
                     style={styles.signinBtn}
                   />
                 </View>
@@ -431,7 +473,7 @@ export function SettingsContent({
             footer="Scores a place against your own tastes using its listing data. Category by category, and per occasion for restaurants."
           >
             <SettingsRow
-              title="Match preferences"
+              title={t('Match preferences')}
               value={
                 configuredMatchDomains === 0
                   ? 'Not set up'
@@ -444,12 +486,12 @@ export function SettingsContent({
 
         <View onLayout={handleSectionLayout('privacy')} style={groupStyle('privacy')}>
           <SettingsGroup
-            header="Privacy"
+            header={t('Privacy')}
             icon={rowIcon('shield-checkmark-outline')}
-            footer="What this device shares with the network."
+            footer={`${t('What this device shares with the network.')} ${t('TomTom Traffic sends the area you view and your route to TomTom.')}`}
           >
             <SettingsRow
-              title="Location Access"
+              title={t('Location Access')}
               rightAdornment={
                 <Switch
                   value={permissions.locationEnabled}
@@ -459,7 +501,7 @@ export function SettingsContent({
               }
             />
             <SettingsRow
-              title="Traffic Telemetry"
+              title={t('Traffic Telemetry')}
               rightAdornment={
                 <Switch
                   value={permissions.trafficTelemetryEnabled}
@@ -469,7 +511,17 @@ export function SettingsContent({
               }
             />
             <SettingsRow
-              title="POI Contributions"
+              title={t('TomTom Traffic')}
+              rightAdornment={
+                <Switch
+                  value={permissions.tomtomTrafficEnabled}
+                  onValueChange={(v) => setPermissions({ tomtomTrafficEnabled: v })}
+                  trackColor={trackColor}
+                />
+              }
+            />
+            <SettingsRow
+              title={t('POI Contributions')}
               rightAdornment={
                 <Switch
                   value={permissions.poiContributionsEnabled}
@@ -479,7 +531,7 @@ export function SettingsContent({
               }
             />
             <SettingsRow
-              title="Imagery Sharing"
+              title={t('Imagery Sharing')}
               rightAdornment={
                 <Switch
                   value={permissions.imagerySharingEnabled}
@@ -489,7 +541,7 @@ export function SettingsContent({
               }
             />
             <SettingsRow
-              title="Review Photo Sharing"
+              title={t('Review Photo Sharing')}
               rightAdornment={
                 <Switch
                   value={permissions.reviewPhotoSharingEnabled}
@@ -499,7 +551,7 @@ export function SettingsContent({
               }
             />
             <SettingsRow
-              title="Review Privacy Choices"
+              title={t('Review Privacy Choices')}
               rightAdornment={
                 <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
               }
@@ -510,12 +562,12 @@ export function SettingsContent({
 
         <View onLayout={handleSectionLayout('developer')} style={groupStyle('developer')}>
           <SettingsGroup
-            header="Developer"
+            header={t('Developer')}
             icon={rowIcon('construct-outline')}
-            footer="Diagnostics and test toggles."
+            footer={t('Diagnostics and test toggles.')}
           >
             <SettingsRow
-              title="Dev mode"
+              title={t('Dev mode')}
               rightAdornment={
                 <Switch value={devMode} onValueChange={setDevMode} trackColor={trackColor} />
               }
@@ -529,7 +581,7 @@ export function SettingsContent({
             {devMode && (
               <>
                 <View style={styles.devField}>
-                  <Text style={styles.devFieldLabel}>Pack mirror base</Text>
+                  <Text style={styles.devFieldLabel}>{t('Pack mirror base')}</Text>
                   <TextInput
                     style={styles.devFieldInput}
                     value={devPackMirrorBase}
@@ -548,7 +600,7 @@ export function SettingsContent({
                   </Text>
                 </View>
                 <SettingsRow
-                  title="Find Newest Pack Mirror"
+                  title={t('Find Newest Pack Mirror')}
                   value={resolvePackMirrorBase(devPackMirrorBase).replace(
                     'https://archive.org/download/',
                     '',
@@ -557,33 +609,33 @@ export function SettingsContent({
                     void discoverPackMirrorBase().then((base) => {
                       if (base) {
                         setDevPackMirrorBase(base);
-                        Alert.alert('Mirror base updated', base);
+                        Alert.alert(t('Mirror base updated'), base);
                       } else {
                         Alert.alert(
-                          'Lookup failed',
-                          'Could not reach the Internet Archive. Using the value already set.',
+                          t('Lookup failed'),
+                          t('Could not reach the Internet Archive. Using the value already set.'),
                         );
                       }
                     });
                   }}
                 />
                 <SettingsRow
-                  title="Reset Pack Source Choices"
+                  title={t('Reset Pack Source Choices')}
                   onPress={() => {
                     clearPackSourcePreferences();
-                    Alert.alert('Reset', 'Every pack download is back to Auto.');
+                    Alert.alert(t('Reset'), t('Every pack download is back to Auto.'));
                   }}
                 />
               </>
             )}
             <SettingsRow
-              title="Clear Cached Place Details"
+              title={t('Clear Cached Place Details')}
               value={cachedPlaceCount != null ? `${cachedPlaceCount} cached` : undefined}
               onPress={() => {
                 clearPlaceDetailCache()
                   .then(() => {
                     setCachedPlaceCount(0);
-                    Alert.alert('Cleared', 'Cached place details were removed.');
+                    Alert.alert(t('Cleared'), t('Cached place details were removed.'));
                   })
                   .catch(() => {});
               }}
@@ -591,53 +643,68 @@ export function SettingsContent({
             {diagnosticsVisible ? (
               <>
                 <SettingsRow
-                  title="Node Dashboard"
-                  value="Peers, feeds, network"
+                  title={t('Node Dashboard')}
+                  value={t('Peers, feeds, network')}
                   onPress={onOpenNodeDashboard ?? (() => router.push('/(tabs)/profile'))}
                 />
                 <SettingsRow
-                  title="Transport"
-                  value={trafficMode === 'hyperswarm' ? 'Hyperswarm' : 'Nostr fallback'}
+                  title={t('Transport')}
+                  value={trafficMode === 'hyperswarm' ? 'Hyperswarm' : t('Nostr fallback')}
                 />
-                <SettingsRow title="Peers" value={String(swarmPeerCount)} />
-                <SettingsRow title="Topics Joined" value={String(swarmTopicCount)} />
-                <SettingsRow title="Traffic Segments" value={String(swarmSegmentCount)} />
+                <SettingsRow title={t('Peers')} value={String(swarmPeerCount)} />
+                <SettingsRow title={t('Topics Joined')} value={String(swarmTopicCount)} />
+                <SettingsRow title={t('Traffic Segments')} value={String(swarmSegmentCount)} />
                 <SettingsRow
-                  title="Traffic Sources"
+                  title={t('Traffic Sources')}
                   value={trafficSourceSummary || 'No resolution yet'}
                 />
-                <SettingsRow title="On-device History Rows" value={String(historyEntryCount)} />
                 <SettingsRow
-                  title="Link Profile"
-                  value={swarmMetered ? 'Metered (client-only)' : 'Unmetered'}
+                  title={t('On-device History Rows')}
+                  value={String(historyEntryCount)}
+                />
+                <SettingsRow
+                  title={t('Link Profile')}
+                  value={swarmMetered ? t('Metered (client-only)') : t('Unmetered')}
                 />
                 {swarmPrunedConnections > 0 ? (
                   <SettingsRow
-                    title="Density-cap Rejections"
+                    title={t('Density-cap Rejections')}
                     value={String(swarmPrunedConnections)}
                   />
                 ) : null}
-                <SettingsRow title="Nostr Relays" value={String(nostrRelayCount)} />
+                <SettingsRow title={t('Nostr Relays')} value={String(nostrRelayCount)} />
                 <SettingsRow
-                  title="Contributing Probes"
+                  title={t('Live Traffic')}
+                  value={
+                    isLiveTrafficActive()
+                      ? t('On the road ({count} relay cells)', {
+                          count: getNostrTopicCount(),
+                        })
+                      : t('Off (not driving on cellular)')
+                  }
+                />
+                <SettingsRow
+                  title={t('Contributing Probes')}
                   value={
                     isCollectingProbes
-                      ? 'Yes'
+                      ? t('Yes')
                       : permissions.trafficTelemetryEnabled
-                        ? 'Paused'
-                        : 'Off'
+                        ? t('Paused')
+                        : t('Off')
                   }
                 />
                 <SettingsRow
-                  title="Identity Public Key"
-                  value={identityPubkey ? `${identityPubkey.slice(0, 12)}…` : 'Unavailable'}
+                  title={t('Identity Public Key')}
+                  value={identityPubkey ? `${identityPubkey.slice(0, 12)}…` : t('Unavailable')}
                   onPress={() =>
-                    identityPubkey ? Alert.alert('Identity public key', identityPubkey) : undefined
+                    identityPubkey
+                      ? Alert.alert(t('Identity public key'), identityPubkey)
+                      : undefined
                   }
                 />
                 <SettingsRow
-                  title="Export Diagnostics"
-                  value="Redacted network + mesh log"
+                  title={t('Export Diagnostics')}
+                  value={t('Redacted network + mesh log')}
                   onPress={() => {
                     void (async () => {
                       try {
@@ -646,15 +713,15 @@ export function SettingsContent({
                         await exportDiagnostics();
                       } catch (error) {
                         Alert.alert(
-                          'Export failed',
-                          error instanceof Error ? error.message : 'Unknown error',
+                          t('Export failed'),
+                          error instanceof Error ? error.message : t('Unknown error'),
                         );
                       }
                     })();
                   }}
                 />
                 <SettingsRow
-                  title="Show Onboarding on Launch"
+                  title={t('Show Onboarding on Launch')}
                   rightAdornment={
                     <Switch
                       value={showOnboardingOnLaunch}
@@ -662,8 +729,8 @@ export function SettingsContent({
                         setShowOnboardingOnLaunch(enabled);
                         if (enabled) {
                           Alert.alert(
-                            'Onboarding will replay',
-                            'It will appear the next time the app is cold started.',
+                            t('Onboarding will replay'),
+                            t('It will appear the next time the app is cold started.'),
                           );
                         }
                       }}
@@ -672,7 +739,7 @@ export function SettingsContent({
                   }
                 />
                 <SettingsRow
-                  title="Publish Region Manifest"
+                  title={t('Publish Region Manifest')}
                   value="latest downloaded region"
                   onPress={() => {
                     void (async () => {
@@ -687,8 +754,8 @@ export function SettingsContent({
                         const regions = await getDownloadedRegions();
                         if (regions.length === 0) {
                           Alert.alert(
-                            'No downloaded region',
-                            'Download a region first, then publish its manifest.',
+                            t('No downloaded region'),
+                            t('Download a region first, then publish its manifest.'),
                           );
                           return;
                         }
@@ -707,7 +774,7 @@ export function SettingsContent({
                         );
                       } catch (err) {
                         Alert.alert(
-                          'Publish failed',
+                          t('Publish failed'),
                           err instanceof Error ? err.message : String(err),
                         );
                       }
@@ -720,31 +787,28 @@ export function SettingsContent({
         </View>
 
         <View onLayout={handleSectionLayout('about')} style={groupStyle('about')}>
-          <SettingsGroup header="About" icon={rowIcon('information-circle-outline')}>
+          <SettingsGroup header={t('About')} icon={rowIcon('information-circle-outline')}>
             <SettingsRow
-              title="Map Data & Attributions"
+              title={t('Map Data & Attributions')}
               rightAdornment={
                 <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
               }
               onPress={() =>
                 Alert.alert(
-                  'Map Data & Attributions',
-                  'Map data © OpenStreetMap contributors (ODbL).\n\n' +
-                    'Satellite imagery: USGS The National Map (NAIP, public domain) and Sentinel-2 cloudless by EOX (CC BY-SA).\n\n' +
-                    'Places: Overture Maps Foundation (CDLA-Permissive-2.0).\n\n' +
-                    'Transit data: respective agencies via GTFS/GTFS-RT.',
+                  t('Map Data & Attributions'),
+                  ATTRIBUTIONS.map((line) => t(line)).join('\n\n'),
                 )
               }
             />
             <SettingsRow
-              title="Privacy Policy"
+              title={t('Privacy Policy')}
               rightAdornment={
                 <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
               }
               onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
             />
             <SettingsRow
-              title="Terms of Service"
+              title={t('Terms of Service')}
               rightAdornment={
                 <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
               }

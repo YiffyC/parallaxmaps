@@ -4,6 +4,7 @@ import NativePolarisValhalla, {
   type RouteOptions,
   type ReroutePosition,
   type NativeValhallaRoute,
+  type NativeSpeedLimits,
 } from './NativePolarisValhalla';
 import { mapNativeManeuver } from '../routeMapping';
 import type { ValhallaRoute, ValhallaLeg, CostingModel } from '../../models/route';
@@ -55,6 +56,18 @@ export async function reroute(
   if (!isAvailable) throw new Error('PolarisValhalla native module is not available');
   const result = await NativePolarisValhalla!.reroute(currentPosition, destination, costing);
   return mapNativeRoute(result);
+}
+
+/**
+ * Posted limits along `points` (the active route's vertices), from the loaded
+ * offline graph. Throws when no graph is loaded or the engine finds no route.
+ */
+export async function speedLimitsAlong(
+  points: Waypoint[],
+  costing: CostingModel,
+): Promise<NativeSpeedLimits> {
+  if (!isAvailable) throw new Error('PolarisValhalla native module is not available');
+  return NativePolarisValhalla!.speedLimitsAlong(points, costing);
 }
 
 export async function updateTrafficSpeeds(speeds: Record<string, number>): Promise<void> {

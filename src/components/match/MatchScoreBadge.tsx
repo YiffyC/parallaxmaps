@@ -18,6 +18,7 @@ import type {
   PlaceMatchResult,
 } from '../../models/match';
 import { MATCH_BAND_LABELS } from '../../services/match/matchScore';
+import { t } from '@/i18n';
 import { useTheme } from '../../contexts/ThemeContext';
 import { borderRadius } from '../../constants/theme';
 
@@ -46,12 +47,20 @@ export function describeMatchForAccessibility(
 ): string | null {
   if (!result) return null;
   if (result.score == null) {
-    return `Match score unavailable — not enough data about this place${
-      vibeLabel ? ` for ${vibeLabel.toLowerCase()}` : ''
-    }`;
+    return vibeLabel
+      ? t('Match score unavailable — not enough data about this place for {vibe}', {
+          vibe: vibeLabel.toLowerCase(),
+        })
+      : t('Match score unavailable — not enough data about this place');
   }
-  const band = MATCH_BAND_LABELS[result.band ?? 'fair'].toLowerCase();
-  return `Match score ${result.score} percent, ${band}${vibeLabel ? ` for ${vibeLabel.toLowerCase()}` : ''}`;
+  const band = t(MATCH_BAND_LABELS[result.band ?? 'fair']).toLowerCase();
+  return vibeLabel
+    ? t('Match score {score} percent, {band} for {vibe}', {
+        score: result.score,
+        band,
+        vibe: vibeLabel.toLowerCase(),
+      })
+    : t('Match score {score} percent, {band}', { score: result.score, band });
 }
 
 export function MatchScoreBadge({
@@ -119,7 +128,7 @@ export function MatchScoreBadge({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint="Shows why this place matches your preferences"
+      accessibilityHint={t('Shows why this place matches your preferences')}
       hitSlop={8}
     >
       {content}

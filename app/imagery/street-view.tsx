@@ -14,21 +14,21 @@ import {
   sortPanoramasByRecency,
   type StreetViewPanorama,
 } from '../../src/services/imagery/streetViewService';
+import { t } from '@/i18n';
 
 const SOURCE_LABELS: Record<StreetViewPanorama['source'], string> = {
-  google: 'Google Street View',
   mapillary: 'Mapillary',
   panoramax: 'Panoramax',
 };
 
 /** Human-readable capture date for the timeline (e.g. "Sep 5, 2025"). */
 function formatCaptureDate(capturedAt?: number): string {
-  if (!capturedAt) return 'Date unknown';
+  if (!capturedAt) return t('Date unknown');
   // Defensive: accept epoch seconds or milliseconds, and reject nonsense years.
   const ms = capturedAt >= 1e12 ? capturedAt : capturedAt * 1000;
   const date = new Date(ms);
   const year = date.getFullYear();
-  if (Number.isNaN(date.getTime()) || year < 1900 || year > 2100) return 'Date unknown';
+  if (Number.isNaN(date.getTime()) || year < 1900 || year > 2100) return t('Date unknown');
   return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
@@ -117,10 +117,10 @@ export default function StreetViewScreen() {
         ) : !current ? (
           <View style={styles.center}>
             <Ionicons name="camera-outline" size={32} color={colors.textSecondary} />
-            <Text style={styles.emptyText}>No street-level imagery here yet</Text>
+            <Text style={styles.emptyText}>{t('No street-level imagery here yet')}</Text>
             {!isMapillaryConfigured() && (
               <Text style={styles.emptyHint}>
-                Add a Mapillary token to widen street-level coverage.
+                {t('Add a Mapillary token to widen street-level coverage.')}
               </Text>
             )}
           </View>
@@ -129,10 +129,9 @@ export default function StreetViewScreen() {
             <PanoramaViewer
               key={current.id}
               imageUrl={current.imageUrl}
-              tiles={current.tiles}
               initialYaw={current.bearing ?? 0}
               onError={(message) =>
-                setFallbackNotice(message === 'fallback' ? 'Showing a flat preview' : message)
+                setFallbackNotice(message === 'fallback' ? t('Showing a flat preview') : message)
               }
               testID="street-view-panorama"
             />
@@ -140,7 +139,7 @@ export default function StreetViewScreen() {
             {timelineOpen && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Close capture list"
+                accessibilityLabel={t('Close capture list')}
                 style={styles.backdrop}
                 onPress={() => setTimelineOpen(false)}
               />
@@ -152,7 +151,7 @@ export default function StreetViewScreen() {
             >
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Close street view"
+                accessibilityLabel={t('Close street view')}
                 onPress={() => router.back()}
                 hitSlop={8}
                 style={styles.iconButton}
@@ -199,7 +198,7 @@ export default function StreetViewScreen() {
                 style={[styles.timelinePanel, { top: insets.top + (name ? 88 : 66) }]}
                 testID="street-view-timeline"
               >
-                <Text style={styles.timelineTitle}>Captures</Text>
+                <Text style={styles.timelineTitle}>{t('Captures')}</Text>
                 <ScrollView
                   style={styles.timelineScroll}
                   contentContainerStyle={styles.timelineScrollContent}
@@ -239,7 +238,7 @@ export default function StreetViewScreen() {
                 onPress={openLicense}
                 disabled={!current.licenseUrl}
                 accessibilityRole={current.licenseUrl ? 'link' : 'text'}
-                accessibilityLabel="Photo attribution and license"
+                accessibilityLabel={t('Photo attribution and license')}
                 style={styles.attribution}
               >
                 <Text style={styles.attributionText} numberOfLines={2}>

@@ -22,6 +22,7 @@ import {
 import { isMapillaryUploadConfigured } from '../../constants/config';
 import { formatBytes } from '../../utils/formatBytes';
 import { formatDuration } from '../../utils/units';
+import { t } from '@/i18n';
 
 /**
  * End-of-drive consent gate. It shows what was captured and only uploads after
@@ -90,12 +91,12 @@ export function DriveUploadSheet() {
 
   const handleDelete = () => {
     Alert.alert(
-      'Delete this drive?',
-      'The captured photos will be removed from this device. Nothing will be uploaded.',
+      t('Delete this drive?'),
+      t('The captured photos will be removed from this device. Nothing will be uploaded.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete all',
+          text: t('Delete all'),
           style: 'destructive',
           onPress: () => {
             void (async () => {
@@ -114,19 +115,19 @@ export function DriveUploadSheet() {
 
     if (!mapillarySelected) {
       Alert.alert(
-        'Mapillary upload is off',
-        'Turn on Mapillary to upload this drive, or delete it.',
+        t('Mapillary upload is off'),
+        t('Turn on Mapillary to upload this drive, or delete it.'),
       );
       return;
     }
     if (!mapillaryReady) {
       Alert.alert(
-        'Connect Mapillary',
-        'Open Settings → Street Imagery to sign in to Mapillary before uploading.',
+        t('Connect Mapillary'),
+        t('Open Settings → Street Imagery to sign in to Mapillary before uploading.'),
         [
-          { text: 'Not now', style: 'cancel' },
+          { text: t('Not now'), style: 'cancel' },
           {
-            text: 'Open Settings',
+            text: t('Open Settings'),
             onPress: () => {
               close();
               router.push('/settings');
@@ -169,7 +170,7 @@ export function DriveUploadSheet() {
           setPendingDriveId(null);
           upload.reset();
           Alert.alert(
-            'Street imagery uploaded',
+            t('Street imagery uploaded'),
             `${summary.captures.length} photo${summary.captures.length === 1 ? '' : 's'} sent to Mapillary. Mapillary processes uploads asynchronously.`,
           );
         } else {
@@ -177,7 +178,7 @@ export function DriveUploadSheet() {
           const fresh = await getDriveSummary(summary.drive.id);
           if (fresh) setSummary(fresh);
           Alert.alert(
-            'Upload partly finished',
+            t('Upload partly finished'),
             `${uploaded} uploaded${failed > 0 ? `, ${failed} failed` : ''}. ${error}`,
           );
         }
@@ -187,7 +188,7 @@ export function DriveUploadSheet() {
         await setDriveStatus(summary.drive.id, 'partial', message).catch(() => {});
         const fresh = await getDriveSummary(summary.drive.id).catch(() => null);
         if (fresh) setSummary(fresh);
-        Alert.alert('Upload not completed', message);
+        Alert.alert(t('Upload not completed'), message);
       } finally {
         setStage(null);
       }
@@ -201,11 +202,15 @@ export function DriveUploadSheet() {
       : null;
 
   return (
-    <Modal visible onClose={uploading ? () => {} : close} title="Street imagery from this drive">
+    <Modal
+      visible
+      onClose={uploading ? () => {} : close}
+      title={t('Street imagery from this drive')}
+    >
       {loading || !summary ? (
         <View style={styles.loading}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={styles.muted}>Reading the drive…</Text>
+          <Text style={styles.muted}>{t('Reading the drive…')}</Text>
         </View>
       ) : (
         <View style={styles.body}>
@@ -240,9 +245,9 @@ export function DriveUploadSheet() {
               <>
                 <View style={styles.targetRow}>
                   <View style={styles.targetText}>
-                    <Text style={styles.targetTitle}>Mapillary</Text>
+                    <Text style={styles.targetTitle}>{t('Mapillary')}</Text>
                     <Text style={styles.targetSubtitle} numberOfLines={1}>
-                      {hasMapillaryAuth ? (mapillaryUsername ?? 'Connected') : 'Not connected'}
+                      {hasMapillaryAuth ? (mapillaryUsername ?? 'Connected') : t('Not connected')}
                     </Text>
                   </View>
                   <Switch
@@ -291,19 +296,19 @@ export function DriveUploadSheet() {
 
           <View style={styles.actions}>
             <Button
-              title={uploading ? 'Uploading…' : 'Upload'}
+              title={uploading ? t('Uploading…') : t('Upload')}
               onPress={handleUpload}
               disabled={uploading || !summary.captures.length}
               loading={uploading}
             />
-            <Button title="Not now" variant="outline" onPress={close} disabled={uploading} />
+            <Button title={t('Not now')} variant="outline" onPress={close} disabled={uploading} />
           </View>
           <Text style={styles.footer}>
             Photos stay on this device until you upload or delete them. Mapillary blurs faces and
             plates on its servers.
           </Text>
           <Text style={styles.delete} onPress={uploading ? undefined : handleDelete}>
-            Delete all
+            {t('Delete all')}
           </Text>
         </View>
       )}

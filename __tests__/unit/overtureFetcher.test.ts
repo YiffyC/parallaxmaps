@@ -13,7 +13,6 @@ import {
   overtureFeatureFromVectorTileGeoJSON,
   mapOvertureCategory,
   resetOverturePmtilesStateForTests,
-  extractYelpListingUrl,
   selectTilesForBounds,
 } from '../../src/services/poi/overtureFetcher';
 import { placeToOsmPoi } from '../../src/utils/placeToOsmPoi';
@@ -148,37 +147,13 @@ describe('overtureFeatureToPlace', () => {
     expect(result!.geohash8.length).toBe(8);
   });
 
-  it('extracts a canonical Yelp listing from socials/websites', () => {
+  it('keeps no Yelp listing, even when Overture links one', () => {
     const result = overtureFeatureToPlace(
       makeOverturePlace({
-        websites: ['https://restaurants.ihop.com'],
-        socials: ['https://www.yelp.com/biz/ihop-levittown-3?utm_source=x#reviews'],
+        socials: ['https://www.yelp.com/biz/ihop-levittown-3'],
       }),
     );
-    expect(result!.yelp).toBe('https://www.yelp.com/biz/ihop-levittown-3');
-  });
-
-  it('leaves yelp undefined when no Yelp listing is present', () => {
-    expect(overtureFeatureToPlace(makeOverturePlace())!.yelp).toBeUndefined();
-  });
-});
-
-describe('extractYelpListingUrl', () => {
-  it('returns the first canonical Yelp business URL, skipping other links', () => {
-    expect(
-      extractYelpListingUrl([
-        'https://facebook.com/foo',
-        'https://yelp.ca/biz/foo',
-        'https://www.yelp.com/biz/foo-bar#reviews',
-      ]),
-    ).toBe('https://www.yelp.com/biz/foo-bar');
-  });
-
-  it('ignores Yelp search URLs and non-Yelp links', () => {
-    expect(
-      extractYelpListingUrl(['https://www.yelp.com/search?find_desc=foo', 'https://example.com']),
-    ).toBeUndefined();
-    expect(extractYelpListingUrl(undefined)).toBeUndefined();
+    expect(result!.yelp).toBeUndefined();
   });
 });
 

@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, Pressable, FlatList, Dimensions, Image } from 'react-native';
 import { colors, spacing, typography, borderRadius } from '../../constants/theme';
 import type { StreetImagery } from '../../models/imagery';
+import { t } from '@/i18n';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
@@ -66,7 +67,7 @@ export function ImageryViewer({
                 <Image source={imageSource} style={styles.image} resizeMode="contain" />
               ) : (
                 <View style={styles.placeholder}>
-                  <Text style={styles.placeholderText}>Loading image…</Text>
+                  <Text style={styles.placeholderText}>{t('Loading image…')}</Text>
                 </View>
               )}
             </View>
@@ -84,7 +85,7 @@ export function ImageryViewer({
             {currentIndex + 1} / {images.length}
           </Text>
         </View>
-        <Text style={styles.provenance}>Peer-shared · privacy-blurred · Schnorr-signed</Text>
+        <Text style={styles.provenance}>{t('Peer-shared · privacy-blurred · Schnorr-signed')}</Text>
 
         {onClose && (
           <Pressable style={styles.closeBtn} onPress={onClose}>

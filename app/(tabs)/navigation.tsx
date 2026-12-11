@@ -1,4 +1,11 @@
-import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
+import React, {
+  useMemo,
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useSyncExternalStore,
+} from 'react';
 import { View, Text, StyleSheet, Pressable, Alert, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -13,6 +20,8 @@ import { TrafficCoverageBadge } from '@/components/map/TrafficCoverageBadge';
 import { AddDestinationPanel } from '@/components/navigation/AddDestinationPanel';
 import { IncidentReportPanel } from '@/components/navigation/IncidentReportPanel';
 import { IncidentAheadBanner } from '@/components/navigation/IncidentAheadBanner';
+import { IncidentStillTherePrompt } from '@/components/navigation/IncidentStillTherePrompt';
+import { ControlZoneBanner } from '@/components/navigation/ControlZoneBanner';
 import type { UnifiedSearchResult } from '@/services/search/unifiedSearch';
 import { useNavigationStore, type Waypoint } from '@/stores/navigationStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -26,7 +35,7 @@ import { computeRoute } from '@/services/routing/routingService';
 import { buildRouteAlternatives } from '@/services/routing/routeAlternatives';
 import { navigationModeCapabilities, navigationModeForCosting } from '@/utils/navigationMode';
 import { ArrivalSummary } from '@/components/navigation/ArrivalSummary';
-import { SpeedCluster } from '@/components/navigation/SpeedCluster';
+import { SpeedBadges } from '@/components/navigation/SpeedBadges';
 import { CurrentRoadPill } from '@/components/navigation/CurrentRoadPill';
 import { NavigationStepsList } from '@/components/navigation/NavigationStepsList';
 import { NavigationDirectionsFeed } from '@/components/navigation/NavigationDirectionsFeed';
@@ -37,8 +46,15 @@ import {
   shouldUseSplitCapture,
 } from '@/components/imagery/captureLayout';
 import { useCarPlayStore } from '@/stores/carPlayStore';
-import { OverSpeedMonitor, resolveSpeedLimitMph } from '@/services/navigation/speedAlerts';
+import {
+  OverSpeedMonitor,
+  resolveSpeedLimitMph,
+  sameDisplayedSpeed,
+  SPEED_SAMPLE_MS,
+} from '@/services/navigation/speedAlerts';
 import { useSpeedLimitSignFallback } from '@/hooks/useSpeedLimitSignFallback';
+import { useSpeedControlZones } from '@/hooks/useSpeedControlZones';
+import { getRoadLimitMph, subscribeRoadLimit } from '@/services/speedLimits/roadLimitStatus';
 import { MAPILLARY_SPEED_LIMIT_ATTRIBUTION } from '@/services/speedLimits/mapillarySpeedSigns';
 import { formatDuration } from '@/utils/units';
 import {
@@ -67,6 +83,10 @@ import { repeatLastAnnouncement, stopNavigationSpeech } from '@/services/tts';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { GlassView } from '@/components/common/GlassView';
 import * as Haptics from 'expo-haptics';
+import { t as tr } from '@/i18n';
+
+/** Screen-height share of the CarPlay companion sheet (steps + add stop). */
+const COMPANION_SHEET_FRACTION = 0.52;
 
 export default function NavigationScreen() {
   const insets = useSafeAreaInsets();
@@ -200,6 +220,8 @@ export default function NavigationScreen() {
   // Mapillary sign detections, for roads the routing engine has no `maxspeed`
   // for. Silent unless a token and a downloaded region can supply a unit.
   const signLimitMph = useSpeedLimitSignFallback(isNavigating && modeCapabilities.speedLimit);
+  const osmRoadLimitMph = useSyncExternalStore(subscribeRoadLimit, getRoadLimitMph);
+  const controlZone = useSpeedControlZones(isNavigating && modeCapabilities.speedLimit);
   // The over-speed sampler runs on a timer outside render, so it reads the
   // fallback through a ref rather than recomputing the whole route each second.
   const signLimitRef = useRef<number | null>(null);
@@ -236,7 +258,12 @@ export default function NavigationScreen() {
     prevLegIndexRef.current = currentLegIndex;
   }, [isNavigating, currentLegIndex]);
 
-  // Current speed + over-speed alert (driving only), sampled once a second.
+  // Current speed + over-speed alert (driving only), sampled 4× a second.
+  //
+  // Once a second added up to a full second on top of the GPS's own lag, which
+  // read as "45 on screen while doing 50+" whenever the car accelerated. The
+  // state only changes when the displayed number does, so the faster sampling
+  // does not re-render the screen any more often than the value moves.
   useEffect(() => {
     if (!isNavigating || !modeCapabilities.speedometer) {
       setCurrentSpeedMph(null);
@@ -247,12 +274,17 @@ export default function NavigationScreen() {
     }
     const tick = () => {
       const mps = getGpsSpeed();
-      const mph = Number.isFinite(mps) ? mps * 2.23694 : 0;
-      setCurrentSpeedMph(mph >= 1 ? mph : null);
+      const mph = Number.isFinite(mps) ? mps / 0.44704 : 0;
+      const next = mph >= 1 ? mph : null;
+      setCurrentSpeedMph((prev) => (sameDisplayedSpeed(prev, next) ? prev : next));
       const navState = useNavigationStore.getState();
       const maneuvers = navState.activeRoute?.legs.flatMap((l) => l.maneuvers) ?? [];
+      // Same priority as the sign on screen (OSM road first): the red badge
+      // used to ignore the OSM limit, so 90 under a 50 sign stayed white.
       const limit =
-        resolveSpeedLimitMph(maneuvers, navState.currentStepIndex) ?? signLimitRef.current;
+        getRoadLimitMph() ??
+        resolveSpeedLimitMph(maneuvers, navState.currentStepIndex) ??
+        signLimitRef.current;
       const over = overSpeedRef.current.update(mph, limit);
       if (over && !wasOverSpeedRef.current) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -261,7 +293,7 @@ export default function NavigationScreen() {
       setIsOverSpeed(over);
     };
     tick();
-    const interval = setInterval(tick, 1000);
+    const interval = setInterval(tick, SPEED_SAMPLE_MS);
     return () => clearInterval(interval);
   }, [isNavigating, modeCapabilities.speedometer]);
 
@@ -270,6 +302,25 @@ export default function NavigationScreen() {
   const [showAddDestination, setShowAddDestination] = useState(false);
   const [showIncidentReport, setShowIncidentReport] = useState(false);
   const [hudExpanded, setHudExpanded] = useState(false);
+  // Measured, not assumed: the ETA panel grows with its text (a second traffic
+  // line, a next stop), and a fixed 110pt offset left the action rail and the
+  // speed badges underneath it.
+  const [hudHeight, setHudHeight] = useState(0);
+  const [bannerBottom, setBannerBottom] = useState(0);
+  // Rail and speed badges sit just above the ETA panel.
+  const overlayBottom = bottomAnchor + spacing.md + (hudHeight || 110) + spacing.sm;
+  // The rail is 52pt per action plus a 12pt gap. When the full stack would
+  // reach the turn banner (small phone, tall banner, open panel), the
+  // secondary actions go first — repeat, then the step list — so nothing ever
+  // overlaps another panel.
+  const railFits = useMemo(() => {
+    const slot = 52 + 12;
+    const room = windowHeight - overlayBottom - Math.max(bannerBottom, insets.top) - spacing.md;
+    const fixed = 3; // street capture, mute, report — always shown
+    const base = fixed + (dashCamEnabled ? 1 : 0) + (followCamera ? 0 : 1);
+    const slots = Math.floor((room + 12) / slot);
+    return { steps: slots >= base + 1, repeat: slots >= base + 2 };
+  }, [windowHeight, overlayBottom, bannerBottom, insets.top, dashCamEnabled, followCamera]);
   const [showArrival, setShowArrival] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [currentSpeedMph, setCurrentSpeedMph] = useState<number | null>(null);
@@ -621,7 +672,7 @@ export default function NavigationScreen() {
           const sub = await Location.watchPositionAsync(
             {
               accuracy: Location.Accuracy.BestForNavigation,
-              distanceInterval: 5,
+              distanceInterval: 0,
               timeInterval: 1000,
             },
             (location) => {
@@ -664,7 +715,7 @@ export default function NavigationScreen() {
   if (!isNavigating || !activeRoute) {
     return (
       <View style={[styles.empty, { paddingTop: insets.top }]}>
-        <Text style={styles.emptyText}>No active navigation</Text>
+        <Text style={styles.emptyText}>{tr('No active navigation')}</Text>
         <Text style={styles.emptyHint}>
           Search for a destination and start a route. Driving routes can combine with transit via
           park-and-ride.
@@ -690,11 +741,14 @@ export default function NavigationScreen() {
   const routeSpeedLimitMph = modeCapabilities.speedLimit
     ? resolveSpeedLimitMph(allManeuvers, currentStepIndex)
     : null;
-  const speedLimitMph = routeSpeedLimitMph ?? signLimitMph;
+  // OSM's limit for the exact road under the car comes first: the route only
+  // tags some maneuvers, so most roads otherwise showed no limit at all.
+  const osmLimitMph = modeCapabilities.speedLimit ? osmRoadLimitMph : null;
+  const speedLimitMph = osmLimitMph ?? routeSpeedLimitMph ?? signLimitMph;
   // Credit is owed only when the rendered number is Mapillary's, not the
   // routing engine's (CC-BY-SA detections).
   const speedLimitAttribution =
-    routeSpeedLimitMph == null && signLimitMph != null
+    osmLimitMph == null && routeSpeedLimitMph == null && signLimitMph != null
       ? MAPILLARY_SPEED_LIMIT_ATTRIBUTION
       : undefined;
 
@@ -715,6 +769,9 @@ export default function NavigationScreen() {
             onFollowCameraChange={handleFollowCameraChange}
             destination={destination}
             remainingDistanceMeters={remainingDistanceMeters}
+            navigationBottomCoverFraction={
+              COMPANION_SHEET_FRACTION + bandHeight / Math.max(windowHeight, 1)
+            }
           />
         ) : null}
 
@@ -766,6 +823,27 @@ export default function NavigationScreen() {
             />
           </View>
         )}
+
+        {!splitCapture && !followCamera ? (
+          <Pressable
+            style={({ pressed }) => [
+              styles.actionFab,
+              styles.companionRecenter,
+              {
+                bottom: bandHeight + windowHeight * COMPANION_SHEET_FRACTION + spacing.md,
+                opacity: pressed ? 0.85 : 1,
+              },
+            ]}
+            onPress={handleRecenter}
+            accessibilityLabel={tr('Re-center map')}
+            accessibilityHint={tr('Return the map view to your current location')}
+            accessibilityRole="button"
+          >
+            <GlassView material="regular" isInteractive style={styles.actionFabInner}>
+              <Ionicons name="navigate" size={22} color="#fff" />
+            </GlassView>
+          </Pressable>
+        ) : null}
 
         <AddDestinationPanel
           visible={showAddDestination}
@@ -895,21 +973,26 @@ export default function NavigationScreen() {
       )}
 
       {/* Turn banner + speed limit + lane guidance overlaid at top */}
-      <View style={[styles.bannerContainer, { top: insets.top + spacing.sm }]}>
+      <View
+        style={[styles.bannerContainer, { top: insets.top + spacing.sm }]}
+        onLayout={(e) => setBannerBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+      >
         {(isRerouting || hasDeviated) && (
           <View
             style={styles.rerouteBanner}
             accessibilityRole="alert"
-            accessibilityLabel={isRerouting ? 'Rerouting' : 'Off route, rerouting'}
+            accessibilityLabel={isRerouting ? tr('Rerouting') : tr('Off route, rerouting')}
           >
             <Text style={styles.rerouteText}>
-              {isRerouting ? 'Rerouting…' : 'Off route — rerouting…'}
+              {isRerouting ? tr('Rerouting…') : tr('Off route — rerouting…')}
             </Text>
-            <Text style={styles.rerouteSub}>Using live GPS · auto-reroutes</Text>
+            <Text style={styles.rerouteSub}>{tr('Using live GPS · auto-reroutes')}</Text>
           </View>
         )}
         <FasterRouteBanner />
         <IncidentAheadBanner />
+        <IncidentStillTherePrompt />
+        <ControlZoneBanner status={controlZone} />
         {devMode ? (
           <>
             <TrafficCoverageBadge />
@@ -960,11 +1043,11 @@ export default function NavigationScreen() {
       {/* Speed limit + current speed, on the band above the ETA bar. Hidden
           with the action rail while the stops sheet is expanded. */}
       {!hudExpanded && (
-        <View style={[styles.bottomBand, { bottom: bottomAnchor + spacing.md + 110 }]}>
+        <View style={[styles.speedColumn, { bottom: overlayBottom }]} pointerEvents="none">
           {/* Gated on either capability so the sign survives if a future mode
               posts a limit without a speedometer. */}
           {(modeCapabilities.speedometer || modeCapabilities.speedLimit) && (
-            <SpeedCluster
+            <SpeedBadges
               speedLimitMph={speedLimitMph}
               speedMph={modeCapabilities.speedometer ? currentSpeedMph : null}
               over={isOverSpeed}
@@ -975,7 +1058,10 @@ export default function NavigationScreen() {
       )}
 
       {/* Expandable bottom HUD pinned above the safe area. */}
-      <View style={[styles.etaContainer, { bottom: bottomAnchor + spacing.md }]}>
+      <View
+        style={[styles.etaContainer, { bottom: bottomAnchor + spacing.md }]}
+        onLayout={(e) => setHudHeight(e.nativeEvent.layout.height)}
+      >
         <NavigationHud
           etaSeconds={etaSeconds}
           remainingDistanceMeters={remainingDistanceMeters}
@@ -994,36 +1080,33 @@ export default function NavigationScreen() {
       {/* Right-side hovering action stack — hidden while the stops sheet is
           expanded. Re-center appears below Report when the camera is unfollowed. */}
       {!hudExpanded && (
-        <View
-          style={[styles.rightActions, { bottom: bottomAnchor + spacing.md + 110 }]}
-          pointerEvents="box-none"
-        >
+        <View style={[styles.rightActions, { bottom: overlayBottom }]} pointerEvents="box-none">
           <Pressable
             style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
             onPress={() => {
               if (streetViewSession) {
                 void endStreetViewSession().catch((error) =>
                   Alert.alert(
-                    'Could not stop capture',
+                    tr('Could not stop capture'),
                     error instanceof Error ? error.message : String(error),
                   ),
                 );
               } else {
                 void requestStreetViewStart('manual').catch((error) =>
                   Alert.alert(
-                    'Could not start capture',
+                    tr('Could not start capture'),
                     error instanceof Error ? error.message : String(error),
                   ),
                 );
               }
             }}
             accessibilityLabel={
-              streetViewSession ? 'Stop street imagery capture' : 'Capture street imagery'
+              streetViewSession ? tr('Stop street imagery capture') : tr('Capture street imagery')
             }
             accessibilityHint={
               streetViewSession
-                ? 'Stops capture and opens the upload summary'
-                : 'Captures street-level photos while you navigate'
+                ? tr('Stops capture and opens the upload summary')
+                : tr('Captures street-level photos while you navigate')
             }
             accessibilityRole="button"
           >
@@ -1045,17 +1128,21 @@ export default function NavigationScreen() {
                 } else {
                   void requestDashCamStart().catch((error) =>
                     Alert.alert(
-                      'Could not start the dash cam',
+                      tr('Could not start the dash cam'),
                       error instanceof Error ? error.message : String(error),
                     ),
                   );
                 }
               }}
-              accessibilityLabel={dashRecording ? 'Stop dash cam recording' : 'Start dash cam'}
+              accessibilityLabel={
+                dashRecording ? tr('Stop dash cam recording') : tr('Start dash cam')
+              }
               accessibilityHint={
                 dashRecording
-                  ? 'Stops recording and keeps the footage already captured'
-                  : 'Continuously records the drive, keeping only the set amount of recent footage'
+                  ? tr('Stops recording and keeps the footage already captured')
+                  : tr(
+                      'Continuously records the drive, keeping only the set amount of recent footage',
+                    )
               }
               accessibilityRole="button"
             >
@@ -1068,7 +1155,7 @@ export default function NavigationScreen() {
           <Pressable
             style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
             onPress={() => setMuted(!muted)}
-            accessibilityLabel={muted ? 'Unmute voice guidance' : 'Mute voice guidance'}
+            accessibilityLabel={muted ? tr('Unmute voice guidance') : tr('Mute voice guidance')}
             accessibilityRole="button"
           >
             <GlassView material="regular" isInteractive style={styles.actionFabInner}>
@@ -1077,32 +1164,36 @@ export default function NavigationScreen() {
           </Pressable>
           {!compactRail ? (
             <>
-              <Pressable
-                style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
-                onPress={() => repeatLastAnnouncement()}
-                accessibilityLabel="Repeat last instruction"
-                accessibilityRole="button"
-              >
-                <GlassView material="regular" isInteractive style={styles.actionFabInner}>
-                  <Ionicons name="refresh" size={22} color="#fff" />
-                </GlassView>
-              </Pressable>
-              <Pressable
-                style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
-                onPress={() => setShowSteps(true)}
-                accessibilityLabel="Show steps"
-                accessibilityHint="Show the full list of directions for this route"
-                accessibilityRole="button"
-              >
-                <GlassView material="regular" isInteractive style={styles.actionFabInner}>
-                  <Ionicons name="list" size={22} color="#fff" />
-                </GlassView>
-              </Pressable>
+              {railFits.repeat && (
+                <Pressable
+                  style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
+                  onPress={() => repeatLastAnnouncement()}
+                  accessibilityLabel={tr('Repeat last instruction')}
+                  accessibilityRole="button"
+                >
+                  <GlassView material="regular" isInteractive style={styles.actionFabInner}>
+                    <Ionicons name="refresh" size={22} color="#fff" />
+                  </GlassView>
+                </Pressable>
+              )}
+              {railFits.steps && (
+                <Pressable
+                  style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
+                  onPress={() => setShowSteps(true)}
+                  accessibilityLabel={tr('Show steps')}
+                  accessibilityHint={tr('Show the full list of directions for this route')}
+                  accessibilityRole="button"
+                >
+                  <GlassView material="regular" isInteractive style={styles.actionFabInner}>
+                    <Ionicons name="list" size={22} color="#fff" />
+                  </GlassView>
+                </Pressable>
+              )}
               <Pressable
                 style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
                 onPress={() => setShowIncidentReport(true)}
-                accessibilityLabel="Report incident"
-                accessibilityHint="Report a traffic incident at your current location"
+                accessibilityLabel={tr('Report incident')}
+                accessibilityHint={tr('Report a traffic incident at your current location')}
                 accessibilityRole="button"
               >
                 <GlassView material="regular" isInteractive style={styles.actionFabInner}>
@@ -1113,8 +1204,8 @@ export default function NavigationScreen() {
                 <Pressable
                   style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
                   onPress={handleRecenter}
-                  accessibilityLabel="Re-center map"
-                  accessibilityHint="Return the map view to your current location"
+                  accessibilityLabel={tr('Re-center map')}
+                  accessibilityHint={tr('Return the map view to your current location')}
                   accessibilityRole="button"
                 >
                   <GlassView material="regular" isInteractive style={styles.actionFabInner}>
@@ -1205,14 +1296,9 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     bannerFlex: {
       flex: 1,
     },
-    bottomBand: {
+    speedColumn: {
       position: 'absolute',
       left: spacing.md,
-      // Clears the 52pt action rail on the right plus its gutter.
-      right: spacing.md + 64,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
     },
     roadPillOverlay: {
       position: 'absolute',
@@ -1228,11 +1314,15 @@ const createStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
       right: spacing.md,
     },
     /** CarPlay companion sheet: the phone map stays visible above it. */
+    companionRecenter: {
+      position: 'absolute',
+      right: spacing.md,
+    },
     companionSheet: {
       position: 'absolute',
       left: 0,
       right: 0,
-      height: '52%',
+      height: `${COMPANION_SHEET_FRACTION * 100}%`,
       backgroundColor: colors.backgroundDark,
       borderTopLeftRadius: borderRadius.xxl,
       borderTopRightRadius: borderRadius.xxl,

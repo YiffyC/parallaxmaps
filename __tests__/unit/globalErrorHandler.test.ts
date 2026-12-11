@@ -10,6 +10,7 @@
 
 import {
   __resetGlobalErrorHandlerForTests,
+  compactStackFrames,
   installGlobalErrorHandler,
   isGlobalErrorHandlerInstalled,
 } from '../../src/services/diagnostics/globalErrorHandler';
@@ -110,5 +111,33 @@ describe('installGlobalErrorHandler', () => {
 
     expect(installGlobalErrorHandler()).toBe(false);
     expect(isGlobalErrorHandlerInstalled()).toBe(false);
+  });
+});
+
+describe('compactStackFrames', () => {
+  it('keeps function names and positions, not the bundle path', () => {
+    const stack = [
+      'Error: Maximum update depth exceeded.',
+      '    at enqueueConcurrentHookUpdate (/tmp/very/long/build/path/main.jsbundle:1:2345)',
+      '    at SpeedLimitSign (/tmp/very/long/build/path/main.jsbundle:9:876)',
+      '    at /tmp/very/long/build/path/main.jsbundle:3:4',
+    ].join('\n');
+    expect(compactStackFrames(stack)).toEqual([
+      'enqueueConcurrentHookUpdate@1:2345',
+      'SpeedLimitSign@9:876',
+      '<anonymous>@3:4',
+    ]);
+  });
+
+  it('reads Hermes-style fn@path frames and caps the count', () => {
+    const lines = ['Error: x'];
+    for (let i = 0; i < 30; i += 1) lines.push(`fn${i}@/b/main.jsbundle:${i}:1`);
+    const frames = compactStackFrames(lines.join('\n'));
+    expect(frames).toHaveLength(20);
+    expect(frames[0]).toBe('fn0@0:1');
+  });
+
+  it('returns nothing for a missing stack', () => {
+    expect(compactStackFrames(undefined)).toEqual([]);
   });
 });

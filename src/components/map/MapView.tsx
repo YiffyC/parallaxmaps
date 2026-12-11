@@ -11,8 +11,13 @@ import MapLibreGL, { Logger } from '@maplibre/maplibre-react-native';
 import { StyleSheet, View, Text, Dimensions, InteractionManager } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { DEFAULT_ROUTE_COLOR } from '../../services/traffic/routeTrafficService';
+import {
+  NAVIGATION_CAMERA_TOP_PADDING,
+  navigationCameraPadding,
+} from '../../utils/navigationCamera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMapStore } from '../../stores/mapStore';
+import { useSettingsStore } from '../../stores/settingsStore';
 import { useOsmPoiStore } from '../../stores/osmPoiStore';
 import { useParkingStore } from '../../stores/parkingStore';
 import { fetchOsmPois, fetchNominatimPois } from '../../services/poi/osmFetcher';
@@ -25,13 +30,15 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useMeasurableLayout } from '../../hooks/useMeasurableLayout';
 import { TrafficOverlay } from './TrafficOverlay';
 import { TrafficRouteLayer } from './TrafficRouteLayer';
+import { SpeedControlZoneLayer } from './SpeedControlZoneLayer';
+import { NearbyControlZoneLayer } from './NearbyControlZoneLayer';
+import { nearbyZoneSession } from '../../services/speedCameras/nearbyZoneSession';
 import { TrafficControlLayer } from './TrafficControlLayer';
 import {
   fetchTrafficDebounced,
   seedTrafficTilesForViewport,
 } from '../../services/traffic/trafficFlowService';
 import { onViewportChange } from '../../services/traffic/topicManager';
-import { TransitLayer } from './TransitLayer';
 import { POILayer } from './POILayer';
 import { IncidentLayer } from './IncidentLayer';
 import { StreetViewCoverageLayer } from './StreetViewCoverageLayer';
@@ -57,6 +64,7 @@ import {
 import { buildOfflineStyle } from '../../services/map/offlineStyle';
 import NetInfo from '@react-native-community/netinfo';
 import type { OsmPoi } from '../../services/poi/osmFetcher';
+import { t as tr } from '@/i18n';
 
 // Suppress noisy MapLibre Native font-loading timeouts (e.g. missing glyph
 // ranges on OpenFreeMap's CDN). These are non-fatal — the map still renders.
@@ -82,14 +90,6 @@ const OSM_FETCH_DEBOUNCE_MS = 300;
 const POI_PREFETCH_DEBOUNCE_MS = 500;
 const POI_ZOOM_REUSE_THRESHOLD = 0.35;
 const NAVIGATION_CAMERA_PITCH = 55;
-/**
- * Fraction of the screen height kept clear *above* the map centre. MapLibre
- * centres the camera in the unpadded rectangle, so the vehicle puck ends up at
- * `0.5 + TOP_PADDING / 2` of the screen height. 0.32 pins it around 66%, which
- * keeps the route ahead readable while leaving room between the puck, its road
- * pill and the floating ETA card at the bottom.
- */
-const NAVIGATION_CAMERA_TOP_PADDING = 0.32;
 
 /**
  * Screen-height fraction where the navigation puck is pinned. Screens that
@@ -188,6 +188,13 @@ export interface MapViewHandle {
 
 interface MapViewProps {
   routeGeometry?: string;
+  /**
+   * Navigation follow camera: fraction of the screen height covered by a sheet
+   * at the bottom (CarPlay companion). The puck is then pinned at 75 % of the
+   * map area left above it instead of the default 66 % of the screen, which
+   * the sheet would hide.
+   */
+  navigationBottomCoverFraction?: number;
   /** Encoded polylines for non-selected route alternatives (rendered muted beneath the primary). */
   alternateRouteGeometries?: string[];
   onMapPress?: (lat: number, lng: number) => void;
@@ -218,6 +225,7 @@ interface MapViewProps {
 export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
   {
     routeGeometry,
+    navigationBottomCoverFraction,
     alternateRouteGeometries,
     onMapPress,
     onMapLongPress,
@@ -235,6 +243,21 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
 ) {
   const mapRef = useRef<any>(null);
   const cameraRef = useRef<any>(null);
+
+  // Speed-check zones around the user: fed by the puck off-trip and by the
+  // navigation position during a trip (the puck is hidden then).
+  const onUserLocationUpdate = useCallback(
+    (location: { coords?: { latitude?: number; longitude?: number } }) => {
+      const { latitude, longitude } = location?.coords ?? {};
+      if (typeof latitude === 'number' && typeof longitude === 'number') {
+        nearbyZoneSession.update(latitude, longitude);
+      }
+    },
+    [],
+  );
+  useEffect(() => {
+    if (navPosition) nearbyZoneSession.update(navPosition[1], navPosition[0]);
+  }, [navPosition]);
 
   // Muted polylines for the non-selected route alternatives.
   const alternateRoutesShape = useMemo(() => {
@@ -376,16 +399,11 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
       zoomLevel: 17,
       heading: navBearing,
       pitch: NAVIGATION_CAMERA_PITCH,
-      padding: {
-        paddingTop: screenHeight * NAVIGATION_CAMERA_TOP_PADDING,
-        paddingBottom: 0,
-        paddingLeft: 0,
-        paddingRight: 0,
-      },
+      padding: navigationCameraPadding(screenHeight, navigationBottomCoverFraction),
       animationDuration: 800,
       animationMode: 'flyTo',
     });
-  }, [navigationMode, navPosition, navBearing, followCamera]);
+  }, [navigationMode, navPosition, navBearing, followCamera, navigationBottomCoverFraction]);
 
   // Listen for programmatic viewport changes (locate, search select) and fly to them
   useEffect(() => {
@@ -898,7 +916,15 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
 
   // Subscribe to connection quality so a weak/slow link falls back to the
   // lightweight raster style instead of stalling on vector tiles + fonts.
+  // Offline network mode counts as no connection: the downloaded-pack style
+  // takes over and nothing remote is mounted.
+  const networkMode = useSettingsStore((s) => s.networkMode);
   useEffect(() => {
+    if (networkMode === 'offline') {
+      setConnectionQuality('none');
+      return;
+    }
+    setConnectionQuality(getConnectivity().quality);
     const unsub = NetInfo.addEventListener((state) => {
       const connected = state.isConnected ?? true;
       if (!connected || state.isInternetReachable === false) {
@@ -913,7 +939,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
       }
     });
     return () => unsub();
-  }, []);
+  }, [networkMode]);
 
   // Start the loopback tile server after first paint so downloaded region
   // packs can be served to MapLibre while the link is weak. Deferred past
@@ -1147,6 +1173,9 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
         style={styles.map}
         mapStyle={resolvedMapStyle}
         attributionEnabled={false}
+        // The black native compass poked out from under the turn banner; map
+        // browsing has its own reset-north control (MapChrome).
+        compassEnabled={false}
         onDidFailLoadingMap={handleMapLoadFail}
         onDidFinishLoadingMap={handleMapLoadSuccess}
         // `onDidFinishLoadingMap` fires once for the initial map load, but the
@@ -1169,10 +1198,17 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
           }}
         />
 
-        <MapLibreGL.UserLocation visible={!navigationMode} showsUserHeadingIndicator />
+        <MapLibreGL.UserLocation
+          visible={!navigationMode}
+          showsUserHeadingIndicator
+          onUpdate={onUserLocationUpdate}
+        />
 
-        {/* Suppress raster overlay when traffic is shown on the route line instead */}
-        <TrafficOverlay suppressRaster={!!routeGeometry} />
+        {/* Slowdowns and jams (orange / red) on every road, route or not. */}
+        <TrafficOverlay />
+
+        {/* Speed-check zones around the user, with or without a trip. */}
+        <NearbyControlZoneLayer />
 
         {selectedLocation && (
           <MapLibreGL.ShapeSource
@@ -1220,6 +1256,9 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
             remainingDistanceMeters={remainingDistanceMeters}
           />
         )}
+
+        {/* Speed-camera control zones over the ribbon (preview and navigation). */}
+        {routeGeometry && <SpeedControlZoneLayer navigationMode={!!navigationMode} />}
 
         {/* Stop signs / traffic lights from Mapillary detections, navigation only. */}
         {routeGeometry && (
@@ -1417,12 +1456,9 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
           </MapLibreGL.ShapeSource>
         )}
 
-        <TransitLayer />
-
         {/* POI badges are hidden while navigating: the focus style strips the
             basemap's own POI labels, and pills on top of the route would
-            undo that. Transit stays mounted (toggled by style visibility) to
-            avoid a GPU re-upload. */}
+            undo that. */}
         {!navigationMode && <POILayer />}
 
         {/* Street-view coverage overlay — tapping a covered area opens the 3D
@@ -1465,10 +1501,10 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
           style={[styles.limitedCoverage, { top: insets.top + 8, left: overlayLeftInset }]}
           testID="map-offline-coverage"
           accessibilityRole="text"
-          accessibilityLabel="Offline. No downloaded map covers this area."
+          accessibilityLabel={tr('Offline. No downloaded map covers this area.')}
         >
           <View style={styles.limitedCoverageDot} />
-          <Text style={styles.limitedCoverageText}>No offline map for this area</Text>
+          <Text style={styles.limitedCoverageText}>{tr('No offline map for this area')}</Text>
         </View>
       )}
 
@@ -1477,15 +1513,17 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
           style={[styles.limitedCoverage, { top: insets.top + 8, left: overlayLeftInset }]}
           testID="map-limited-coverage"
           accessibilityRole="text"
-          accessibilityLabel="Limited map detail. Using the offline-compatible map style."
+          accessibilityLabel={tr('Limited map detail. Using the offline-compatible map style.')}
         >
           <View style={styles.limitedCoverageDot} />
-          <Text style={styles.limitedCoverageText}>Limited map detail</Text>
+          <Text style={styles.limitedCoverageText}>{tr('Limited map detail')}</Text>
         </View>
       )}
 
       <Text style={styles.srSummary} accessibilityRole="text">
-        {navigationMode ? 'Map view. Navigating.' : `Map view. ${poiCount} nearby places visible.`}
+        {navigationMode
+          ? tr('Map view. Navigating.')
+          : `Map view. ${poiCount} nearby places visible.`}
       </Text>
     </View>
   );

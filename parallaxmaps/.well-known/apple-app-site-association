@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["KCPG52YBJB.fr.voidnode.parallaxmaps"],
+        "components": [
+          { "/": "/p/*", "comment": "Canonical place links" },
+          { "/": "/p", "comment": "Coordinate place links" }
+        ]
+      }
+    ]
+  }
+}

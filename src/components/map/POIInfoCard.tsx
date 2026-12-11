@@ -66,8 +66,6 @@ import { findStreetViewPanoramas } from '../../services/imagery/streetViewServic
 import { openInAppBrowser } from '../../utils/inAppBrowser';
 import { PlaceMediaCarousel } from '../poi/PlaceMediaCarousel';
 import { ExternalRatingsSection } from './ExternalRatingsSection';
-import { HiddenRatingsBrowserHost } from './HiddenRatingsBrowserHost';
-import { mark as markTap } from '../../services/poi/externalRatings/devRatingsLagProbe';
 import { spacing, typography, borderRadius } from '../../constants/theme';
 import type { OsmPoi } from '../../services/poi/osmFetcher';
 import { SaveToListSheet } from '../places/SaveToListSheet';
@@ -76,6 +74,8 @@ import {
   findChargingStationNear,
   type ChargingStation,
 } from '../../services/poi/openChargeMapService';
+import { t as tr } from '@/i18n';
+import { placeTypeLabel } from '@/i18n/placeTypes';
 // Two sheet snap points: peek (55%) and expanded (85%).
 const POI_SHEET_SNAPS = [0.55, 0.85] as const;
 /**
@@ -181,12 +181,12 @@ function humanizeMkCategory(rawCategory: string): string {
 /** Return a clean human-readable category label, handling both MKPOI raw strings and OSM subtypes. */
 function formatPoiCategory(rawCategory: string): string {
   const known = MKPOI_LABELS[rawCategory];
-  if (known) return known;
+  if (known) return tr(known);
   if (rawCategory.startsWith('MKPOICategory')) {
     const humanized = humanizeMkCategory(rawCategory);
     if (humanized) return humanized;
   }
-  return capitalise(rawCategory);
+  return placeTypeLabel(rawCategory);
 }
 
 /** Return human-readable list from semicolon-separated OSM values */
@@ -288,27 +288,28 @@ function parsePoi(poi: OsmPoi): ParsedPoi {
     indoorSeating: t['indoor_seating'] === 'yes',
     takeaway:
       t['takeaway'] === 'yes'
-        ? 'Takeaway available'
+        ? tr('Takeaway available')
         : t['takeaway'] === 'only'
-          ? 'Takeaway only'
+          ? tr('Takeaway only')
           : t['takeaway'] === 'no'
             ? null
             : null,
-    delivery: t['delivery'] === 'yes' ? 'Delivery available' : t['delivery'] === 'no' ? null : null,
+    delivery:
+      t['delivery'] === 'yes' ? tr('Delivery available') : t['delivery'] === 'no' ? null : null,
     reservation:
       t['reservation'] === 'yes'
-        ? 'Reservation accepted'
+        ? tr('Reservation accepted')
         : t['reservation'] === 'required'
-          ? 'Reservation required'
+          ? tr('Reservation required')
           : null,
-    wifi: t['wifi'] === 'yes' || t['internet_access'] === 'wlan' ? 'Wi-Fi available' : null,
+    wifi: t['wifi'] === 'yes' || t['internet_access'] === 'wlan' ? tr('Wi-Fi available') : null,
     smoking:
       t['smoking'] === 'no'
-        ? 'No smoking'
+        ? tr('No smoking')
         : t['smoking'] === 'yes'
-          ? 'Smoking permitted'
+          ? tr('Smoking permitted')
           : t['smoking'] === 'outside'
-            ? 'Smoking outside only'
+            ? tr('Smoking outside only')
             : null,
     fee: t['fee'] === 'yes' ? (t['charge'] ?? 'Fee applies') : null,
     capacity: t['capacity'] ? `Capacity: ${t['capacity']}` : null,
@@ -488,7 +489,11 @@ function ChargingSection({ data }: { data: ChargingStation }) {
   const connectorCount =
     data.connectorCount > 0 ? data.connectorCount : groups.reduce((n, g) => n + g.quantity, 0);
   const statusLabel =
-    data.isOperational === null ? null : data.isOperational ? 'Operational' : 'Out of service';
+    data.isOperational === null
+      ? null
+      : data.isOperational
+        ? tr('Operational')
+        : tr('Out of service');
   // OCM prints whole kilowatts bare and fractional ones to one decimal ("3.7").
   const formatPower = (kw: number) => (Number.isInteger(kw) ? String(kw) : kw.toFixed(1));
 
@@ -499,7 +504,7 @@ function ChargingSection({ data }: { data: ChargingStation }) {
     >
       <View style={styles.chargeHeader}>
         <Ionicons name="flash" size={18} color={colors.success} />
-        <Text style={[styles.chargeTitle, { color: textColor }]}>Connectors &amp; power</Text>
+        <Text style={[styles.chargeTitle, { color: textColor }]}>{tr('Connectors & power')}</Text>
         {maxPower > 0 && (
           <Text style={[styles.chargeMaxPower, { color: subtextColor }]}>
             Up to {formatPower(maxPower)} kW
@@ -985,7 +990,7 @@ export function POIInfoCard() {
     if (!menuUrl) return;
     const url = menuUrl.startsWith('http') ? menuUrl : `https://${menuUrl}`;
     void openInAppBrowser(url).then((opened) => {
-      if (!opened) Alert.alert('Menu unavailable', "We couldn't open the menu for this place.");
+      if (!opened) Alert.alert(tr('Menu unavailable'), "We couldn't open the menu for this place.");
     });
   }, [parsed?.menuUrl]);
 
@@ -1013,7 +1018,6 @@ export function POIInfoCard() {
 
   const handleDirections = useCallback(() => {
     if (!poi) return;
-    markTap('get directions tapped');
     setPendingDirectionsTarget({
       lat: poi.lat,
       lng: poi.lng,
@@ -1084,7 +1088,7 @@ export function POIInfoCard() {
       try {
         await osmLogin();
       } catch (e) {
-        Alert.alert('Sign In Failed', (e as Error).message);
+        Alert.alert(tr('Sign In Failed'), (e as Error).message);
         return;
       }
     }
@@ -1124,7 +1128,7 @@ export function POIInfoCard() {
       try {
         await osmLogin();
       } catch (e) {
-        Alert.alert('Sign In Failed', (e as Error).message);
+        Alert.alert(tr('Sign In Failed'), (e as Error).message);
         return;
       }
     }
@@ -1160,12 +1164,12 @@ export function POIInfoCard() {
       }
       if (action.kind === 'mapped-as-other') {
         Alert.alert(
-          'Already on OpenStreetMap',
+          tr('Already on OpenStreetMap'),
           `This place is mapped as an OSM ${action.type}, which can't be edited here.`,
           [
-            { text: 'Not Now', style: 'cancel' },
+            { text: tr('Not Now'), style: 'cancel' },
             {
-              text: 'Open in Browser',
+              text: tr('Open in Browser'),
               onPress: () =>
                 void Linking.openURL(`https://www.openstreetmap.org/${action.type}/${action.id}`),
             },
@@ -1173,11 +1177,11 @@ export function POIInfoCard() {
         );
         return;
       }
-      Alert.alert('Not on OpenStreetMap', "This place isn't mapped in OpenStreetMap yet.");
+      Alert.alert(tr('Not on OpenStreetMap'), "This place isn't mapped in OpenStreetMap yet.");
     } catch {
       Alert.alert(
-        'OpenStreetMap Unavailable',
-        'Could not reach OpenStreetMap just now. Try again in a moment.',
+        tr('OpenStreetMap Unavailable'),
+        tr('Could not reach OpenStreetMap just now. Try again in a moment.'),
       );
     } finally {
       setResolvingOsm(false);
@@ -1286,16 +1290,16 @@ export function POIInfoCard() {
         },
         parsed.wheelchair === 'yes' && {
           icon: 'accessibility-outline' as const,
-          label: 'Wheelchair accessible',
+          label: tr('Wheelchair accessible'),
           iconColor: colors.success,
         },
         parsed.wheelchair === 'limited' && {
           icon: 'accessibility-outline' as const,
-          label: 'Limited wheelchair access',
+          label: tr('Limited wheelchair access'),
         },
         parsed.wheelchair === 'no' && {
           icon: 'accessibility-outline' as const,
-          label: 'Not wheelchair accessible',
+          label: tr('Not wheelchair accessible'),
           iconColor: colors.error,
         },
         parsed.wifi && {
@@ -1305,11 +1309,11 @@ export function POIInfoCard() {
         },
         parsed.outdoorSeating && {
           icon: 'sunny-outline' as const,
-          label: 'Outdoor seating',
+          label: tr('Outdoor seating'),
         },
         parsed.indoorSeating && {
           icon: 'home-outline' as const,
-          label: 'Indoor seating',
+          label: tr('Indoor seating'),
         },
         parsed.takeaway && {
           icon: 'bag-outline' as const,
@@ -1361,11 +1365,11 @@ export function POIInfoCard() {
         },
         chargingData?.accessType === 'public' && {
           icon: 'people-outline' as const,
-          label: 'Public access',
+          label: tr('Public access'),
         },
         chargingData?.accessType === 'members_only' && {
           icon: 'lock-closed-outline' as const,
-          label: 'Members only',
+          label: tr('Members only'),
           iconColor: colors.warning,
         },
         chargingData?.operator && {
@@ -1397,7 +1401,7 @@ export function POIInfoCard() {
       {
         key: 'directions',
         icon: 'navigate',
-        label: 'Directions',
+        label: tr('Directions'),
         onPress: handleDirections,
         primary: true,
       },
@@ -1419,15 +1423,15 @@ export function POIInfoCard() {
       items.push({
         key: 'book-parking',
         icon: 'calendar-outline',
-        label: 'Book',
+        label: tr('Book'),
         onPress: () => openActionUrl(bookParkingUrl, 'Book Parking'),
       });
     }
 
     if (parsed?.phone)
-      items.push({ key: 'call', icon: 'call', label: 'Call', onPress: handlePhone });
+      items.push({ key: 'call', icon: 'call', label: tr('Call'), onPress: handlePhone });
     if (parsed?.website && !bookParkingUrl)
-      items.push({ key: 'website', icon: 'globe', label: 'Website', onPress: handleWebsite });
+      items.push({ key: 'website', icon: 'globe', label: tr('Website'), onPress: handleWebsite });
 
     // Order / reserve / menu detected on the venue website, then the OSM menu.
     const detected = new Map(websiteActions.map((action) => [action.kind, action] as const));
@@ -1456,7 +1460,7 @@ export function POIInfoCard() {
       items.push({
         key: 'menu',
         icon: WEBSITE_ACTION_ICONS.menu,
-        label: 'Menu',
+        label: tr('Menu'),
         onPress: handleMenu,
       });
     }
@@ -1467,14 +1471,14 @@ export function POIInfoCard() {
       items.push({
         key: 'streetview',
         icon: 'camera-outline',
-        label: 'Street View',
+        label: tr('Street View'),
         onPress: handleStreetView,
       });
     }
     items.push({
       key: 'save',
       icon: 'bookmark-outline',
-      label: 'Save',
+      label: tr('Save'),
       onPress: () => setShowSaveSheet(true),
     });
     items.push({
@@ -1483,7 +1487,7 @@ export function POIInfoCard() {
       label:
         detailsTarget && detailsTarget.reviewCount > 0
           ? `Reviews (${detailsTarget.reviewCount})`
-          : 'Reviews',
+          : tr('Reviews'),
       onPress: () => {
         void handleOpenDetails();
       },
@@ -1509,9 +1513,6 @@ export function POIInfoCard() {
 
   return (
     <>
-      {/* The hidden ratings browser must live outside the sheet's animated,
-          clipped subtree — see HiddenRatingsBrowserHost for why. */}
-      <HiddenRatingsBrowserHost />
       <BottomSheet
         visible={!!selectedPoi}
         onClose={() => setSelectedPoi(null)}
@@ -1530,7 +1531,7 @@ export function POIInfoCard() {
               <TouchableOpacity
                 onPress={handleShare}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityLabel="Share place"
+                accessibilityLabel={tr('Share place')}
                 accessibilityRole="button"
               >
                 <GlassView material="clear" isInteractive style={styles.closeCircle}>
@@ -1573,8 +1574,8 @@ export function POIInfoCard() {
                   {category
                     ? enrichedData?.poiCategory
                       ? formatPoiCategory(enrichedData.poiCategory)
-                      : capitalise(cardPoi.subtype)
-                    : capitalise(String(cardPoi.type))}
+                      : placeTypeLabel(cardPoi.subtype)
+                    : placeTypeLabel(String(cardPoi.type))}
                   {parsed?.cuisine ? ` · ${parsed.cuisine}` : ''}
                   {parsed?.stars ? ` · ${parsed.stars}` : ''}
                 </Text>
@@ -1582,7 +1583,7 @@ export function POIInfoCard() {
               <TouchableOpacity
                 onPress={() => setSelectedPoi(null)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityLabel="Close place details"
+                accessibilityLabel={tr('Close place details')}
                 accessibilityRole="button"
               >
                 <GlassView material="clear" isInteractive style={styles.closeCircle}>
@@ -1620,7 +1621,7 @@ export function POIInfoCard() {
                     paddingTop: spacing.sm,
                   }}
                   accessibilityRole="text"
-                  accessibilityLabel="Showing cached place details, offline"
+                  accessibilityLabel={tr('Showing cached place details, offline')}
                 >
                   <Ionicons name="cloud-offline-outline" size={13} color={subtextColor} />
                   <Text style={{ color: subtextColor, fontSize: 12 }}>
@@ -1667,18 +1668,16 @@ export function POIInfoCard() {
                         vibeId={match.vibeId}
                         onChange={(vibe) => setDomainVibe(match.domain!.id, vibe)}
                         hideCaption
-                        label="Occasion"
+                        label={tr('Occasion')}
                       />
                     ) : null}
                   </View>
                 </View>
               ) : null}
 
-              {/* ── Reviews: Mangrove + TripAdvisor + Yelp aggregates ─────── */}
+              {/* ── Reviews: Mangrove (open review network) ─────── */}
               <ExternalRatingsSection
                 poi={cardPoi}
-                enrichedFormattedAddress={enrichedData?.formattedAddress ?? null}
-                website={parsed.website}
                 onWriteReview={handleWriteReview}
                 onOpenMangrove={handleWriteReview}
                 enabled={heavySectionsEnabled}
@@ -1701,7 +1700,7 @@ export function POIInfoCard() {
               <Modal
                 visible={showMatchSheet}
                 onClose={() => setShowMatchSheet(false)}
-                title="Match score"
+                title={tr('Match score')}
               >
                 {match.domain && match.result ? (
                   <MatchBreakdown
@@ -1783,14 +1782,18 @@ export function POIInfoCard() {
                   {parsed.facebook && (
                     <TouchableOpacity onPress={handleFacebook}>
                       <GlassView material="regular" isInteractive style={styles.socialBtn}>
-                        <Text style={[styles.socialLabel, { color: primary }]}>Facebook</Text>
+                        <Text style={[styles.socialLabel, { color: primary }]}>
+                          {tr('Facebook')}
+                        </Text>
                       </GlassView>
                     </TouchableOpacity>
                   )}
                   {parsed.instagram && (
                     <TouchableOpacity onPress={handleInstagram}>
                       <GlassView material="regular" isInteractive style={styles.socialBtn}>
-                        <Text style={[styles.socialLabel, { color: primary }]}>Instagram</Text>
+                        <Text style={[styles.socialLabel, { color: primary }]}>
+                          {tr('Instagram')}
+                        </Text>
                       </GlassView>
                     </TouchableOpacity>
                   )}
@@ -1805,7 +1808,9 @@ export function POIInfoCard() {
                       }
                     >
                       <GlassView material="regular" isInteractive style={styles.socialBtn}>
-                        <Text style={[styles.socialLabel, { color: primary }]}>X / Twitter</Text>
+                        <Text style={[styles.socialLabel, { color: primary }]}>
+                          {tr('X / Twitter')}
+                        </Text>
                       </GlassView>
                     </TouchableOpacity>
                   )}
@@ -1844,7 +1849,7 @@ export function POIInfoCard() {
                       <Ionicons name="create-outline" size={18} color={primary} />
                     )}
                     <Text style={[styles.updatePlaceBtnText, { color: primary }]}>
-                      {resolvingOsm ? 'Checking OpenStreetMap…' : 'Update Place Info'}
+                      {resolvingOsm ? tr('Checking OpenStreetMap…') : tr('Update Place Info')}
                     </Text>
                   </GlassView>
                 </TouchableOpacity>
@@ -1863,7 +1868,7 @@ export function POIInfoCard() {
                     onPress={handleAddToOsm}
                   >
                     <Ionicons name="add-circle-outline" size={18} color="#fff" />
-                    <Text style={styles.osmAddBtnText}>Add to OpenStreetMap</Text>
+                    <Text style={styles.osmAddBtnText}>{tr('Add to OpenStreetMap')}</Text>
                   </TouchableOpacity>
                 )}
             </ScrollView>

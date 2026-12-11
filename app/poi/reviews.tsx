@@ -25,6 +25,7 @@ import { Button, LoadingSpinner, ErrorBoundary } from '../../src/components/comm
 import { colors, spacing, typography, borderRadius } from '../../src/constants/theme';
 import type { Review } from '../../src/models/review';
 import type { PlaceReviewContext } from '../../src/models/review';
+import { t } from '@/i18n';
 
 export default function ReviewsScreen() {
   const { id, osmId, name, lat, lng } = useLocalSearchParams<{
@@ -90,7 +91,7 @@ export default function ReviewsScreen() {
   const handleSubmit = useCallback(async () => {
     if (!id) return;
     if (rating < 1) {
-      Alert.alert('Rating Required', 'Please select a rating');
+      Alert.alert(t('Rating Required'), t('Please select a rating'));
       return;
     }
 
@@ -102,14 +103,16 @@ export default function ReviewsScreen() {
       await loadReviews();
       if (review.pendingPublish) {
         Alert.alert(
-          'Saved on this device',
-          'Mangrove Reviews is unreachable right now, so the review is kept here and will be published automatically.',
+          t('Saved on this device'),
+          t(
+            'Mangrove Reviews is unreachable right now, so the review is kept here and will be published automatically.',
+          ),
         );
       } else {
-        Alert.alert('Review posted', 'Your review is now public on Mangrove Reviews.');
+        Alert.alert(t('Review posted'), t('Your review is now public on Mangrove Reviews.'));
       }
     } catch (e) {
-      Alert.alert('Error', (e as Error).message);
+      Alert.alert(t('Error'), (e as Error).message);
     } finally {
       setSubmitting(false);
     }
@@ -121,7 +124,7 @@ export default function ReviewsScreen() {
         await reportReviewMedia(reviewId, hash);
         await loadReviews();
       } catch (e) {
-        Alert.alert('Error', (e as Error).message);
+        Alert.alert(t('Error'), (e as Error).message);
       }
     },
     [loadReviews],
@@ -133,7 +136,7 @@ export default function ReviewsScreen() {
         await hideReviewMedia(reviewId, hash);
         await loadReviews();
       } catch (e) {
-        Alert.alert('Error', (e as Error).message);
+        Alert.alert(t('Error'), (e as Error).message);
       }
     },
     [loadReviews],
@@ -154,7 +157,7 @@ export default function ReviewsScreen() {
         keyboardVerticalOffset={100}
       >
         <View style={styles.composeSection}>
-          <Text style={styles.composeTitle}>Write a Review</Text>
+          <Text style={styles.composeTitle}>{t('Write a Review')}</Text>
 
           {reviewerId ? (
             <View style={styles.identityBanner}>
@@ -167,7 +170,7 @@ export default function ReviewsScreen() {
 
           {canPublish ? null : (
             <Text style={[styles.identityText, { color: colors.textSecondary }]}>
-              This place has no coordinates yet, so the review stays on this device.
+              {t('This place has no coordinates yet, so the review stays on this device.')}
             </Text>
           )}
 
@@ -176,14 +179,14 @@ export default function ReviewsScreen() {
             style={styles.bodyInput}
             value={body}
             onChangeText={setBody}
-            placeholder="Share your experience (optional)"
+            placeholder={t('Share your experience (optional)')}
             placeholderTextColor={colors.textSecondary}
             multiline
             numberOfLines={3}
             maxLength={MANGROVE_OPINION_MAX_LENGTH}
           />
           <Button
-            title={submitting ? 'Submitting…' : 'Submit Review'}
+            title={submitting ? t('Submitting…') : t('Submit Review')}
             onPress={handleSubmit}
             variant="primary"
             disabled={submitting || rating < 1}
@@ -204,7 +207,7 @@ export default function ReviewsScreen() {
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
               <View style={styles.center}>
-                <Text style={styles.emptyText}>No reviews yet. Be the first!</Text>
+                <Text style={styles.emptyText}>{t('No reviews yet. Be the first!')}</Text>
               </View>
             }
           />

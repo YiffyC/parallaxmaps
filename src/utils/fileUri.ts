@@ -15,3 +15,19 @@ export function toFilePath(uriOrPath: string): string {
   if (!uriOrPath.startsWith('file://')) return uriOrPath;
   return decodeURIComponent(uriOrPath.slice('file://'.length));
 }
+
+/**
+ * Split a database file into the `(name, directory)` pair `openDatabaseAsync`
+ * takes.
+ *
+ * expo-sqlite joins its first argument onto a directory (its own `SQLite/`
+ * folder by default), so passing a pack's `file:///var/.../search.sqlite` opens
+ * `Documents/SQLite/file:/var/.../search.sqlite` instead: an empty database
+ * created on the spot. Every pack import then read zero rows.
+ */
+export function sqliteFileLocation(uriOrPath: string): { name: string; directory: string } {
+  const path = toFilePath(uriOrPath);
+  const slash = path.lastIndexOf('/');
+  if (slash < 0) throw new Error(`not an absolute database path: ${uriOrPath}`);
+  return { name: path.slice(slash + 1), directory: slash === 0 ? '/' : path.slice(0, slash) };
+}

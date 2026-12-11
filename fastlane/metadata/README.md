@@ -1,6 +1,6 @@
 # fastlane/metadata
 
-App Store listing content for Polaris Maps (iOS). Edit the `.txt` files in
+App Store listing content for Parallax Maps (iOS). Edit the `.txt` files in
 `en-US/` and upload with Fastlane `deliver` (or paste into App Store Connect).
 
 ## Files

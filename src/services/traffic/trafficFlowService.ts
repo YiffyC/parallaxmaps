@@ -552,8 +552,9 @@ export async function initTrafficP2P(): Promise<void> {
   scheduleNostrFallback();
 
   // Listen for probes arriving via Nostr relays
-  nostrProbeUnsub = onNostrProbe((probe) => {
-    const state = ingestProbe(probe);
+  nostrProbeUnsub = onNostrProbe((probe, pubkey) => {
+    // The relay event's key is the vote and what the budget is charged to.
+    const state = ingestProbe(probe, pubkey ?? null);
     if (state) {
       useTrafficStore.getState().updateSegment(state);
     }

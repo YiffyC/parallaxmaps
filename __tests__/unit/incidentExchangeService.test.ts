@@ -24,9 +24,13 @@ jest.mock('../../src/services/traffic/hyperswarmBridge', () => ({
 }));
 
 jest.mock('../../src/services/traffic/nostrFallback', () => ({
-  publishIncident: jest.fn(),
+  publishIncidentWire: jest.fn(() => Promise.resolve()),
   getConnectedRelayCount: jest.fn(),
   onIncident: jest.fn(() => jest.fn()),
+}));
+
+jest.mock('../../src/services/traffic/topicManager', () => ({
+  isLiveTrafficActive: jest.fn(() => false),
 }));
 
 jest.mock('../../src/services/sync/offlineQueue', () => ({ enqueue: jest.fn() }));
@@ -47,15 +51,25 @@ import {
 } from '../../src/services/traffic/hyperswarmBridge';
 import {
   getConnectedRelayCount,
-  publishIncident as nostrPublishIncident,
+  publishIncidentWire as nostrPublishIncident,
 } from '../../src/services/traffic/nostrFallback';
+import {
+  INCIDENT_LIFETIME,
+  encodeVoteWire,
+  voteSigningPayload,
+  type IncidentVote,
+  type IncidentVoteKind,
+} from '../../src/services/traffic/incidentVotes';
 import { enqueue } from '../../src/services/sync/offlineQueue';
 import { useTrafficStore } from '../../src/stores/trafficStore';
 import { storage } from '../../src/services/storage/mmkv';
 import {
+  canVoteOn,
   receiveIncidentWire,
   reportIncident,
+  republishIncidents,
   resetIncidentExchangeState,
+  voteOnIncident,
 } from '../../src/services/traffic/incidentExchangeService';
 import type { TrafficIncident } from '../../src/models/traffic';
 
@@ -141,6 +155,12 @@ describe('incident receipt', () => {
     expect(receiveIncidentWire(encodeIncidentWire(incident))).toBe(false);
   });
 
+  it('drops police checks (not reportable in France)', async () => {
+    const incident = await signedIncident({ type: 'police' });
+    expect(receiveIncidentWire(encodeIncidentWire(incident))).toBe(false);
+    expect(useTrafficStore.getState().incidents).toHaveLength(0);
+  });
+
   it('rejects a geohash that does not match the coordinates', async () => {
     const incident = await signedIncident({ lat: 41.5 });
     expect(receiveIncidentWire(encodeIncidentWire(incident))).toBe(false);
@@ -190,5 +210,135 @@ describe('incident reporting transport selection', () => {
     expect(hyperswarmPublishIncident).not.toHaveBeenCalled();
     expect(nostrPublishIncident).not.toHaveBeenCalled();
     expect(enqueue).toHaveBeenCalledWith({ type: 'incident', payload: expect.any(String) });
+  });
+});
+
+/** A vote signed by a fresh throwaway key (another car). */
+async function signedVote(
+  incidentId: string,
+  kind: IncidentVoteKind,
+  castAt = Date.now(),
+): Promise<IncidentVote> {
+  const key = schnorr.utils.randomPrivateKey();
+  const unsigned = {
+    incidentId,
+    kind,
+    voterPubkey: bytesToHex(schnorr.getPublicKey(key)),
+    castAt,
+  };
+  return { ...unsigned, signature: await sign(voteSigningPayload(unsigned), key) };
+}
+
+function visible(id: string): TrafficIncident | undefined {
+  return useTrafficStore.getState().incidents.find((i) => i.id === id);
+}
+
+describe('incident lifetime and votes', () => {
+  it('fades an unconfirmed incident after UNCONFIRMED_MS, not 2 h', async () => {
+    const incident = await signedIncident({ expiresAt: Date.now() + 2 * 3_600_000 });
+    receiveIncidentWire(encodeIncidentWire(incident));
+    expect(visible(incident.id)?.expiresAt).toBe(
+      incident.reportedAt + INCIDENT_LIFETIME.UNCONFIRMED_MS,
+    );
+  });
+
+  it('never trusts an expiresAt beyond the maximum lifetime (it is unsigned)', async () => {
+    const incident = await signedIncident({ expiresAt: Date.now() + 48 * 3_600_000 });
+    receiveIncidentWire(encodeIncidentWire(incident));
+    const later = await signedVote(incident.id, 'still', incident.reportedAt + 110 * 60_000);
+    jest.spyOn(Date, 'now').mockReturnValue(incident.reportedAt + 110 * 60_000);
+    receiveIncidentWire(encodeVoteWire(later));
+    jest.restoreAllMocks();
+    expect(visible(incident.id)?.expiresAt).toBe(
+      incident.reportedAt + INCIDENT_LIFETIME.MAX_LIFETIME_MS,
+    );
+  });
+
+  it('extends on "still there" and clears after two "gone" votes', async () => {
+    const incident = await signedIncident({ expiresAt: Date.now() + 2 * 3_600_000 });
+    receiveIncidentWire(encodeIncidentWire(incident));
+
+    const still = await signedVote(incident.id, 'still', incident.reportedAt + 30 * 60_000);
+    // Half an hour later, a passing car confirms it.
+    jest.spyOn(Date, 'now').mockReturnValue(still.castAt + 1_000);
+    expect(receiveIncidentWire(encodeVoteWire(still))).toBe(true);
+    expect(visible(incident.id)?.expiresAt).toBe(still.castAt + INCIDENT_LIFETIME.UNCONFIRMED_MS);
+
+    const gone1 = await signedVote(incident.id, 'gone', still.castAt + 1);
+    receiveIncidentWire(encodeVoteWire(gone1));
+    expect(visible(incident.id)).toBeDefined();
+    // The same vote again counts once.
+    expect(receiveIncidentWire(encodeVoteWire(gone1))).toBe(false);
+
+    const gone2 = await signedVote(incident.id, 'gone', still.castAt + 2);
+    receiveIncidentWire(encodeVoteWire(gone2));
+    expect(visible(incident.id)).toBeUndefined();
+    jest.restoreAllMocks();
+  });
+
+  it('lets a later "still there" outweigh earlier "gone" votes', async () => {
+    const incident = await signedIncident();
+    receiveIncidentWire(encodeIncidentWire(incident));
+    const t = incident.reportedAt;
+    for (const vote of [
+      await signedVote(incident.id, 'gone', t + 1_000),
+      await signedVote(incident.id, 'still', t + 2_000),
+      await signedVote(incident.id, 'gone', t + 3_000),
+    ]) {
+      receiveIncidentWire(encodeVoteWire(vote));
+    }
+    expect(visible(incident.id)).toBeDefined();
+  });
+
+  it('rejects a forged vote and a vote on an unknown incident', async () => {
+    const incident = await signedIncident();
+    receiveIncidentWire(encodeIncidentWire(incident));
+    const vote = await signedVote(incident.id, 'gone');
+    expect(receiveIncidentWire(encodeVoteWire({ ...vote, kind: 'still' }))).toBe(false);
+    expect(receiveIncidentWire(encodeVoteWire({ ...vote, incidentId: 'nope' }))).toBe(false);
+  });
+
+  it('casts one vote per incident, and never asks about our own report', async () => {
+    (getConnectedRelayCount as jest.Mock).mockReturnValue(1);
+    const mine = await reportIncident(40.7, -74.0, 'hazard', '');
+    expect(canVoteOn(mine.id)).toBe(false);
+
+    const theirs = await signedIncident();
+    receiveIncidentWire(encodeIncidentWire(theirs));
+    expect(canVoteOn(theirs.id)).toBe(true);
+    expect(await voteOnIncident(theirs.id, 'still')).toBe(true);
+    expect(canVoteOn(theirs.id)).toBe(false);
+    expect(await voteOnIncident(theirs.id, 'gone')).toBe(false);
+    const sent = (nostrPublishIncident as jest.Mock).mock.calls.map((c) => JSON.parse(c[0]).t);
+    expect(sent).toEqual(['i', 'iv']);
+  });
+});
+
+describe('incident republishing', () => {
+  it('republishes held incidents with their votes, newest first', async () => {
+    (getConnectedRelayCount as jest.Mock).mockReturnValue(1);
+    const incident = await signedIncident();
+    receiveIncidentWire(encodeIncidentWire(incident));
+    receiveIncidentWire(encodeVoteWire(await signedVote(incident.id, 'gone')));
+    (nostrPublishIncident as jest.Mock).mockClear();
+
+    expect(republishIncidents()).toBe(1);
+    const sent = (nostrPublishIncident as jest.Mock).mock.calls.map((c) => JSON.parse(c[0]));
+    expect(sent.map((m) => m.t)).toEqual(['i', 'iv']);
+    expect(sent[0].i).toBe(incident.id);
+  });
+
+  it('does not queue a republish when no transport is up', async () => {
+    const incident = await signedIncident();
+    receiveIncidentWire(encodeIncidentWire(incident));
+    republishIncidents();
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it('accepts a republished batch from one reporter, minutes apart, all at once', async () => {
+    const first = await signedIncident({ reportedAt: Date.now() - 10 * 60_000 });
+    const second = await signedIncident();
+    expect(receiveIncidentWire(encodeIncidentWire(first))).toBe(true);
+    expect(receiveIncidentWire(encodeIncidentWire(second))).toBe(true);
   });
 });

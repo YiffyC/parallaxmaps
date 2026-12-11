@@ -12,6 +12,7 @@ import { usePlaceMatch } from '../../hooks/usePlaceMatch';
 import { MatchScoreBadge } from '../match/MatchScoreBadge';
 import { attributesFromOsmPoi } from '../../services/match/placeMatchAttributes';
 import type { UnifiedSearchResult } from '../../services/search/unifiedSearch';
+import { t } from '@/i18n';
 
 interface SearchResultRowProps {
   result: UnifiedSearchResult;
@@ -117,9 +118,9 @@ export const SearchResultRow = memo(function SearchResultRow({
             </View>
           ) : null}
           {result.openNow === true ? (
-            <Text style={[styles.metaText, styles.open]}>Open</Text>
+            <Text style={[styles.metaText, styles.open]}>{t('Open')}</Text>
           ) : result.openNow === false ? (
-            <Text style={[styles.metaText, styles.closed]}>Closed</Text>
+            <Text style={[styles.metaText, styles.closed]}>{t('Closed')}</Text>
           ) : null}
           {result.priceLevel != null ? (
             <Text style={styles.metaText}>{priceLabel(result.priceLevel)}</Text>

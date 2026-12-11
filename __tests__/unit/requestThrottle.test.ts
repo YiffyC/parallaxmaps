@@ -54,4 +54,20 @@ describe('requestThrottle', () => {
     expect(isAbortError(err)).toBe(true);
     expect(abortError().name).toBe('AbortError');
   });
+
+  it('spaces concurrent callers one interval apart instead of releasing them together', async () => {
+    const throttle = createRequestThrottle(1000);
+    const firedAt: number[] = [];
+    const start = Date.now();
+    const calls = [0, 1, 2].map(() =>
+      throttle.wait().then(() => {
+        firedAt.push(Date.now() - start);
+      }),
+    );
+
+    await jest.advanceTimersByTimeAsync(2500);
+    await Promise.all(calls);
+
+    expect(firedAt).toEqual([0, 1000, 2000]);
+  });
 });

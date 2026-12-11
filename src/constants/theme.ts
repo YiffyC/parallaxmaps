@@ -152,6 +152,13 @@ export const nav = {
   /** Tinted fill behind a destructive glyph. */
   dangerSubtle: 'rgba(255,69,58,0.18)',
   success: darkColors.success,
+  /**
+   * Speed-camera control zones on the route ribbon. Violet so it never reads
+   * as a traffic colour (amber/red already mean slowdowns).
+   */
+  controlZone: '#BF5AF2',
+  /** Filled control-zone banner: a deeper violet so white text keeps AA contrast. */
+  controlZoneWash: 'rgba(122,48,170,0.94)',
 
   // ── Lane guidance ──
   // Lane arrows are drawn thin when inactive; 0.35 read as too faint at that

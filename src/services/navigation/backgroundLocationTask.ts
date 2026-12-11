@@ -7,6 +7,7 @@ import { isForegroundInterpolationActive } from './foregroundActivity';
 import { useNavigationStore } from '../../stores/navigationStore';
 import { useNavigationTrackingStore } from '../../stores/navigationTrackingStore';
 import { storage } from '../storage/mmkv';
+import { t } from '../../i18n';
 
 /**
  * Headless background location task + managed session lifecycle for
@@ -86,11 +87,13 @@ function nudgeBackgroundSettings(): void {
   if (settingsNudgeShown) return;
   settingsNudgeShown = true;
   Alert.alert(
-    'Keep guidance while locked',
-    'Turn-by-turn directions pause when your phone is locked until Location access is set to "Always".',
+    t('Keep guidance while locked'),
+    t(
+      'Turn-by-turn directions pause when your phone is locked until Location access is set to "Always".',
+    ),
     [
-      { text: 'Not Now', style: 'cancel' },
-      { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+      { text: t('Not Now'), style: 'cancel' },
+      { text: t('Open Settings'), onPress: () => void Linking.openSettings() },
     ],
   );
 }
@@ -104,11 +107,13 @@ export function resetBackgroundSettingsNudge(): void {
 function showBackgroundPermissionExplainer(): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(
-      'Background Navigation',
-      'To keep turn-by-turn directions running while the app is closed or your screen is locked, Polaris Maps needs location access "Always".',
+      t('Background Navigation'),
+      t(
+        'To keep turn-by-turn directions running while the app is closed or your screen is locked, Parallax Maps needs location access "Always".',
+      ),
       [
-        { text: 'Not Now', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Continue', onPress: () => resolve(true) },
+        { text: t('Not Now'), style: 'cancel', onPress: () => resolve(false) },
+        { text: t('Continue'), onPress: () => resolve(true) },
       ],
     );
   });

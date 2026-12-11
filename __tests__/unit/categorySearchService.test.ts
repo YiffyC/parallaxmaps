@@ -26,6 +26,10 @@ import * as poiService from '../../src/services/poi/poiService';
 import * as osmFetcher from '../../src/services/poi/osmFetcher';
 import * as localPoiIndex from '../../src/services/poi/localPoiIndex';
 import type { Place } from '../../src/models/poi';
+import {
+  __resetNominatimPolicyForTests,
+  setNominatimEnabled,
+} from '../../src/services/geocoding/nominatimPolicy';
 
 // ---------------------------------------------------------------------------
 // Mock global.fetch for Nominatim fallback calls
@@ -80,7 +84,10 @@ describe('searchByCategory', () => {
     mockFetch.mockReset();
     // Default: Nominatim returns empty results
     mockFetch.mockResolvedValue({ ok: true, json: async () => [] });
+    // These cases cover the network fallback, which ships disabled.
+    setNominatimEnabled(true);
   });
+  afterEach(() => __resetNominatimPolicyForTests());
 
   it('returns null for queries that are not category-related', async () => {
     const result = await searchByCategory(
@@ -213,6 +220,18 @@ describe('searchByCategory', () => {
       subtype: 'cafe',
     });
     expect(result!.localPrimary).toBe(false);
+  });
+
+  it('leaves Nominatim alone while the fallback is off (the shipped default)', async () => {
+    __resetNominatimPolicyForTests();
+    jest.spyOn(poiService, 'searchPlacesByCategory').mockResolvedValue([]);
+    jest.spyOn(osmFetcher, 'fetchOsmPoisByTags').mockResolvedValue([]);
+
+    const result = await searchByCategory('coffee', bbox.south, bbox.west, bbox.north, bbox.east);
+
+    expect(result).not.toBeNull();
+    expect(result!.pois).toEqual([]);
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it('retries Nominatim without strict bounding when bounded search returns no POIs', async () => {

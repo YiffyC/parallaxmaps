@@ -8,6 +8,7 @@ import type { NextStop } from '../../utils/navigationStops';
 import { nav } from '../../constants/theme';
 import { ETA_COLOR_GREEN } from '../../services/traffic/routeTrafficService';
 import { getRouteTrafficColor } from '../../services/traffic/routeTrafficCache';
+import { t } from '@/i18n';
 
 interface EtaDisplayProps {
   etaSeconds: number | null;
@@ -96,34 +97,34 @@ export function EtaDisplay({
       ? Math.max(0, Math.round(displayEta - freeFlowEtaSeconds))
       : 0;
 
-  const nextStopSuffix = showingNextStop ? ` to ${nextStop.name}` : '';
+  const nextStopSuffix = showingNextStop ? ` ${t('to {name}', { name: nextStop.name })}` : '';
   const tripSuffix =
     showingNextStop && tripEta != null
-      ? `, whole trip ${formatDuration(tripEta)}${tripArrivalStr ? ` arriving ${tripArrivalStr}` : ''}`
+      ? `, ${t('whole trip {duration}', { duration: formatDuration(tripEta) })}${tripArrivalStr ? ` ${t('arriving {time}', { time: tripArrivalStr })}` : ''}`
       : '';
 
   return (
     <View
       style={styles.container}
       accessibilityRole="summary"
-      accessibilityLabel={`ETA ${formatDuration(displayEta)}${nextStopSuffix}${displayDistance != null ? `, ${formatDistance(displayDistance)}` : ''}, arriving at ${arrivalStr}${tripSuffix}`}
+      accessibilityLabel={`${t('ETA {duration}', { duration: formatDuration(displayEta) })}${nextStopSuffix}${displayDistance != null ? `, ${formatDistance(displayDistance)}` : ''}, ${t('arriving at {time}', { time: arrivalStr })}${tripSuffix}`}
     >
       {showingNextStop && (
         <View style={styles.nextStopRow}>
           <Ionicons name="flag-outline" size={14} color={nav.warning} />
           <Text style={styles.nextStopLabel} numberOfLines={1}>
-            Next · {nextStop.name}
+            {t('Next · {name}', { name: nextStop.name })}
           </Text>
           {onSkipStop && (
             <TouchableOpacity
               onPress={onSkipStop}
               style={styles.skipStopBtn}
               activeOpacity={0.7}
-              accessibilityLabel="Skip stop"
-              accessibilityHint="Skip the next waypoint and continue to the following stop"
+              accessibilityLabel={t('Skip stop')}
+              accessibilityHint={t('Skip the next waypoint and continue to the following stop')}
               accessibilityRole="button"
             >
-              <Text style={styles.skipStopText}>Skip</Text>
+              <Text style={styles.skipStopText}>{t('Skip')}</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -148,7 +149,7 @@ export function EtaDisplay({
                 importantForAccessibility="no-hide-descendants"
               >
                 <Text style={styles.tripLabel} numberOfLines={1}>
-                  Trip
+                  {t('Trip')}
                 </Text>
                 <Text style={styles.tripValue} numberOfLines={1}>
                   {formatDuration(tripEta)}
@@ -161,16 +162,33 @@ export function EtaDisplay({
               </View>
             )}
           </View>
+          {/* One line each, so the panel keeps a fixed, predictable height:
+              distance and arrival time, then the traffic note. */}
           <Text
             style={styles.sub}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
             {displayDistance != null ? `${formatDistance(displayDistance)} · ` : ''}
             {arrivalStr}
-            {isTrafficAdjusted ? ' · Live traffic' : ''}
-            {delaySecs > 60 ? ` (+${Math.round(delaySecs / 60)} min delay)` : ''}
           </Text>
+          {isTrafficAdjusted ? (
+            <Text
+              style={styles.sub}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              {delaySecs > 60
+                ? t('Traffic +{minutes} min', { minutes: Math.round(delaySecs / 60) })
+                : t('Live traffic')}
+            </Text>
+          ) : null}
         </View>
         <View style={styles.buttons}>
           {onAddDestination && (
@@ -178,8 +196,8 @@ export function EtaDisplay({
               style={styles.addDestBtn}
               onPress={onAddDestination}
               activeOpacity={0.85}
-              accessibilityLabel="Add stop"
-              accessibilityHint="Add an intermediate destination to your route"
+              accessibilityLabel={t('Add stop')}
+              accessibilityHint={t('Add an intermediate destination to your route')}
               accessibilityRole="button"
             >
               <View style={styles.addDestIconContainer}>
@@ -208,8 +226,8 @@ export function EtaDisplay({
               }
             }}
             activeOpacity={0.85}
-            accessibilityLabel="Share trip"
-            accessibilityHint="Share your destination and ETA"
+            accessibilityLabel={t('Share trip')}
+            accessibilityHint={t('Share your destination and ETA')}
             accessibilityRole="button"
           >
             <Ionicons name="share-outline" size={18} color={nav.textPrimary} />
@@ -219,11 +237,11 @@ export function EtaDisplay({
               style={styles.exitBtn}
               onPress={onExit}
               activeOpacity={0.85}
-              accessibilityLabel="Exit navigation"
-              accessibilityHint="End turn-by-turn navigation"
+              accessibilityLabel={t('Exit navigation')}
+              accessibilityHint={t('End turn-by-turn navigation')}
               accessibilityRole="button"
             >
-              <Text style={styles.exitText}>Exit</Text>
+              <Text style={styles.exitText}>{t('Exit')}</Text>
             </TouchableOpacity>
           )}
         </View>

@@ -6,6 +6,7 @@ import { Button } from '../common/Button';
 import { LIST_EMOJI_GROUPS } from '../../utils/placeListEmoji';
 import { spacing, typography, borderRadius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
+import { t } from '@/i18n';
 
 interface EmojiPickerProps {
   visible: boolean;
@@ -43,7 +44,7 @@ export function EmojiPicker({
     <Modal visible={visible} onClose={onClose} title={title}>
       {suggestions.length > 0 && (
         <>
-          <Text style={styles.sectionTitle}>Suggested</Text>
+          <Text style={styles.sectionTitle}>{t('Suggested')}</Text>
           <View style={styles.grid}>
             {suggestions.slice(0, 6).map((emoji, index) => (
               <Pressable
@@ -62,12 +63,12 @@ export function EmojiPicker({
         </>
       )}
 
-      <Text style={styles.sectionTitle}>Custom</Text>
+      <Text style={styles.sectionTitle}>{t('Custom')}</Text>
       <View style={styles.customRow}>
         <GlassView material="regular" style={styles.customInputWrap}>
           <TextInput
             style={styles.customInput}
-            placeholder="Type or paste an emoji"
+            placeholder={t('Type or paste an emoji')}
             placeholderTextColor={colors.textSecondary}
             value={custom}
             onChangeText={setCustom}
@@ -76,7 +77,7 @@ export function EmojiPicker({
             onSubmitEditing={() => custom.trim() && pick(custom.trim())}
           />
         </GlassView>
-        <Button title="Use" onPress={() => custom.trim() && pick(custom.trim())} size="sm" />
+        <Button title={t('Use')} onPress={() => custom.trim() && pick(custom.trim())} size="sm" />
       </View>
 
       <ScrollView

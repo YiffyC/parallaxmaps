@@ -48,6 +48,14 @@ export interface CarPlayIncidentData {
 }
 
 /** A traffic-aware faster-route suggestion offered on the head unit. */
+/** "Still there?" about an incident the car just drove past. */
+export interface CarPlayIncidentVoteData {
+  id: string;
+  title: string;
+  stillLabel: string;
+  goneLabel: string;
+}
+
 export interface CarPlayFasterRouteData {
   /** Seconds the alternative saves versus the active route's remaining time. */
   savingSeconds: number;
@@ -145,8 +153,12 @@ export interface Spec extends TurboModule {
   showArrival(data: object): void;
   showIncidentAlert(data: object): void;
   showFasterRouteAlert(data: object): void;
+  showIncidentVoteAlert?(data: object): void;
   updateIncidents(incidents: Array<object>): void;
+  updateZoneLines(lines: Array<Array<[number, number]>>): void;
   updateRouteTraffic(ranges: Array<object>): void;
+  updateIdleSpeedLimit(value: number, unit: string): void;
+  setVoicePromptActive(active: boolean): void;
   showReroutingAlert(): void;
   hideNavigationAlert(): void;
   pushSearchResults(results: Array<object>, query: string, final: boolean): void;

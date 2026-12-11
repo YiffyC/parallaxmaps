@@ -69,6 +69,9 @@ function acquire(label, ttlMinutes) {
     }
   }
 
+  // `build/` is ignored, so a fresh clone does not have it: create the parent,
+  // never the lock itself (its atomic mkdir is what serializes deployers).
+  mkdirSync(dirname(LOCK_DIR), { recursive: true });
   try {
     mkdirSync(LOCK_DIR);
   } catch (error) {

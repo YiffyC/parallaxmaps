@@ -3,6 +3,8 @@ import {
   speedLimitChanged,
   isPlausibleSpeedLimitMph,
   resolveSpeedLimitMph,
+  sameDisplayedSpeed,
+  SPEED_SAMPLE_MS,
 } from '../../src/services/navigation/speedAlerts';
 import type { ValhallaManeuver } from '../../src/models/route';
 
@@ -139,5 +141,27 @@ describe('resolveSpeedLimitMph', () => {
     expect(resolveSpeedLimitMph(route, 99)).toBe(35);
     expect(resolveSpeedLimitMph(route, -1)).toBeNull();
     expect(resolveSpeedLimitMph([], 0)).toBeNull();
+  });
+});
+
+describe('sameDisplayedSpeed', () => {
+  it('treats speeds that show the same number in mph and km/h as equal', () => {
+    // 31.1 and 31.2 mph both read 31 mph and 50 km/h.
+    expect(sameDisplayedSpeed(31.1, 31.2)).toBe(true);
+  });
+
+  it('sees a change in either unit', () => {
+    // 31.0 mph → 50 km/h; 31.4 mph → 51 km/h (still 31 mph).
+    expect(sameDisplayedSpeed(31.0, 31.4)).toBe(false);
+    expect(sameDisplayedSpeed(31.4, 32.6)).toBe(false);
+  });
+
+  it('handles a missing speed', () => {
+    expect(sameDisplayedSpeed(null, null)).toBe(true);
+    expect(sameDisplayedSpeed(null, 30)).toBe(false);
+  });
+
+  it('samples fast enough that the screen trails the GPS by a quarter second at most', () => {
+    expect(SPEED_SAMPLE_MS).toBeLessThanOrEqual(250);
   });
 });

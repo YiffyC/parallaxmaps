@@ -1,6 +1,6 @@
 import * as Valhalla from '../../native/valhalla';
 import * as MapKitRouting from '../../native/mapkit';
-import { computeOsrmRoute, isOsrmSupported } from './osrmClient';
+import { computeOsrmRoute } from './osrmClient';
 import { summarizeRoutingGraphProblem } from './routingGraphStatus';
 import { isOnline } from '../regions/connectivityService';
 import { Platform } from 'react-native';
@@ -14,6 +14,9 @@ import type {
   LaneDirection,
   LaneGuidance,
 } from '../../models/route';
+import { appLanguage } from '../../i18n';
+import { logDiagnostic } from '../diagnostics/diagnosticsLog';
+import { APP_USER_AGENT } from '../../constants/userAgent';
 
 let initialized = false;
 
@@ -430,7 +433,7 @@ async function fetchSingleEndpoint(
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'User-Agent': APP_USER_AGENT },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
@@ -531,7 +534,11 @@ async function computeRouteOnline(
         use_ferry: options?.avoidFerries ? 0 : 1,
       },
     },
-    directions_options: { units: 'kilometers' },
+    // Maneuver text and voice prompts in the app language (Valhalla: en-US default).
+    directions_options: {
+      units: 'kilometers',
+      ...(appLanguage() === 'fr' ? { language: 'fr-FR' } : {}),
+    },
   };
 
   let res: Response;
@@ -579,7 +586,7 @@ async function computeRouteOnline(
             // corrupts the km/h value the sign shows metric users.
             speedLimitMph:
               typeof m['speed_limit'] === 'number'
-                ? (m['speed_limit'] as number) * 0.621371 // km/h → mph
+                ? (m['speed_limit'] as number) / 1.609344 // km/h → mph
                 : undefined,
             laneGuidance: parseLaneGuidance(
               m['lanes'] as Array<Record<string, unknown>> | undefined,
@@ -674,6 +681,28 @@ async function runRouteCascade(
   options?: RouteCascadeOptions,
   ctx: CascadeContext = {},
 ): Promise<ValhallaRoute[]> {
+  const startedAt = Date.now();
+  try {
+    return await runRouteCascadeTiers(waypoints, costing, options, ctx);
+  } finally {
+    // Which tier answered and how long it took, in the app's diagnostics: the
+    // only way to tell an on-device route from a slow network one on a phone.
+    const state = getRoutingTierState();
+    logDiagnostic('routing', 'info', 'route timing', {
+      ms: Date.now() - startedAt,
+      tier: state?.tier ?? 'unknown',
+      reroute: !!ctx.reroute,
+      ...(state?.reason ? { reason: state.reason } : {}),
+    });
+  }
+}
+
+async function runRouteCascadeTiers(
+  waypoints: Array<{ lat: number; lng: number }>,
+  costing: CostingModel,
+  options?: RouteCascadeOptions,
+  ctx: CascadeContext = {},
+): Promise<ValhallaRoute[]> {
   const failures: string[] = [];
 
   // ── Tier 1 — on-device Valhalla ──────────────────────────────────────────
@@ -707,8 +736,6 @@ async function runRouteCascade(
   // ── Tier 2 — OSRM ────────────────────────────────────────────────────────
   if (!isOnline()) {
     failures.push('OSRM: offline');
-  } else if (!isOsrmSupported(costing)) {
-    failures.push(`OSRM: no "${costing}" profile`);
   } else {
     try {
       const routes = await computeOsrmRoute(waypoints, costing, {
@@ -837,7 +864,7 @@ async function headingAwareReroute(
   options: RouteCascadeOptions,
   heading: number,
 ): Promise<ValhallaRoute | null> {
-  if (isOnline() && isOsrmSupported(costing)) {
+  if (isOnline()) {
     try {
       const routes = await computeOsrmRoute(waypoints, costing, {
         alternates: options.alternates,

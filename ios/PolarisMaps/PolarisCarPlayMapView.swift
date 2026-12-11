@@ -141,6 +141,8 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
   private var installedSourceIds: [String] = []
   private var installedLayerIds: [String] = []
   private var incidentMarkers: [CarPlayIncidentMarker] = []
+  private var zoneLines: [[CLLocationCoordinate2D]] = []
+  private static let zoneLinesId = "polaris-speed-zones"
   private var incidentSourceIds: [String] = []
   private var incidentLayerIds: [String] = []
   private var styleLoaded = false
@@ -205,6 +207,11 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
   /// considered stalled (a slow first load must not be force-reloaded).
   private static let styleRetryGraceSeconds: CFTimeInterval = 8
   private var speedSign: SpeedLimitBadge?
+  /// Current speed, top-right in place of the compass; red when over the limit.
+  private var speedometer: CurrentSpeedBadge?
+  /// Last posted limit in the display unit, nil when unknown.
+  private var postedLimit: Int?
+  private var speedUnitMetric: Bool = Locale.current.measurementSystem != .us
   // Map-plane nav puck (phone parity): the same polygon groups the phone's
   // MapView renders, as MapLibre fill layers so the puck tilts and
   // foreshortens with the 3D follow camera instead of a flat screen-space image.
@@ -236,6 +243,7 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
         }
       }
       updateVehicleMarkers()
+      refreshSpeedometer()
     }
   }
 
@@ -290,6 +298,9 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
     view.contentInset = .zero
     view.insetsLayoutMarginsFromSafeArea = false
     view.logoView.isHidden = true
+    // The speed badge takes the compass's corner; the follow camera is
+    // heading-up, so the compass only repeated the direction of travel.
+    view.compassView.compassVisibility = .hidden
     view.attributionButton.isHidden = true
     mapView = view
 
@@ -306,6 +317,10 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
     if mode == .full {
       window.addSubview(badge)
       speedSign = badge
+      let meter = CurrentSpeedBadge()
+      meter.isHidden = true
+      window.addSubview(meter)
+      speedometer = meter
     }
 
     layoutOverlays()
@@ -339,6 +354,8 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
     removeVehicleMarkers()
     speedSign?.removeFromSuperview()
     speedSign = nil
+    speedometer?.removeFromSuperview()
+    speedometer = nil
     // Hand the window back before dropping the view: leaving a cleared window
     // pointing at a controller whose view is nil tears it down mid-transition.
     if carPlayWindow?.rootViewController === self {
@@ -468,12 +485,36 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
     guard let window = carPlayWindow else { return }
     let bounds = window.bounds
     let inset = window.safeAreaInsets
-    speedSign?.frame = CGRect(
-      x: inset.left + 12,
-      y: bounds.height - inset.bottom - 104,
-      width: 52,
-      height: 68
+    // Top-right column: current speed, and the posted limit right under it.
+    let meterSize: CGFloat = 48
+    let meterX = bounds.width - inset.right - meterSize - 12
+    speedometer?.frame = CGRect(
+      x: meterX,
+      y: inset.top + 12,
+      width: meterSize,
+      height: meterSize
     )
+    let metric = speedSign?.metric ?? true
+    let signSize = metric ? CGSize(width: 44, height: 44) : CGSize(width: 46, height: 60)
+    speedSign?.frame = CGRect(
+      x: meterX + (meterSize - signSize.width) / 2,
+      y: inset.top + 12 + meterSize + 8,
+      width: signSize.width,
+      height: signSize.height
+    )
+  }
+
+  /// Shows the vehicle speed while driving; red past the posted limit.
+  private func refreshSpeedometer() {
+    guard let meter = speedometer else { return }
+    guard isNavigating || isDriving else {
+      meter.isHidden = true
+      return
+    }
+    let factor = speedUnitMetric ? 3.6 : 2.236_94
+    let speed = CarPlaySafe.int(max(targetSpeedMps, 0) * factor)
+    meter.update(speed: speed, unit: speedUnitMetric ? "km/h" : "mph", over: postedLimit.map { speed > $0 } ?? false)
+    meter.isHidden = false
   }
 
   /// Forces the map (and MapLibre's internal render surface) flush with the
@@ -560,6 +601,7 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
     trafficRanges = []
     destinationCoordinate = nil
     speedSign?.isHidden = true
+    speedometer?.isHidden = true
     removeRouteLayers()
     // Keep the vehicle markers; just drop the puck back to the idle dot.
     updateVehicleMarkers()
@@ -581,6 +623,41 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
   func showIncidents(_ markers: [CarPlayIncidentMarker]) {
     incidentMarkers = markers
     rebuildIncidentLayers()
+  }
+
+  // MARK: Speed-check zones off the route (phone's SpeedControlZoneLayer)
+
+  /// Violet lines for the zones around the vehicle when no trip colours them
+  /// on the route. Rebuilt on every style load.
+  func showZoneLines(_ lines: [[CLLocationCoordinate2D]]) {
+    zoneLines = lines
+    rebuildZoneLines()
+  }
+
+  private func rebuildZoneLines() {
+    guard styleLoaded, let style = mapView?.style else { return }
+    let shapes: [MLNPolylineFeature] = zoneLines.map { coords in
+      var points = coords
+      return MLNPolylineFeature(coordinates: &points, count: UInt(points.count))
+    }
+    let collection = MLNShapeCollectionFeature(shapes: shapes)
+    if let existing = style.source(withIdentifier: Self.zoneLinesId) as? MLNShapeSource {
+      existing.shape = collection
+      return
+    }
+    let source = MLNShapeSource(identifier: Self.zoneLinesId, shape: collection, options: nil)
+    style.addSource(source)
+    let layer = MLNLineStyleLayer(identifier: "\(Self.zoneLinesId)-line", source: source)
+    layer.lineColor = NSExpression(forConstantValue: UIColor(red: 0.749, green: 0.353, blue: 0.949, alpha: 1))
+    layer.lineOpacity = NSExpression(forConstantValue: 0.85)
+    layer.lineCap = NSExpression(forConstantValue: "round")
+    layer.lineJoin = NSExpression(forConstantValue: "round")
+    layer.lineWidth = Self.zoomWidth([10: 3, 14: 6, 17: 10])
+    if let puckBottom = style.layer(withIdentifier: "\(Self.puckHaloRim)-fill") {
+      style.insertLayer(layer, below: puckBottom)
+    } else {
+      style.addLayer(layer)
+    }
   }
 
   private func rebuildIncidentLayers() {
@@ -1151,6 +1228,7 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
       !isNavigating
       && (targetSpeedMps > Self.drivingMinSpeedMps
         || (hasCourse && targetSpeedMps > Self.coastMinSpeedMps))
+    refreshSpeedometer()
 
     if hadTarget, elapsed > 0 {
       // Track the push cadence with an EMA so a single burst or a single long
@@ -1290,6 +1368,36 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
     return from + delta * progress
   }
 
+  /// Right edge of CarPlay's guidance card / trip-estimates pill during
+  /// navigation, as a share of the window width. Both are system-drawn and
+  /// expose no frame; measured on the CarPlay simulator (pill ends at 53 %).
+  private static let guidancePanelRightFraction: CGFloat = 0.53
+
+  /// Horizontal puck position: during navigation on the full-screen map, the
+  /// middle of the free area between the guidance card and the right edge, so
+  /// the road ahead is not hidden under the card. Centered otherwise.
+  private func followScreenX(_ view: MLNMapView) -> CGFloat {
+    guard mode == .full, isNavigating, let window = carPlayWindow else { return view.bounds.midX }
+    let width = view.bounds.width
+    guard width > 0 else { return view.bounds.midX }
+    // The right edge of the trip-estimates pill, the wider of the two cards,
+    // measured as a share of the whole CarPlay window. The safe-area insets
+    // are not used for the left side: whether they include the guidance card
+    // differs, and counting the card twice pushed the puck to the edge.
+    let panelRight = width * Self.guidancePanelRightFraction
+    let usableRight = width - window.safeAreaInsets.right
+    let target = (panelRight + usableRight) / 2
+    return min(max(target, view.bounds.midX), width * 0.8)
+  }
+
+  /// Shifts MapLibre's focal point (camera centre and perspective vanishing
+  /// point) right by half of `left`; zero restores the centred map.
+  private func setFocalInset(_ view: MLNMapView, left: CGFloat) {
+    let value = left.isFinite ? max(0, left) : 0
+    let inset = UIEdgeInsets(top: 0, left: value, bottom: 0, right: 0)
+    if view.contentInset != inset { view.contentInset = inset }
+  }
+
   private func applyFollowCamera(_ view: MLNMapView, heading: Double) {
     if isNavigating || isDriving {
       // Heading-up pitched follow camera (phone: zoom 17, pitch 55), shared by
@@ -1310,6 +1418,13 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
         CarPlaySafe.noteRejected("followCamera", currentCoordinate.latitude)
         return
       }
+      // Move the map's focal point (not just the camera target) right of the
+      // guidance card: with a pitched camera, shifting only the target keeps
+      // the vanishing point at the screen centre, so the road ahead — and the
+      // arrow — leaned towards the upper left. With the focal point moved the
+      // direction of travel points straight up from the puck.
+      let focalX = followScreenX(view)
+      setFocalInset(view, left: 2 * (focalX - view.bounds.midX))
       view.camera = MLNMapCamera(
         lookingAtCenter: center,
         acrossDistance: Self.followDistance,
@@ -1321,7 +1436,7 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
       let deltaY = vehiclePoint.y - targetY
       if deltaY.isFinite, abs(deltaY) > 1 {
         let correctedTarget = view.convert(
-          CGPoint(x: view.bounds.midX, y: view.bounds.midY + deltaY),
+          CGPoint(x: focalX, y: view.bounds.midY + deltaY),
           toCoordinateFrom: view
         )
         // `convert` can hand back a non-finite point for a degenerate viewport.
@@ -1338,6 +1453,7 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
       }
     } else {
       // Idle locate: flat, north-up, centered.
+      setFocalInset(view, left: 0)
       view.setCenter(currentCoordinate, zoomLevel: Self.idleZoom, direction: 0, animated: false)
     }
   }
@@ -1456,6 +1572,8 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
     // route makes `setVisibleCoordinateBounds` compute a non-finite zoom, which
     // MapLibre passes straight into mbgl's camera math.
     guard let view = mapView, view.bounds.width > 1, view.bounds.height > 1 else { return }
+    // Overviews pad explicitly; drop the follow camera's focal shift.
+    setFocalInset(view, left: 0)
     let valid = coordinates.filter {
       $0.latitude.isFinite && $0.longitude.isFinite
         && abs($0.latitude) <= 85 && abs($0.longitude) <= 180
@@ -1496,9 +1614,18 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
 
   func showSpeedLimit(value: Double?, unit: String) {
     guard let badge = speedSign else { return }
+    if unit == "km/h" { speedUnitMetric = true } else if unit == "mph" { speedUnitMetric = false }
     guard let value = value, value.isFinite, value > 0 else {
       badge.isHidden = true
+      postedLimit = nil
+      refreshSpeedometer()
       return
+    }
+    postedLimit = CarPlaySafe.int(value)
+    defer { refreshSpeedometer() }
+    if badge.metric != speedUnitMetric {
+      badge.metric = speedUnitMetric
+      layoutOverlays()
     }
     // `Int(value.rounded())` traps on ±Infinity, which JS can send for an
     // unknown limit.
@@ -1521,6 +1648,7 @@ final class CarPlayMapViewHost: UIViewController, MLNMapViewDelegate {
     styleRetryCount = 0
     rebuildRouteLayers()
     rebuildIncidentLayers()
+    rebuildZoneLines()
     // A style swap drops every source and layer, and `rebuildVehicleMarkers()`
     // was only reachable through `rebuildRouteLayers()`, which returns early
     // when no route is set — so swapping style while parked lost the puck for
@@ -1684,6 +1812,10 @@ final class SpeedLimitBadge: UIView {
   var speed: Int = 0 {
     didSet { setNeedsDisplay() }
   }
+  /// km/h roads get the European round sign (red ring), mph the US one.
+  var metric: Bool = true {
+    didSet { setNeedsDisplay() }
+  }
 
   init() {
     super.init(frame: .zero)
@@ -1702,6 +1834,10 @@ final class SpeedLimitBadge: UIView {
 
   override func draw(_ rect: CGRect) {
     guard let ctx = UIGraphicsGetCurrentContext() else { return }
+    if metric {
+      drawRoundSign(ctx, rect)
+      return
+    }
     let sign = rect.insetBy(dx: 2, dy: 2)
     ctx.setFillColor(UIColor.white.cgColor)
     ctx.setStrokeColor(UIColor.black.cgColor)
@@ -1724,6 +1860,31 @@ final class SpeedLimitBadge: UIView {
       in: CGRect(x: sign.minX, y: sign.minY + 24, width: sign.width, height: 30),
       withAttributes: [
         .font: UIFont.systemFont(ofSize: 24, weight: .heavy),
+        .foregroundColor: UIColor.black,
+        .paragraphStyle: centered(),
+      ])
+  }
+
+  /// Vienna-convention limit sign: white disc, red ring, black number.
+  private func drawRoundSign(_ ctx: CGContext, _ rect: CGRect) {
+    let side = min(rect.width, rect.height)
+    let disc = CGRect(
+      x: rect.midX - side / 2, y: rect.midY - side / 2, width: side, height: side
+    ).insetBy(dx: 1, dy: 1)
+    let ring = side * 0.11
+    ctx.setFillColor(UIColor(red: 0.85, green: 0.1, blue: 0.1, alpha: 1).cgColor)
+    ctx.fillEllipse(in: disc)
+    ctx.setFillColor(UIColor.white.cgColor)
+    ctx.fillEllipse(in: disc.insetBy(dx: ring, dy: ring))
+    let text = "\(speed)" as NSString
+    let fontSize = side * (speed >= 100 ? 0.36 : 0.44)
+    let font = UIFont.systemFont(ofSize: fontSize, weight: .bold)
+    text.draw(
+      in: CGRect(
+        x: disc.minX, y: disc.midY - font.lineHeight / 2, width: disc.width,
+        height: font.lineHeight),
+      withAttributes: [
+        .font: font,
         .foregroundColor: UIColor.black,
         .paragraphStyle: centered(),
       ])
@@ -1963,3 +2124,61 @@ enum PolylineDecoder {
     }
   }
 #endif
+
+/// Current speed in a round "liquid glass" disc (system glass on iOS 26+, a
+/// thin material before); the glass turns red while over the posted limit.
+final class CurrentSpeedBadge: UIView {
+  private let glass: UIVisualEffectView
+  private let tint = UIView()
+  private let valueLabel = UILabel()
+  private let unitLabel = UILabel()
+
+  init() {
+    if #available(iOS 26.0, *) {
+      glass = UIVisualEffectView(effect: UIGlassEffect())
+    } else {
+      glass = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
+    }
+    super.init(frame: .zero)
+    isUserInteractionEnabled = false
+    layer.shadowColor = UIColor.black.cgColor
+    layer.shadowOpacity = 0.25
+    layer.shadowRadius = 6
+    layer.shadowOffset = CGSize(width: 0, height: 2)
+    glass.clipsToBounds = true
+    addSubview(glass)
+    tint.backgroundColor = UIColor(red: 1, green: 0.23, blue: 0.19, alpha: 0.85)
+    tint.isHidden = true
+    glass.contentView.addSubview(tint)
+    valueLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 18, weight: .bold)
+    valueLabel.textColor = .white
+    valueLabel.textAlignment = .center
+    valueLabel.adjustsFontSizeToFitWidth = true
+    unitLabel.font = UIFont.systemFont(ofSize: 8, weight: .semibold)
+    unitLabel.textColor = UIColor.white.withAlphaComponent(0.8)
+    unitLabel.textAlignment = .center
+    glass.contentView.addSubview(valueLabel)
+    glass.contentView.addSubview(unitLabel)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    glass.frame = bounds
+    glass.layer.cornerRadius = bounds.width / 2
+    tint.frame = glass.bounds
+    valueLabel.frame = CGRect(x: 6, y: bounds.height * 0.18, width: bounds.width - 12, height: bounds.height * 0.44)
+    unitLabel.frame = CGRect(x: 4, y: bounds.height * 0.6, width: bounds.width - 8, height: bounds.height * 0.2)
+  }
+
+  func update(speed: Int, unit: String, over: Bool) {
+    valueLabel.text = "\(speed)"
+    unitLabel.text = unit
+    tint.isHidden = !over
+    accessibilityLabel = "\(speed) \(unit)"
+  }
+}

@@ -19,6 +19,13 @@ jest.mock('../../src/services/storage/mmkv', () => ({
 jest.mock('../../src/services/database/init', () => ({
   getDatabase: jest.fn(),
 }));
+// Towns from the address index: a plain function (not jest.fn) so the suites
+// that call resetAllMocks keep an empty default.
+const mockLocalities: { value: unknown[] } = { value: [] };
+jest.mock('../../src/services/search/searchIndex', () => ({
+  ...jest.requireActual('../../src/services/search/searchIndex'),
+  searchLocalLocalities: async () => mockLocalities.value,
+}));
 jest.mock('../../src/services/gun/init', () => ({
   getGun: jest.fn(),
 }));
@@ -62,7 +69,7 @@ jest.mock('../../src/services/search/mapKitPlaceSource', () => ({
   searchMapKitPlaces: jest.fn(async () => []),
 }));
 
-import { unifiedSearch } from '../../src/services/search/unifiedSearch';
+import { isInNamedLocality, unifiedSearch } from '../../src/services/search/unifiedSearch';
 import { clearSearchCache } from '../../src/services/search/searchCache';
 import * as poiService from '../../src/services/poi/poiService';
 import * as categorySearchService from '../../src/services/poi/categorySearchService';
@@ -297,6 +304,67 @@ describe('unifiedSearch', () => {
     });
 
     expect(results).toHaveLength(0);
+  });
+
+  // Regression (2026-12): "gare de nevers" with the map zoomed out over
+  // Auxerre (~95 km away) answered with an estate agent and a pizzeria under
+  // the map centre. Nevers (33k inhabitants) is not in the bundled city list,
+  // so the station was dropped by the 75 km area gate.
+  function stationIn(city: string, name: string, lat: number, lng: number) {
+    const result = makePhotonResult(name, true, lat, lng);
+    result.poi.subtype = 'station';
+    result.poi.tags = { name, railway: 'station', 'addr:city': city } as never;
+    return result;
+  }
+  function shopUnderMapCentre(name: string) {
+    return {
+      id: -Math.floor(Math.random() * 1e6),
+      name,
+      lat: 47.8001,
+      lng: 3.5701,
+      type: 'shop',
+      subtype: 'estate_agent',
+      tags: { name, shop: 'estate_agent', 'addr:city': 'Auxerre' },
+    };
+  }
+
+  it('keeps a distant match located in the town the query names', async () => {
+    (photonGeocoder.searchPhoton as jest.Mock).mockResolvedValue([
+      stationIn('Nevers', 'Gare de Nevers', 46.9873, 3.1557),
+    ]);
+    (mapKitPlaceSource.searchMapKitPlaces as jest.Mock).mockResolvedValue([
+      shopUnderMapCentre('Orpi'),
+    ]);
+
+    const results = await unifiedSearch('gare de nevers', { lat: 47.8, lng: 3.57, zoom: 7 });
+
+    expect(results[0]?.name).toBe('Gare de Nevers');
+    expect(results[0]?.distanceKm).toBeGreaterThan(90);
+  });
+
+  it('never fills a name search with places that match none of its words', async () => {
+    (mapKitPlaceSource.searchMapKitPlaces as jest.Mock).mockResolvedValue([
+      shopUnderMapCentre('Orpi'),
+      shopUnderMapCentre("Domino's Pizza"),
+    ]);
+
+    const results = await unifiedSearch('gare de nevers', { lat: 47.8, lng: 3.57, zoom: 7 });
+
+    expect(results.map((r) => r.name)).not.toContain('Orpi');
+    expect(results.map((r) => r.name)).not.toContain("Domino's Pizza");
+  });
+
+  it('ranks places in the named town above closer fuzzy matches', async () => {
+    const escapeGame = { ...shopUnderMapCentre('Escape Game Bourges'), lat: 47.0801, lng: 2.4001 };
+    escapeGame.tags = { ...escapeGame.tags, 'addr:city': 'Bourges' };
+    (photonGeocoder.searchPhoton as jest.Mock).mockResolvedValue([
+      stationIn('Nevers', 'Gare de Nevers', 46.9873, 3.1557),
+    ]);
+    (mapKitPlaceSource.searchMapKitPlaces as jest.Mock).mockResolvedValue([escapeGame]);
+
+    const results = await unifiedSearch('gare de nevers', { lat: 47.08, lng: 2.4, zoom: 7 });
+
+    expect(results[0]?.name).toBe('Gare de Nevers');
   });
 
   it('merges Apple Maps nearby POIs into the ranked candidates', async () => {
@@ -671,6 +739,104 @@ describe('unifiedSearch', () => {
       expect(results.some((r) => r.name === 'Paris')).toBe(true);
     });
 
+    it('answers a small town from the address index, far from the user', async () => {
+      (globalGeocoder.isGeonamesReady as jest.Mock).mockReturnValue(false);
+      mockLocalities.value = [
+        {
+          id: 2_012_345_678,
+          name: 'Jouy-en-Josas',
+          lat: 48.7618,
+          lng: 2.176,
+          addressCount: 45,
+          regionId: 'fr-paris',
+        },
+      ];
+      try {
+        // defaultOpts centres on New York: the town must survive the area gate.
+        const results = await unifiedSearch('Jouy en j', defaultOpts);
+        const jouy = results.find((r) => r.name === 'Jouy-en-Josas');
+        expect(jouy).toBeDefined();
+        expect(jouy!.osmSubtype).toBe('city');
+      } finally {
+        mockLocalities.value = [];
+      }
+    });
+
+    it('puts a nearby village above unrelated local places (Poil, from Decize)', async () => {
+      (globalGeocoder.isGeonamesReady as jest.Mock).mockReturnValue(false);
+      // What the device answered before: local places in the user's own town.
+      (poiService.searchPlacesFts as jest.Mock).mockResolvedValue([
+        makePlace({ uuid: 'd1', name: 'François MANCION', lat: 46.83, lng: 3.46 }),
+        makePlace({ uuid: 'd2', name: 'FF Automobile-Decize', lat: 46.831, lng: 3.462 }),
+      ]);
+      mockLocalities.value = [
+        {
+          id: 2_000_000_002,
+          name: 'Poil',
+          lat: 46.867,
+          lng: 4.073,
+          addressCount: 1,
+          regionId: 'r',
+        },
+      ];
+      try {
+        const results = await unifiedSearch('poil', { lat: 46.83, lng: 3.46, zoom: 13 });
+        expect(results[0]?.name).toBe('Poil');
+        expect(results[0]?.osmSubtype).toBe('city');
+      } finally {
+        mockLocalities.value = [];
+        (poiService.searchPlacesFts as jest.Mock).mockResolvedValue([]);
+      }
+    });
+
+    it('lists the communes of a postcode (58170) offline', async () => {
+      (globalGeocoder.isGeonamesReady as jest.Mock).mockReturnValue(false);
+      const commune = (id: number, name: string, lat: number, lng: number) => ({
+        id,
+        name,
+        lat,
+        lng,
+        addressCount: 100,
+        regionId: 'europe-france-bourgogne',
+        postcode: '58170',
+      });
+      mockLocalities.value = [
+        commune(2_000_000_010, 'Luzy', 46.79, 3.971),
+        commune(2_000_000_011, 'Millay', 46.842, 4.001),
+        commune(2_000_000_012, 'Poil', 46.867, 4.073),
+      ];
+      try {
+        const results = await unifiedSearch('58170', { lat: 46.83, lng: 3.46, zoom: 13 });
+        expect(results.map((r) => r.name)).toEqual(
+          expect.arrayContaining(['Luzy', 'Millay', 'Poil']),
+        );
+      } finally {
+        mockLocalities.value = [];
+      }
+    });
+
+    it('does not duplicate a city the bundled tier already answered', async () => {
+      (globalGeocoder.isGeonamesReady as jest.Mock).mockReturnValue(false);
+      mockLocalities.value = [
+        {
+          id: 2_000_000_001,
+          name: 'Paris',
+          lat: 48.858,
+          lng: 2.347,
+          addressCount: 1931,
+          regionId: 'fr-paris',
+        },
+      ];
+      try {
+        const results = await unifiedSearch('Paris', defaultOpts);
+        expect(results.filter((r) => r.name === 'Paris' && r.osmSubtype === 'city')).toHaveLength(
+          1,
+        );
+      } finally {
+        mockLocalities.value = [];
+      }
+    });
+
     it('falls back to the bundled tier when the downloaded database fails', async () => {
       (globalGeocoder.isGeonamesReady as jest.Mock).mockReturnValue(true);
       (globalGeocoder.searchGlobalPlaces as jest.Mock).mockRejectedValue(new Error('corrupt'));
@@ -841,5 +1007,35 @@ describe('unifiedSearch progressive + cancellation', () => {
     // …then the abort supersedes the pending network phase.
     resolvePhoton([]);
     await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
+});
+
+describe('isInNamedLocality', () => {
+  const poi = (city?: string) =>
+    ({
+      id: 1,
+      lat: 0,
+      lng: 0,
+      name: 'x',
+      type: 'amenity',
+      tags: city ? { 'addr:city': city } : {},
+    }) as never;
+
+  it('matches the town named in the query, ignoring case, accents and hyphens', () => {
+    expect(isInNamedLocality(poi('Nevers'), 'gare de nevers')).toBe(true);
+    expect(isInNamedLocality(poi('Saint-Léger-des-Vignes'), 'mairie saint leger des vignes')).toBe(
+      true,
+    );
+    expect(isInNamedLocality(poi('Decize'), 'Mairie de DÉCIZE')).toBe(true);
+  });
+
+  it('requires whole words', () => {
+    expect(isInNamedLocality(poi('Nevers'), 'gare de neversville')).toBe(false);
+    expect(isInNamedLocality(poi('Saint-Léger-des-Vignes'), 'saint leger')).toBe(false);
+  });
+
+  it('ignores missing or too-short towns', () => {
+    expect(isInNamedLocality(poi(), 'gare de nevers')).toBe(false);
+    expect(isInNamedLocality(poi('Y'), 'rue y')).toBe(false);
   });
 });

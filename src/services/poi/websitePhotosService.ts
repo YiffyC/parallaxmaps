@@ -1,3 +1,4 @@
+import { APP_USER_AGENT } from '../../constants/userAgent';
 /**
  * Website photos via on-device headless browsing.
  *
@@ -39,7 +40,7 @@ const PARSE_SLICE_BUDGET_MS = 6;
  * reject requests with no UA outright, so send one explicitly — matching the
  * other network services in the repo.
  */
-const USER_AGENT = 'PolarisMaps/1.0';
+const USER_AGENT = APP_USER_AGENT;
 
 interface CacheEntry {
   urls: string[];

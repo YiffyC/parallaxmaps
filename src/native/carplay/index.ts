@@ -12,6 +12,7 @@ import type {
   CarPlayIncidentData,
   CarPlayIncidentMarker,
   CarPlayFasterRouteData,
+  CarPlayIncidentVoteData,
 } from './NativePolarisCarPlay';
 
 export type {
@@ -27,6 +28,7 @@ export type {
   CarPlayIncidentData,
   CarPlayIncidentMarker,
   CarPlayFasterRouteData,
+  CarPlayIncidentVoteData,
 };
 
 const NativeModule = Platform.OS === 'ios' ? NativeModules.PolarisCarPlay : null;
@@ -67,12 +69,37 @@ export function showFasterRouteAlert(data: CarPlayFasterRouteData): void {
   (NativeModule as any)?.showFasterRouteAlert?.(data);
 }
 
+/** Older native builds lack it: the question then only shows on the phone. */
+export function showIncidentVoteAlert(data: CarPlayIncidentVoteData): void {
+  (NativeModule as any)?.showIncidentVoteAlert?.(data);
+}
+
 export function updateIncidents(incidents: CarPlayIncidentMarker[]): void {
   NativeModule?.updateIncidents(incidents);
 }
 
+/** Speed-check zones around the car, violet on the map with or without a trip. */
+export function updateZoneLines(lines: Array<Array<[number, number]>>): void {
+  (NativeModule as any)?.updateZoneLines?.(lines);
+}
+
 export function updateRouteTraffic(ranges: CarPlayTrafficRange[]): void {
   (NativeModule as any)?.updateRouteTraffic?.(ranges);
+}
+
+/** Posted limit while driving with no trip; `null` clears it. */
+export function updateIdleSpeedLimit(valueInUnit: number | null, unit: 'km/h' | 'mph'): void {
+  const value = valueInUnit != null && Number.isFinite(valueInUnit) ? valueInUnit : 0;
+  (NativeModule as any)?.updateIdleSpeedLimit?.(value, unit);
+}
+
+/**
+ * Activates (true) / releases (false) the iOS audio session around a voice
+ * prompt so the music is ducked while it plays. Lives on the CarPlay module
+ * because it is always loaded; it works with or without CarPlay.
+ */
+export function setVoicePromptActive(active: boolean): void {
+  (NativeModule as any)?.setVoicePromptActive?.(active);
 }
 
 export function showReroutingAlert(): void {

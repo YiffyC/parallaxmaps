@@ -8,6 +8,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useReviewImportStore } from '../../stores/reviewImportStore';
 import { parseGoogleReviewsJson } from '../../services/reviews/googleReviewsImport';
 import { REVIEWS_FILE_STEPS, TAKEOUT_REQUEST_STEPS } from './takeoutCopy';
+import { t } from '@/i18n';
 
 /**
  * Google-reviews import panel, shown inside a modal.
@@ -41,14 +42,16 @@ export function GoogleReviewsImport() {
       const parsed = parseGoogleReviewsJson(content);
       if (parsed.length === 0) {
         Alert.alert(
-          'No reviews found',
-          'That file parsed but contained no usable reviews (each entry needs a name, coordinates, and a 1–5 star rating).',
+          t('No reviews found'),
+          t(
+            'That file parsed but contained no usable reviews (each entry needs a name, coordinates, and a 1–5 star rating).',
+          ),
         );
         return;
       }
       setPending(parsed);
     } catch (e) {
-      Alert.alert('Import Error', (e as Error).message || 'Could not read file');
+      Alert.alert(t('Import Error'), (e as Error).message || 'Could not read file');
     }
   }, [setPending]);
 
@@ -67,12 +70,12 @@ export function GoogleReviewsImport() {
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.title, { color: colors.text }]}>Import Google reviews</Text>
+      <Text style={[styles.title, { color: colors.text }]}>{t('Import Google reviews')}</Text>
 
       {pending.length === 0 && !running && !finished && (
         <>
           <Text style={[styles.body, { color: colors.textSecondary }]}>
-            Find Reviews.json in your Takeout download:
+            {t('Find Reviews.json in your Takeout download:')}
           </Text>
           {REVIEWS_FILE_STEPS.map((step, i) => (
             <Text key={i} style={[styles.step, { color: colors.textSecondary }]}>
@@ -82,7 +85,7 @@ export function GoogleReviewsImport() {
           <Text style={[styles.hint, { color: colors.textSecondary }]}>
             No Takeout yet? {TAKEOUT_REQUEST_STEPS[0]} {TAKEOUT_REQUEST_STEPS[1]}
           </Text>
-          <Button title="Choose Reviews.json" onPress={handlePickFile} />
+          <Button title={t('Choose Reviews.json')} onPress={handlePickFile} />
         </>
       )}
 
@@ -94,11 +97,11 @@ export function GoogleReviewsImport() {
             can leave this screen — unmatched places are skipped and reported at the end.
           </Text>
           <Button
-            title={starting ? 'Starting…' : `Import ${pending.length} reviews`}
+            title={starting ? t('Starting…') : `Import ${pending.length} reviews`}
             onPress={handleStart}
             disabled={starting}
           />
-          <Button title="Choose a different file" onPress={handlePickFile} variant="ghost" />
+          <Button title={t('Choose a different file')} onPress={handlePickFile} variant="ghost" />
         </>
       )}
 
@@ -109,17 +112,17 @@ export function GoogleReviewsImport() {
             {progress.unmatched.length > 0 ? ` · ${progress.unmatched.length} unmatched` : ''}
             {progress.failed.length > 0 ? ` · ${progress.failed.length} failed` : ''}
           </Text>
-          {running && <Button title="Cancel" onPress={cancel} variant="outline" />}
+          {running && <Button title={t('Cancel')} onPress={cancel} variant="outline" />}
           {finished && (
             <>
               <Text style={[styles.body, { color: colors.textSecondary }]}>
-                {status === 'cancelled' ? 'Import stopped. ' : ''}
+                {status === 'cancelled' ? t('Import stopped. ') : ''}
                 {progress.imported} published, {progress.unmatched.length} skipped (no matching
                 place found), {progress.failed.length} failed.
                 {progress.unmatched.length > 0 &&
                   ` Skipped: ${progress.unmatched.slice(0, 5).join(', ')}${progress.unmatched.length > 5 ? '…' : ''}`}
               </Text>
-              <Button title="Choose another file" onPress={handlePickFile} variant="outline" />
+              <Button title={t('Choose another file')} onPress={handlePickFile} variant="outline" />
             </>
           )}
         </>

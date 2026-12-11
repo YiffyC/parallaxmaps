@@ -9,7 +9,7 @@ import XCTest
 /// Screenshots are taken from the host (`xcrun simctl io … screenshot`) while a
 /// scenario holds its final state, so each scenario ends in `hold()`.
 final class CaptureTests: XCTestCase {
-    private let app = XCUIApplication(bundleIdentifier: "com.polarismaps.app")
+    private let app = XCUIApplication(bundleIdentifier: "fr.voidnode.parallaxmaps")
 
     override func setUp() {
         continueAfterFailure = true

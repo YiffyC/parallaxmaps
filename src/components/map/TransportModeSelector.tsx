@@ -2,13 +2,13 @@ import React from 'react';
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { spacing, borderRadius } from '../../constants/theme';
+import { t } from '@/i18n';
 
-export type TransportMode = 'drive' | 'transit' | 'walk' | 'bicycle' | 'park-and-ride';
+export type TransportMode = 'drive' | 'walk' | 'bicycle';
 
 interface TransportModeSelectorProps {
   selected: TransportMode;
   onSelect: (mode: TransportMode) => void;
-  showParkAndRide?: boolean;
   isDark: boolean;
 }
 
@@ -17,29 +17,20 @@ const MODES: Array<{
   icon: keyof typeof Ionicons.glyphMap;
   label: string;
 }> = [
-  { key: 'drive', icon: 'car', label: 'Drive' },
-  { key: 'transit', icon: 'train', label: 'Transit' },
-  { key: 'walk', icon: 'walk', label: 'Walk' },
-  { key: 'bicycle', icon: 'bicycle', label: 'Bike' },
-  { key: 'park-and-ride', icon: 'swap-horizontal', label: 'Park & Ride' },
+  { key: 'drive', icon: 'car', label: t('Drive') },
+  { key: 'walk', icon: 'walk', label: t('Walk') },
+  { key: 'bicycle', icon: 'bicycle', label: t('Bike') },
 ];
 
-export function TransportModeSelector({
-  selected,
-  onSelect,
-  showParkAndRide = false,
-  isDark,
-}: TransportModeSelectorProps) {
+export function TransportModeSelector({ selected, onSelect, isDark }: TransportModeSelectorProps) {
   const activeBg = isDark ? 'rgba(64,156,255,0.25)' : 'rgba(0,122,255,0.12)';
   const inactiveBg = isDark ? 'rgba(50,50,70,0.5)' : 'rgba(230,230,240,0.8)';
   const activeText = isDark ? '#409CFF' : '#007AFF';
   const inactiveText = isDark ? '#A0A0B8' : '#8E8E93';
 
-  const visibleModes = showParkAndRide ? MODES : MODES.filter((m) => m.key !== 'park-and-ride');
-
   return (
     <View style={styles.container}>
-      {visibleModes.map((mode) => {
+      {MODES.map((mode) => {
         const isActive = selected === mode.key;
         return (
           <TouchableOpacity

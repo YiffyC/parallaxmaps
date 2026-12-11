@@ -130,3 +130,6 @@ screenshots/out/
 
 # Polaris Relay controller build output (built by relay/controller/build.sh)
 relay/controller/build/
+
+# Review contact phone: personal, read by fastlane locally, never pushed.
+fastlane/metadata/review_information/phone_number.txt

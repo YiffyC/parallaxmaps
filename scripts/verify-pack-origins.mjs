@@ -56,7 +56,7 @@ function flag(name, fallback) {
 // release tag carries the packs, the catalog and the signed config. Kept in
 // sync by hand because this script is plain ESM and cannot import the TS
 // constants; `packOriginsDefaults.test.ts` pins the three strings together.
-const DATA_REPO = process.env.EXPO_PUBLIC_REGION_DATA_REPO ?? 'ghobs91/polaris-maps';
+const DATA_REPO = process.env.EXPO_PUBLIC_REGION_DATA_REPO ?? 'YiffyC/parallaxmaps';
 const DATA_TAG = 'map-data-latest';
 const DATA_BASE = `https://github.com/${DATA_REPO}/releases/download/${DATA_TAG}`;
 

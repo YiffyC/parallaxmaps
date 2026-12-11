@@ -19,7 +19,6 @@ const mockIsOnline = jest.fn().mockReturnValue(true);
 const mockFetchImpl = jest.fn() as jest.MockedFunction<typeof fetch>;
 
 const mockOsrmComputeRoute = jest.fn();
-const mockOsrmSupported = jest.fn().mockReturnValue(true);
 
 const mockMapKitComputeRoute = jest.fn();
 const mockMapKitReroute = jest.fn();
@@ -47,7 +46,6 @@ jest.mock('../../src/native/mapkit', () => ({
 
 jest.mock('../../src/services/routing/osrmClient', () => ({
   computeOsrmRoute: (...args: unknown[]) => mockOsrmComputeRoute(...args),
-  isOsrmSupported: (...args: unknown[]) => mockOsrmSupported(...args),
 }));
 
 jest.mock('../../src/services/regions/connectivityService', () => ({
@@ -177,9 +175,11 @@ const destination = { lat: 40.758, lng: -73.9855 };
 
 // A fresh module instance per test resets the `initialized` flag and the
 // last-tier record.
-function loadRoutingService() {
+function loadRoutingService(language: 'en' | 'fr' = 'en') {
   let mod: typeof import('../../src/services/routing/routingService');
   jest.isolateModules(() => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require('../../src/i18n').__setAppLanguageForTests(language);
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     mod = require('../../src/services/routing/routingService');
   });
@@ -189,7 +189,6 @@ function loadRoutingService() {
 function baseBeforeEach() {
   jest.clearAllMocks();
   mockIsOnline.mockReturnValue(true);
-  mockOsrmSupported.mockReturnValue(true);
   mockInitialize.mockResolvedValue(undefined);
   mockMapKitAvailable.mockReturnValue(true);
   global.fetch = mockFetchImpl;
@@ -310,18 +309,6 @@ describe('routing cascade', () => {
       expect(svc.getRoutingTierState()).toMatchObject({ tier: 'fossgis', degraded: true });
     });
 
-    it('skips OSRM for transit, which has no OSRM profile', async () => {
-      const svc = loadRoutingService();
-      mockOsrmSupported.mockReturnValue(false);
-      mockOnlineSuccess();
-
-      const routes = await svc.computeRoute(waypoints, 'transit');
-
-      expect(mockOsrmComputeRoute).not.toHaveBeenCalled();
-      expect(mockFetchImpl).toHaveBeenCalled();
-      expect(routes).toHaveLength(1);
-    });
-
     it('skips OSRM while offline', async () => {
       const svc = loadRoutingService();
       mockIsOnline.mockReturnValue(false);
@@ -427,6 +414,34 @@ describe('routing cascade', () => {
         (mockFetchImpl.mock.calls[0][1] as { body: string }).body as string,
       ) as { locations: Array<Record<string, unknown>> };
       expect(body.locations[0]).toMatchObject({ heading: 90 });
+    });
+
+    it('asks the online tier for French maneuvers on a French device', async () => {
+      const svc = loadRoutingService('fr');
+      mockOsrmFailure();
+      mockMapKitFailure();
+      mockOnlineSuccess();
+
+      await svc.reroute(reroutePos, destination, 'auto');
+
+      const body = JSON.parse(
+        (mockFetchImpl.mock.calls[0][1] as { body: string }).body as string,
+      ) as { directions_options: Record<string, unknown> };
+      expect(body.directions_options).toEqual({ units: 'kilometers', language: 'fr-FR' });
+    });
+
+    it('leaves the online tier in its default language otherwise', async () => {
+      const svc = loadRoutingService();
+      mockOsrmFailure();
+      mockMapKitFailure();
+      mockOnlineSuccess();
+
+      await svc.reroute(reroutePos, destination, 'auto');
+
+      const body = JSON.parse(
+        (mockFetchImpl.mock.calls[0][1] as { body: string }).body as string,
+      ) as { directions_options: Record<string, unknown> };
+      expect(body.directions_options).not.toHaveProperty('language');
     });
 
     it('omits heading when unknown', async () => {

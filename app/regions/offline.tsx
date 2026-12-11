@@ -9,6 +9,7 @@ import { ErrorBoundary, LoadingSpinner } from '../../src/components/common';
 import { spacing, typography } from '../../src/constants/theme';
 import { useThemedStyles, type Theme } from '../../src/hooks/useThemedStyles';
 import type { Region } from '../../src/models/region';
+import { t } from '@/i18n';
 
 export default function OfflineRegionsScreen() {
   const styles = useThemedStyles(createStyles);
@@ -38,12 +39,12 @@ export default function OfflineRegionsScreen() {
   const handleDelete = useCallback(
     (region: Region) => {
       Alert.alert(
-        'Delete Region',
+        t('Delete Region'),
         `Delete all offline data for ${region.name}? You'll need to re-download to use it offline.`,
         [
-          { text: 'Cancel', style: 'cancel' },
+          { text: t('Cancel'), style: 'cancel' },
           {
-            text: 'Delete',
+            text: t('Delete'),
             style: 'destructive',
             onPress: () => {
               setDeletingId(region.id);
@@ -51,8 +52,8 @@ export default function OfflineRegionsScreen() {
                 .then(() => loadRegions())
                 .catch((err) =>
                   Alert.alert(
-                    'Delete Failed',
-                    err instanceof Error ? err.message : 'Unknown error',
+                    t('Delete Failed'),
+                    err instanceof Error ? err.message : t('Unknown error'),
                   ),
                 )
                 .finally(() => setDeletingId(null));
@@ -98,7 +99,7 @@ export default function OfflineRegionsScreen() {
   return (
     <ErrorBoundary>
       <View style={styles.container}>
-        <Text style={styles.heading}>Downloaded Regions</Text>
+        <Text style={styles.heading}>{t('Downloaded Regions')}</Text>
         <Text style={styles.storageInfo}>Total: {Math.round(totalSizeMb)} MB</Text>
 
         <FlashList
@@ -108,7 +109,7 @@ export default function OfflineRegionsScreen() {
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyText}>No regions downloaded yet</Text>
+              <Text style={styles.emptyText}>{t('No regions downloaded yet')}</Text>
             </View>
           }
         />

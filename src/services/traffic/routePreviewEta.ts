@@ -40,7 +40,7 @@ export function localPreviewTrafficEta(
  * Seed the preview's traffic ETA (and its match ratio) from on-device traffic.
  *
  * Must be called *after* `setRoutePreview`, which resets both fields, and only
- * for a driving route — walking/cycling/transit previews show the mode's own
+ * for a driving route — walking/cycling previews show the mode's own
  * duration.
  */
 export function seedRoutePreviewTrafficEta(route: ValhallaRoute): PreviewTrafficEta {

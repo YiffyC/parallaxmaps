@@ -102,7 +102,7 @@ describe('osmTagsFromPoi', () => {
 });
 
 describe('placeToOsmPoi', () => {
-  it('carries external rating listings through as polaris tags', () => {
+  it('drops the commercial review listings it no longer reads', () => {
     const poi = placeToOsmPoi(
       makePlace({
         tripadvisor: 'https://www.tripadvisor.com/Restaurant_Review-g1-d1-Review-Foo.html',
@@ -110,9 +110,7 @@ describe('placeToOsmPoi', () => {
       }),
     );
 
-    expect(poi.tags['polaris:tripadvisor']).toBe(
-      'https://www.tripadvisor.com/Restaurant_Review-g1-d1-Review-Foo.html',
-    );
-    expect(poi.tags['polaris:yelp']).toBe('https://www.yelp.com/biz/foo-bar');
+    expect(poi.tags['polaris:tripadvisor']).toBeUndefined();
+    expect(poi.tags['polaris:yelp']).toBeUndefined();
   });
 });

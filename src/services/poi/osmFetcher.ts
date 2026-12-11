@@ -11,6 +11,9 @@ import {
   matchRadiusMeters,
   type OsmCandidate,
 } from './osmMatchScorer';
+import { APP_USER_AGENT } from '../../constants/userAgent';
+import { isNominatimEnabled } from '../geocoding/nominatimPolicy';
+import { nominatimThrottle } from '../search/requestThrottle';
 
 // ---------------------------------------------------------------------------
 // Bbox-keyed response cache
@@ -702,6 +705,11 @@ export async function fetchNominatimPois(
   const cached = cacheGet(key, { south, west, north, east });
   if (cached) return cached;
 
+  // Same gate and budget as address search: OSMF allows one request per second
+  // for the whole app and asks that it can be switched off without an update,
+  // so this map fallback is off unless the build or signed config turns it on.
+  if (!isNominatimEnabled()) return [];
+
   // Nominatim bounded search — query for common POI types visible on a map.
   // We do a few focused queries in parallel to get diverse results.
   const queries = ['restaurant cafe', 'shop supermarket', 'hotel tourism'];
@@ -713,6 +721,7 @@ export async function fetchNominatimPois(
     queries.map(async (q) => {
       const { signal, cleanup } = withTimeout(undefined, NOMINATIM_TIMEOUT_MS);
       try {
+        await nominatimThrottle.wait(signal);
         const params = new URLSearchParams({
           q,
           format: 'jsonv2',
@@ -725,7 +734,7 @@ export async function fetchNominatimPois(
         const response = await fetch(
           `https://nominatim.openstreetmap.org/search?${params.toString()}`,
           {
-            headers: { 'User-Agent': 'PolarisMaps/1.0', Accept: 'application/json' },
+            headers: { 'User-Agent': APP_USER_AGENT, Accept: 'application/json' },
             signal,
           },
         );

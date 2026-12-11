@@ -23,7 +23,6 @@ jest.mock('../../src/services/diagnostics/diagnosticsLog', () => ({
 }));
 
 import { PACK_POI_SCHEMA_SQL } from '../../src/services/poi/localPoiIndex';
-import { PACK_TRANSIT_SCHEMA_SQL } from '../../src/services/transit/localTransitIndex';
 import {
   buildShardRoot,
   canonicalShardEntry,
@@ -192,17 +191,6 @@ describe('pack builder / app verifier parity', () => {
 });
 
 describe('pack schemas', () => {
-  it('transit pack schema creates the tables the importer copies from', () => {
-    const db = new DatabaseSync(':memory:');
-    db.exec(PACK_TRANSIT_SCHEMA_SQL);
-    const tables = db
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
-      .all()
-      .map((row) => row.name);
-    expect(tables).toEqual(['osm_transit_route_stops', 'osm_transit_routes', 'osm_transit_stops']);
-    db.close();
-  });
-
   it('exposes a manifest verification path for builder output', () => {
     // Signed manifests are produced by the publisher step; this asserts the
     // verifier exists as the single trust entry point for shard descriptors.

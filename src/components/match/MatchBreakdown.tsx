@@ -13,6 +13,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { MatchDomainDefinition, MatchVibeId, PlaceMatchResult } from '../../models/match';
 import { MATCH_BAND_LABELS, MIN_KNOWN_FACETS } from '../../services/match/matchScore';
+import { t } from '@/i18n';
 import { useTheme } from '../../contexts/ThemeContext';
 import { borderRadius, spacing } from '../../constants/theme';
 import { VibeSelector } from './VibeSelector';
@@ -53,21 +54,39 @@ export function MatchBreakdown({
         <Ionicons name={domain.icon as never} size={20} color={colors.primary} />
         <Text style={[styles.title, { color: colors.text }]}>
           {result.score == null
-            ? 'Not enough data yet'
-            : `${result.score}% ${MATCH_BAND_LABELS[result.band ?? 'fair'].toLowerCase()}`}
+            ? t('Not enough data yet')
+            : `${result.score}% ${t(MATCH_BAND_LABELS[result.band ?? 'fair']).toLowerCase()}`}
         </Text>
       </View>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
         {result.score == null
-          ? `A match score needs at least ${MIN_KNOWN_FACETS} of your preferences to be checkable here — ${scored.length} can be.`
-          : `${scored.length} of your ${result.facets.length} preferences could be checked against this place${
-              vibe && vibe.id !== 'everyday' ? ` for ${vibe.label.toLowerCase()}` : ''
-            }.`}
+          ? t(
+              'A match score needs at least {min} of your preferences to be checkable here — {count} can be.',
+              { min: MIN_KNOWN_FACETS, count: scored.length },
+            )
+          : vibe && vibe.id !== 'everyday'
+            ? t(
+                '{count} of your {total} preferences could be checked against this place for {vibe}.',
+                {
+                  count: scored.length,
+                  total: result.facets.length,
+                  vibe: vibe.label.toLowerCase(),
+                },
+              )
+            : t('{count} of your {total} preferences could be checked against this place.', {
+                count: scored.length,
+                total: result.facets.length,
+              })}
       </Text>
 
       {onVibeChange ? (
         <View style={styles.vibe}>
-          <VibeSelector domain={domain} vibeId={vibeId} onChange={onVibeChange} label="Occasion" />
+          <VibeSelector
+            domain={domain}
+            vibeId={vibeId}
+            onChange={onVibeChange}
+            label={t('Occasion')}
+          />
         </View>
       ) : null}
 
@@ -90,8 +109,10 @@ export function MatchBreakdown({
 
       <Text style={[styles.footnote, { color: colors.textSecondary }]}>
         {unknown.length > 0
-          ? 'Items marked with a question mark are unknown for this place, so they are left out of the score.'
-          : 'Scored from this place’s own listing data.'}
+          ? t(
+              'Items marked with a question mark are unknown for this place, so they are left out of the score.',
+            )
+          : t('Scored from this place’s own listing data.')}
       </Text>
 
       {onEditPreferences ? (
@@ -100,7 +121,7 @@ export function MatchBreakdown({
           accessibilityRole="button"
           onPress={onEditPreferences}
         >
-          Edit {domain.label.toLowerCase()} preferences
+          {t('Edit {label} preferences', { label: domain.label.toLowerCase() })}
         </Text>
       ) : null}
     </View>

@@ -6,6 +6,7 @@ import { GlassView } from '../common/GlassView';
 import { compassVisible, computeScaleBar } from '../../utils/mapChrome';
 import { formatDistance } from '../../utils/units';
 import { MAX_FONT_SCALE_CHROME } from '../../constants/a11y';
+import { t } from '@/i18n';
 
 interface MapChromeProps {
   bearing: number;
@@ -50,7 +51,7 @@ export function MapChrome({
           onPress={onReset}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Reset map orientation to north-up"
+          accessibilityLabel={t('Reset map orientation to north-up')}
         >
           <GlassView material="regular" isInteractive style={styles.compass}>
             <Ionicons

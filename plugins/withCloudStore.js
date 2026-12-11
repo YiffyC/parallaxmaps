@@ -90,7 +90,7 @@ function patchBridgingHeader() {
 }
 
 function withCloudStore(config) {
-  const bundleId = config.ios?.bundleIdentifier ?? 'com.polarismaps.app';
+  const bundleId = config.ios?.bundleIdentifier ?? 'fr.voidnode.parallaxmaps';
   const containerId = `iCloud.${bundleId}`;
 
   config = withEntitlementsPlist(config, (cfg) => {

@@ -109,7 +109,7 @@ export function parseMaxspeedSignValue(objectValue: unknown): number | null {
 
 /** Convert a limit in the sign's unit to the app's internal mph. */
 export function signLimitToMph(value: number, unit: SpeedUnit): number {
-  return unit === 'mph' ? value : value / 1.60934;
+  return unit === 'mph' ? value : value / 1.609344;
 }
 
 /** Normalize a Mapillary `/map_features` response into signs in mph. */

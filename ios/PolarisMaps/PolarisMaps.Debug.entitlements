@@ -8,7 +8,7 @@
     <true/>
     <key>com.apple.developer.associated-domains</key>
     <array>
-      <string>applinks:app.polarismaps.app</string>
+      <string>applinks:parallaxmaps.voidnode.zip</string>
     </array>
   </dict>
 </plist>

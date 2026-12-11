@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationDirectionsFeed } from './NavigationDirectionsFeed';
+import { t } from '@/i18n';
 import { useTheme } from '../../contexts/ThemeContext';
 import type { ValhallaRoute } from '../../models/route';
 import type { NextStop } from '../../utils/navigationStops';
@@ -66,7 +67,7 @@ export function CarPlayNavigationCompanion({
         nextStop={nextStop}
         onAddStop={onAddStop}
         onEnd={onEnd}
-        footerText="Turn-by-turn guidance is on CarPlay"
+        footerText={t('Turn-by-turn guidance is on CarPlay')}
         compact={split}
       />
     </View>

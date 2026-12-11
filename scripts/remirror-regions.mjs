@@ -57,7 +57,7 @@ function flag(name, fallback) {
   return value;
 }
 
-const REPO = flag('--repo', process.env.EXPO_PUBLIC_REGION_DATA_REPO ?? 'ghobs91/polaris-maps');
+const REPO = flag('--repo', process.env.EXPO_PUBLIC_REGION_DATA_REPO ?? 'YiffyC/parallaxmaps');
 const DATA_BASE = `https://github.com/${REPO}/releases/download/map-data-latest`;
 const CATALOG_SPEC =
   flag('--catalog', process.env.EXPO_PUBLIC_REGION_CATALOG_URL ?? '') ||

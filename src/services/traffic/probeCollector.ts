@@ -5,8 +5,14 @@ import { publishProbe as hyperswarmPublish, isStarted as isSwarmStarted } from '
 import { publishProbe as nostrPublish } from './nostrFallback';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useTrafficStore } from '../../stores/trafficStore';
+import { useNavigationStore } from '../../stores/navigationStore';
 import type { TrafficProbe } from '../../models/traffic';
 import { consumePublishBudget } from './publishBudget';
+import { ProbeIdRotation, TripEndpointBuffer, coarsenTimestamp } from './probePrivacy';
+import { rotateEphemeralKeys } from '../identity/ephemeralIdentity';
+import { logDiagnostic } from '../diagnostics/diagnosticsLog';
+import { PROBE_PROTOCOL_VERSION } from './probeAggregation';
+import { onDrivingPosition } from './topicManager';
 
 const PUBLISH_INTERVAL_MS = 5_000;
 /**
@@ -16,19 +22,70 @@ const PUBLISH_INTERVAL_MS = 5_000;
  */
 const NOSTR_PUBLISH_MIN_INTERVAL_MS = 30_000;
 const MIN_SPEED_MPH = 3;
-const PROBE_ID_ROTATION_MS = 60 * 60 * 1000; // 1 hour
 
 let intervalId: ReturnType<typeof setInterval> | null = null;
 let lastNostrPublishAt = 0;
+/**
+ * A probe id links probes together: renewed at each trip start, and every
+ * 2.5 km or 10 min at the next segment boundary (see ProbeIdRotation).
+ */
 let currentProbeId: Uint8Array = randomBytes(32);
-let probeIdCreatedAt: number = Date.now();
+const rotation = new ProbeIdRotation(Date.now());
 
-function getProbeId(): Uint8Array {
-  if (Date.now() - probeIdCreatedAt > PROBE_ID_ROTATION_MS) {
-    currentProbeId = randomBytes(32);
-    probeIdCreatedAt = Date.now();
+function renewIdentity(): void {
+  currentProbeId = randomBytes(32);
+  rotateEphemeralKeys('traffic');
+}
+
+function newTripIdentity(): void {
+  renewIdentity();
+  rotation.reset(Date.now());
+}
+
+/** Trip start and end stay private: see probePrivacy.ts. */
+const endpointBuffer = new TripEndpointBuffer<TrafficProbe>(
+  undefined,
+  undefined,
+  newTripIdentity,
+  (droppedAtEnd) => {
+    logDiagnostic('traffic', 'info', 'probe trip ended', {
+      tripDroppedAtEnd: droppedAtEnd,
+      ...endpointBuffer.stats,
+    });
+  },
+);
+
+/** Diagnostics/tests: what the endpoint buffer published and withheld. */
+export function getProbePrivacyStats() {
+  return { ...endpointBuffer.stats, held: endpointBuffer.heldCount };
+}
+
+/**
+ * After a renewal the first segment under the new id stays silent: an
+ * observer collecting every probe could otherwise link the old id to the new
+ * one by continuity (adjacent segment, same speed, seconds apart). Where
+ * other cars drive, the gap blurs that link; on an empty road nothing will.
+ */
+let silentSegment: string | null = null;
+
+/** The probe id for this fix, or null while the post-renewal silence lasts. */
+function getProbeId(segmentId: string, lat: number, lng: number): Uint8Array | null {
+  if (rotation.update(segmentId, lat, lng, Date.now())) {
+    renewIdentity();
+    silentSegment = segmentId;
+  }
+  if (silentSegment !== null) {
+    if (segmentId === silentSegment) return null;
+    silentSegment = null;
   }
   return currentProbeId;
+}
+
+/** Destination and stops of the guided trip, so the buffer can hide them. */
+function guidedTripEndpoints(): Array<{ lat: number; lng: number }> {
+  const nav = useNavigationStore.getState();
+  if (!nav.isNavigating || !nav.destination) return [];
+  return [nav.destination, ...nav.waypoints].map(({ lat, lng }) => ({ lat, lng }));
 }
 
 function encodeTrafficProbe(probe: TrafficProbe): string {
@@ -40,6 +97,7 @@ function encodeTrafficProbe(probe: TrafficProbe): string {
     brg: probe.bearing,
     ts: probe.timestamp,
     pid: Array.from(probe.probeId),
+    v: PROBE_PROTOCOL_VERSION,
   });
 }
 
@@ -65,6 +123,23 @@ export function selectProbeTransport(
   return swarmStarted && swarmPeerCount >= PROBE_RELAY_MIN_PEERS ? 'hyperswarm' : 'nostr';
 }
 
+async function publish(probe: TrafficProbe): Promise<void> {
+  const swarmPeerCount = useTrafficStore.getState().swarmPeerCount;
+
+  // Primary: Hyperswarm direct P2P exchange
+  if (selectProbeTransport(isSwarmStarted(), swarmPeerCount) === 'hyperswarm') {
+    hyperswarmPublish(encodeTrafficProbe(probe));
+    return;
+  }
+  // Fallback: Nostr relay broadcast, sampled and budgeted to protect
+  // donation-funded public relays.
+  const now = Date.now();
+  if (now - lastNostrPublishAt < NOSTR_PUBLISH_MIN_INTERVAL_MS) return;
+  if (!consumePublishBudget('probe', now)) return;
+  lastNostrPublishAt = now;
+  await nostrPublish(probe, probe.geohash6.slice(0, 4));
+}
+
 async function collectAndPublish(): Promise<void> {
   const perms = useSettingsStore.getState().permissions;
   if (!perms.trafficTelemetryEnabled) return;
@@ -80,32 +155,23 @@ async function collectAndPublish(): Promise<void> {
 
     const bearing = Math.round(location.coords.heading ?? 0) % 360;
     const geohash6 = geohashEncode(location.coords.latitude, location.coords.longitude, 6);
-    const geohash4 = geohash6.slice(0, 4);
+
+    onDrivingPosition(location.coords.latitude, location.coords.longitude);
+    const probeId = getProbeId(geohash6, location.coords.latitude, location.coords.longitude);
+    if (!probeId) return;
 
     const probe: TrafficProbe = {
       geohash6,
       segmentId: geohash6, // use geohash6 as segment ID until nearest-segment lookup (T042)
       speedMph: Math.round(speedMph * 10) / 10,
       bearing,
-      timestamp: Math.floor(Date.now() / 1000),
-      probeId: getProbeId(),
+      timestamp: coarsenTimestamp(Math.floor(Date.now() / 1000)),
+      probeId,
     };
 
-    const swarmPeerCount = useTrafficStore.getState().swarmPeerCount;
-
-    // Primary: Hyperswarm direct P2P exchange
-    if (selectProbeTransport(isSwarmStarted(), swarmPeerCount) === 'hyperswarm') {
-      const probeJson = encodeTrafficProbe(probe);
-      hyperswarmPublish(probeJson);
-    } else {
-      // Fallback: Nostr relay broadcast, sampled and budgeted to protect
-      // donation-funded public relays.
-      const now = Date.now();
-      if (now - lastNostrPublishAt < NOSTR_PUBLISH_MIN_INTERVAL_MS) return;
-      if (!consumePublishBudget('probe', now)) return;
-      lastNostrPublishAt = now;
-      await nostrPublish(probe, geohash4);
-    }
+    endpointBuffer.setEndpoints(guidedTripEndpoints());
+    const ready = endpointBuffer.push(probe, location.coords.latitude, location.coords.longitude);
+    for (const released of ready) await publish(released);
   } catch {
     // location unavailable or publish failed — silently skip
   }
@@ -117,6 +183,8 @@ export function startProbeCollector(): void {
 }
 
 export function stopProbeCollector(): void {
+  // Whatever is still held is the approach to where the user stopped.
+  endpointBuffer.reset();
   if (intervalId) {
     clearInterval(intervalId);
     intervalId = null;

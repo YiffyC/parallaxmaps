@@ -6,6 +6,8 @@
  * consumers should use this so keystroke handling stays consistent.
  */
 
+import { favoriteMatches } from '../services/search/favoriteMatches';
+import { getFavorites } from '../services/favorites/favoritesService';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createSearchSession,
@@ -135,6 +137,9 @@ export function usePlaceSearch(options: UsePlaceSearchOptions): UsePlaceSearchRe
   if (sessionRef.current === null) {
     sessionRef.current = createSearchSession({
       getContext: () => optionsRef.current.getContext(),
+      // The user's matching favorites always come first.
+      getPinned: (query, context) =>
+        favoriteMatches(query, getFavorites(), context.userLocation ?? context),
       debounceMs: optionsRef.current.debounceMs,
       limit: optionsRef.current.limit,
       localFirst: optionsRef.current.localFirst,

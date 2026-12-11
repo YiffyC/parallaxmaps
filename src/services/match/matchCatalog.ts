@@ -19,6 +19,7 @@ import type {
   MatchDomainId,
 } from '../../models/match';
 import { BAR_CUISINE_OPTIONS, CAFE_CUISINE_OPTIONS, CUISINE_OPTIONS } from './cuisines';
+import { t } from '../../i18n';
 
 export const EVERYDAY_VIBE: MatchVibeDefinition = {
   id: 'everyday',
@@ -398,6 +399,38 @@ export const MATCH_DOMAINS: MatchDomainDefinition[] = [
   PARK,
   GROCERY,
 ];
+
+/**
+ * Translates every user-facing string of the catalog in place, once. The app
+ * language is fixed for a launch, and `t` returns its input when there is no
+ * translation, so running it on an already-translated string changes nothing
+ * (options shared between facets are visited more than once).
+ */
+function localizeCatalog(domains: MatchDomainDefinition[]): void {
+  const vibes = new Set<MatchVibeDefinition>([EVERYDAY_VIBE]);
+  for (const domain of domains) {
+    domain.label = t(domain.label);
+    domain.description = t(domain.description);
+    for (const vibe of domain.vibes ?? []) vibes.add(vibe);
+    for (const facet of domain.facets) {
+      facet.label = t(facet.label);
+      facet.question = t(facet.question);
+      for (const option of facet.options) {
+        option.label = t(option.label);
+        if (option.hint) option.hint = t(option.hint);
+      }
+    }
+  }
+  for (const vibe of vibes) {
+    vibe.label = t(vibe.label);
+    vibe.tagline = t(vibe.tagline);
+  }
+  for (const option of [...CUISINE_OPTIONS, ...BAR_CUISINE_OPTIONS, ...CAFE_CUISINE_OPTIONS]) {
+    option.label = t(option.label);
+  }
+}
+
+localizeCatalog(MATCH_DOMAINS);
 
 const DOMAIN_BY_ID = new Map<MatchDomainId, MatchDomainDefinition>(
   MATCH_DOMAINS.map((domain) => [domain.id, domain]),

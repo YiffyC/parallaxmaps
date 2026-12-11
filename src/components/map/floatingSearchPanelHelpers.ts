@@ -53,16 +53,12 @@ export function isSameDestination(result: GeocodingResult | null, dest: Directio
 
 /**
  * Adapt a geocoding result to the shared `SearchResultRow` model. Distance is
- * left at 0 (unknown for these results) so the row omits it, and the transit
- * station variant is preserved via the `railway`/`station` tags.
+ * left at 0 (unknown for these results) so the row omits it.
  */
 export function geocodingResultToSearchResult(result: GeocodingResult): UnifiedSearchResult {
   const { entry, poi, rank } = result;
-  const isStation = entry.type === 'station';
   const street = [entry.housenumber, entry.street].filter(Boolean).join(' ');
-  const subtitle = isStation
-    ? 'Transit Station'
-    : [street, entry.city, entry.state, entry.country].filter(Boolean).join(', ');
+  const subtitle = [street, entry.city, entry.state, entry.country].filter(Boolean).join(', ');
 
   return {
     name: entry.text,
@@ -70,8 +66,8 @@ export function geocodingResultToSearchResult(result: GeocodingResult): UnifiedS
     lat: entry.lat,
     lng: entry.lng,
     type: poi ? 'poi' : entry.type === 'address' ? 'address' : 'place',
-    osmType: poi?.type ?? (isStation ? 'railway' : undefined),
-    osmSubtype: poi?.subtype ?? (isStation ? 'station' : undefined),
+    osmType: poi?.type,
+    osmSubtype: poi?.subtype,
     score: rank,
     distanceKm: 0,
     poi,
@@ -249,12 +245,12 @@ export function boundsForPois(mapPois: OsmPoi[]): {
 /**
  * Apply the user's filter/sort view to the merged result rows.
  *
- * The floating panel builds its list from its own merge (stations, MapKit
- * nearby rows and ranked hits), which bypasses `usePlaceSearch`'s filtered
+ * The floating panel builds its list from its own merge (MapKit nearby rows
+ * and ranked hits), which bypasses `usePlaceSearch`'s filtered
  * view. Without this the filter sheet and sort option were cosmetic there:
  * only the category filter reached the search, through source gating.
  *
- * Rows without a ranked payload (transit stations, MapKit fills) are scored as
+ * Rows without a ranked payload (MapKit fills) are scored as
  * "unknown" for rating/price and get a real distance so distance sorting and
  * the max-distance filter still work for them.
  */
@@ -280,27 +276,6 @@ export function applySearchView(
   return sortResults(applyFilters(filterables, filters), sort).map(
     (filterable) => byFilterable.get(filterable)!,
   );
-}
-
-/**
- * Keep auxiliary transit-station rows pinned to the top of a relevance list.
- *
- * The panel fetches transit stops separately (`searchOtpStops`): they are
- * ranked exact-name first, then prefix, then distance, and are held ahead of
- * the place rows. The filter/sort pass then re-sorts the merged list by score,
- * and those rows have no ranked payload of their own, so their priority has to
- * be re-applied afterwards. An explicit distance/rating sort is left alone —
- * there the user overrode relevance.
- */
-export function prioritizeTransitStations(
-  rows: GeocodingResult[],
-  sort: SortOption,
-): GeocodingResult[] {
-  if (sort !== 'relevance') return rows;
-  const stations = rows.filter((row) => row.entry.type === 'station');
-  if (stations.length === 0 || stations.length === rows.length) return rows;
-  const stationIds = new Set(stations.map((row) => row.entry.id));
-  return [...stations, ...rows.filter((row) => !stationIds.has(row.entry.id))];
 }
 
 /**

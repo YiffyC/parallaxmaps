@@ -18,6 +18,7 @@ import {
   hasCompletedConsent,
   type ConsentChoices,
 } from '@/services/identity/consent';
+import { t } from '@/i18n';
 
 interface OnboardingFlowProps {
   /**
@@ -190,26 +191,26 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
             <View style={styles.heroIcon}>
               <MaterialCommunityIcons name="compass-outline" size={40} color={colors.primary} />
             </View>
-            <Text style={styles.title}>Welcome to Polaris</Text>
-            <Text style={styles.lead}>The map that belongs to everyone.</Text>
+            <Text style={styles.title}>{t('Welcome to Parallax')}</Text>
+            <Text style={styles.lead}>{t('The map that belongs to everyone.')}</Text>
             <View style={styles.featureList}>
               <FeatureRow
                 icon="map-marker-path"
-                title="Navigate anywhere"
-                description="Turn-by-turn directions, online or offline."
+                title={t('Navigate anywhere')}
+                description={t('Turn-by-turn directions, online or offline.')}
               />
               <FeatureRow
                 icon="traffic-light"
-                title="Live traffic, together"
-                description="Nearby drivers share anonymous speeds."
+                title={t('Live traffic, together')}
+                description={t('Nearby drivers share anonymous speeds.')}
               />
               <FeatureRow
                 icon="shield-check-outline"
-                title="No account. No ads."
-                description="Your data stays yours."
+                title={t('No account. No ads.')}
+                description={t('Your data stays yours.')}
               />
             </View>
-            <Button title="Get started" onPress={() => setStep(1)} />
+            <Button title={t('Get started')} onPress={() => setStep(1)} />
           </GlassView>
         )}
 
@@ -219,7 +220,7 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
             <View style={styles.heroIcon}>
               <MaterialCommunityIcons name="tune-variant" size={40} color={colors.primary} />
             </View>
-            <Text style={styles.title}>You're in control</Text>
+            <Text style={styles.title}>{t("You're in control")}</Text>
             <Text style={styles.lead}>
               These are on to give you the full experience. Turn off anything you'd rather keep
               private.
@@ -227,35 +228,35 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
             <View style={styles.toggleList}>
               <ConsentToggle
                 icon="crosshairs-gps"
-                label="Location for Navigation"
-                description="Center the map and guide your trips."
+                label={t('Location for Navigation')}
+                description={t('Center the map and guide your trips.')}
                 value={consent.locationEnabled}
                 onToggle={(v) => updateConsent('locationEnabled', v)}
               />
               <ConsentToggle
                 icon="traffic-light"
-                label="Traffic Telemetry"
-                description="Share anonymous speeds to show live traffic."
+                label={t('Traffic Telemetry')}
+                description={t('Share anonymous speeds to show live traffic.')}
                 value={consent.trafficTelemetryEnabled}
                 onToggle={(v) => updateConsent('trafficTelemetryEnabled', v)}
               />
               <ConsentToggle
                 icon="map-marker-plus"
-                label="Place Contributions"
-                description="Add places, reviews, and corrections."
+                label={t('Place Contributions')}
+                description={t('Add places, reviews, and corrections.')}
                 value={consent.poiContributionsEnabled}
                 onToggle={(v) => updateConsent('poiContributionsEnabled', v)}
               />
               <ConsentToggle
                 icon="camera-outline"
-                label="Street Imagery"
-                description="Share photos with faces and plates blurred."
+                label={t('Street Imagery')}
+                description={t('Share photos with faces and plates blurred.')}
                 value={consent.imagerySharingEnabled}
                 onToggle={(v) => updateConsent('imagerySharingEnabled', v)}
               />
             </View>
-            <Button title="Continue" onPress={submitConsent} />
-            <Text style={styles.hint}>Change any of these anytime in Settings.</Text>
+            <Button title={t('Continue')} onPress={submitConsent} />
+            <Text style={styles.hint}>{t('Change any of these anytime in Settings.')}</Text>
           </GlassView>
         )}
 
@@ -265,18 +266,20 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
             <View style={styles.heroIcon}>
               <MaterialCommunityIcons name="download-outline" size={40} color={colors.primary} />
             </View>
-            <Text style={styles.title}>Take the map with you</Text>
+            <Text style={styles.title}>{t('Take the map with you')}</Text>
             <Text style={styles.lead}>
-              Download your area once, then navigate and search without a signal.
+              {t('Download your area once, then navigate and search without a signal.')}
             </Text>
             <Text style={styles.body}>
               Map tiles, routing, and local search — ready before you lose signal. Download a region
               anytime from Profile → Manage Regions.
             </Text>
             {locationGranted && (
-              <Text style={styles.hint}>We found you — nearby regions are suggested first.</Text>
+              <Text style={styles.hint}>
+                {t('We found you — nearby regions are suggested first.')}
+              </Text>
             )}
-            <Button title="Continue" onPress={afterRegions} />
+            <Button title={t('Continue')} onPress={afterRegions} />
           </GlassView>
         )}
 
@@ -290,8 +293,10 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
                 color={colors.primary}
               />
             </View>
-            <Text style={styles.title}>Keep your saved places</Text>
-            <Text style={styles.lead}>Bring your Google Maps places and reviews with you.</Text>
+            <Text style={styles.title}>{t('Keep your saved places')}</Text>
+            <Text style={styles.lead}>
+              {t('Bring your Google Maps places and reviews with you.')}
+            </Text>
             <View style={styles.stepList}>
               {TAKEOUT_ONBOARDING_STEPS.map((item, i) => (
                 <View key={i} style={styles.stepRow}>
@@ -302,9 +307,11 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
                 </View>
               ))}
             </View>
-            <Text style={styles.hint}>Google usually emails your export within a few hours.</Text>
-            <Button title="Remind me tomorrow" onPress={remindMeLater} />
-            <Button title="Maybe later" onPress={remindMeLater} variant="ghost" />
+            <Text style={styles.hint}>
+              {t('Google usually emails your export within a few hours.')}
+            </Text>
+            <Button title={t('Remind me tomorrow')} onPress={remindMeLater} />
+            <Button title={t('Maybe later')} onPress={remindMeLater} variant="ghost" />
           </GlassView>
         )}
 
@@ -313,8 +320,8 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
             {isFirstRun && <StepProgress step={step} />}
             <MatchPreferencesStep />
             <View style={styles.matchActions}>
-              <Button title="Done" onPress={finishMatchStep} />
-              <Button title="Skip for now" onPress={finishMatchStep} variant="ghost" />
+              <Button title={t('Done')} onPress={finishMatchStep} />
+              <Button title={t('Skip for now')} onPress={finishMatchStep} variant="ghost" />
             </View>
           </GlassView>
         )}

@@ -15,6 +15,7 @@ import { useDomainVibe, useMatchPreferenceStore } from '../../stores/matchPrefer
 import { useTheme } from '../../contexts/ThemeContext';
 import { borderRadius, spacing } from '../../constants/theme';
 import { VibeSelector } from './VibeSelector';
+import { t } from '@/i18n';
 
 export interface PreferenceEditorProps {
   domainId: MatchDomainId;
@@ -141,7 +142,7 @@ export function PreferenceEditor({
             domain={domain}
             vibeId={activeScope}
             onChange={handleScopeChange}
-            label="Vibe"
+            label={t('Vibe')}
           />
         </View>
       ) : null}
@@ -153,7 +154,7 @@ export function PreferenceEditor({
           style={[styles.copyRow, { backgroundColor: 'rgba(118,118,128,0.10)' }]}
         >
           <Text style={[styles.copyLabel, { color: colors.primary }]}>
-            Use my everyday {domain.label.toLowerCase()} preferences
+            {t('Use my everyday {label} preferences', { label: domain.label.toLowerCase() })}
           </Text>
         </Pressable>
       ) : null}

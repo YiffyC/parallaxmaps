@@ -1,23 +1,25 @@
 {
   "expo": {
-    "name": "Polaris Maps",
+    "name": "Parallax Maps",
     "slug": "polaris-maps",
-    "version": "1.0",
+    "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
-    "scheme": ["polaris-maps", "app.polarismaps.app"],
+    "scheme": "polaris-maps",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.polarismaps.app",
+      "bundleIdentifier": "fr.voidnode.parallaxmaps",
+      "appleTeamId": "KCPG52YBJB",
       "icon": "./assets/AppIcon.icon",
       "infoPlist": {
+        "CFBundleLocalizations": ["en", "fr"],
         "UIBackgroundModes": ["location", "audio"],
-        "NSLocationWhenInUseUsageDescription": "Polaris Maps needs your location to show your position on the map and provide turn-by-turn navigation directions.",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Polaris Maps uses your location in the background to keep turn-by-turn guidance running while the app is closed or your screen is locked, and to contribute anonymous traffic data to the P2P network.",
-        "NSCameraUsageDescription": "Polaris Maps uses the camera to voluntarily capture street-level imagery during navigation for upload to Panoramax or Mapillary.",
-        "NSPhotoLibraryUsageDescription": "Polaris Maps needs access to your photo library to save and share maps, routes, and locations.",
-        "NSSpeechRecognitionUsageDescription": "Polaris Maps uses speech recognition to enable voice commands for hands-free navigation.",
+        "NSLocationWhenInUseUsageDescription": "Parallax Maps needs your location to show your position on the map and provide turn-by-turn navigation directions.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Parallax Maps uses your location in the background to keep turn-by-turn guidance running while the app is closed or your screen is locked, and to contribute anonymous traffic data to the P2P network.",
+        "NSCameraUsageDescription": "Parallax Maps uses the camera to voluntarily capture street-level imagery during navigation for upload to Panoramax or Mapillary.",
+        "NSPhotoLibraryUsageDescription": "Parallax Maps needs access to your photo library to save and share maps, routes, and locations.",
+        "NSSpeechRecognitionUsageDescription": "Parallax Maps uses speech recognition to enable voice commands for hands-free navigation.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -49,19 +51,20 @@
       "./plugins/withBareAddons",
       "./plugins/withMapAccessibility",
       "./plugins/withTileServer",
+      "./plugins/withNetworkGate",
       "@maplibre/maplibre-react-native",
       "expo-router",
       "expo-secure-store",
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Polaris Maps uses your location in the background to contribute anonymous traffic data."
+          "locationAlwaysAndWhenInUsePermission": "Parallax Maps uses your location in the background to contribute anonymous traffic data."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Polaris Maps uses the camera to capture street-level imagery."
+          "cameraPermission": "Parallax Maps uses the camera to capture street-level imagery."
         }
       ],
       "expo-sqlite",
@@ -78,9 +81,13 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/splash-icon-light.png",
           "resizeMode": "contain",
-          "backgroundColor": "#171A21"
+          "backgroundColor": "#FFFFFF",
+          "dark": {
+            "image": "./assets/images/splash-icon.png",
+            "backgroundColor": "#171A21"
+          }
         }
       ],
       "expo-image",

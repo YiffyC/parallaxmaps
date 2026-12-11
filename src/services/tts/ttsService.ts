@@ -7,18 +7,24 @@
  * - Respects both the global voice setting and the in-navigation mute.
  * - Advance-distance prompt ladder (far → mid → near → now), deduped per maneuver.
  * - No-ops gracefully on Web (expo-speech works on native only).
- * - Respects the user's device locale for voice selection.
+ * - Respects the user's device locale, and speaks with the most natural voice
+ *   installed for it (see `voiceSelection.ts`).
  */
 
-import { speak, stop, isSpeakingAsync } from 'expo-speech';
+import { getAvailableVoicesAsync, speak, stop, isSpeakingAsync } from 'expo-speech';
+import { setVoicePromptActive } from '../../native/carplay';
 import { Platform } from 'react-native';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useNavigationStore } from '../../stores/navigationStore';
 import { formatDistance } from '../../utils/units';
 import { VoiceAnnouncementTracker, announcementText, type Announcement } from './voiceGuidance';
+import { t } from '../../i18n';
+import { pickBestVoice, voiceTier, type SpeechVoice } from './voiceSelection';
 
 /** The spoken text for the most recently queued prompt. Used to avoid duplicate prompts. */
 let lastSpokenText: string | null = null;
+/** Id of the latest prompt; only its end releases the ducked audio session. */
+let currentPromptId = 0;
 /** The most recent maneuver announcement, for the in-navigation repeat control. */
 let lastAnnouncementText: string | null = null;
 
@@ -34,6 +40,42 @@ function getSpeechLocale(): string {
   } catch {
     return 'en-US';
   }
+}
+
+/** Best installed voice per locale; cleared at each navigation start. */
+const voiceByLocale = new Map<string, Promise<SpeechVoice | null>>();
+
+/**
+ * The most natural installed voice for `locale` (Premium > Enhanced > compact),
+ * or null to let the system choose. Never rejects.
+ */
+export function resolveGuidanceVoice(locale: string): Promise<SpeechVoice | null> {
+  let pending = voiceByLocale.get(locale);
+  if (!pending) {
+    // Wrapped so a synchronous throw from the native module also lands in catch.
+    pending = Promise.resolve()
+      .then(() => getAvailableVoicesAsync())
+      .then((voices) => {
+        const voice = pickBestVoice(voices ?? [], locale);
+        console.log(
+          `[TTS] guidance voice for ${locale}: ${voice ? `${voice.identifier} (tier ${voiceTier(voice)})` : 'system default'}`,
+        );
+        return voice;
+      })
+      .catch(() => null);
+    voiceByLocale.set(locale, pending);
+  }
+  return pending;
+}
+
+/** The voice guidance will use on this device (for the settings row). */
+export function currentGuidanceVoice(): Promise<SpeechVoice | null> {
+  return resolveGuidanceVoice(getSpeechLocale());
+}
+
+/** Forget the chosen voices, e.g. after the user downloaded a new one. */
+export function refreshGuidanceVoice(): void {
+  voiceByLocale.clear();
 }
 
 /** True when guidance is enabled globally and not muted for this trip. */
@@ -65,16 +107,27 @@ export function speakInstruction(text: string, language?: string): void {
 
   const locale = language ?? getSpeechLocale();
 
-  stop()
-    .then(() => {
+  Promise.all([stop(), resolveGuidanceVoice(locale)])
+    .then(([, voice]) => {
+      // Duck the music for this prompt only. A prompt that interrupts another
+      // must not let the first one's stop callback bring the music back up.
+      const promptId = ++currentPromptId;
+      const release = () => {
+        if (promptId === currentPromptId) setVoicePromptActive(false);
+      };
+      setVoicePromptActive(true);
       speak(trimmed, {
-        language: locale,
+        language: voice?.language ?? locale,
+        ...(voice ? { voice: voice.identifier } : {}),
         rate: 0.9, // Slightly slower than default for clarity while driving
         onDone: () => {
           lastSpokenText = null;
+          release();
         },
+        onStopped: release,
         onError: () => {
           lastSpokenText = null;
+          release();
         },
       });
     })
@@ -113,26 +166,34 @@ export function repeatLastAnnouncement(): void {
 /** Announce the start of a navigation session and reset the prompt ladder. */
 export function announceNavigationStart(destinationName?: string): void {
   resetAnnouncements();
+  // Pick up a voice downloaded since the last trip.
+  voiceByLocale.clear();
   lastSpokenText = null;
   speakInstruction(
-    destinationName ? `Starting navigation to ${destinationName}` : 'Starting navigation',
+    destinationName
+      ? t('Starting navigation to {name}', { name: destinationName })
+      : t('Starting navigation'),
   );
 }
 
 /** Announce that the vehicle has left the route and is rerouting. */
 export function announceOffRoute(): void {
-  speakInstruction('Off route. Rerouting.');
+  speakInstruction(t('Off route. Rerouting.'));
 }
 
 /** Announce that a new route is ready, and reset the ladder for the new maneuvers. */
 export function announceRerouted(): void {
   resetAnnouncements();
-  speakInstruction('Rerouted. Continue to the next turn.');
+  speakInstruction(t('Rerouted. Continue to the next turn.'));
 }
 
 /** Announce arrival at the destination. */
 export function announceArrival(destinationName?: string): void {
-  speakInstruction(destinationName ? `You have arrived at ${destinationName}` : 'You have arrived');
+  speakInstruction(
+    destinationName
+      ? t('You have arrived at {name}', { name: destinationName })
+      : t('You have arrived'),
+  );
 }
 
 /** Clear per-maneuver prompt state (call on reroute or new route). */

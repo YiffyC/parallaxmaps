@@ -58,9 +58,12 @@ let trackingActive = false;
 // Dead-reckoning anchor state (moved from NavigationScreen refs so headless
 // background location tasks can drive the same pipeline).
 let drAnchor: DrAnchor | null = null;
+let previousSpeedFix: { position: [number, number]; time: number; accuracy: number } | null = null;
 let gpsSegmentIndex = 0;
 // Counter for consecutive off-route GPS readings; triggers reroute after threshold.
 let offRouteCount = 0;
+/** Fix time (ms) of the first reading of the current off-route run, or null. */
+let offRouteSinceMs: number | null = null;
 // Prevents overlapping reroute requests.
 let reroutingFix = false;
 // Latest GPS fix received while a reroute is in flight. The old code dropped
@@ -83,6 +86,12 @@ const REROUTE_BASE_BACKOFF_MS = 5000;
 const REROUTE_MAX_BACKOFF_MS = 30000;
 
 /** GPS course is only trusted above walking speed (m/s). */
+/**
+ * How long a run of off-route readings must last before it triggers a reroute
+ * (on top of OFF_ROUTE_CONSECUTIVE_COUNT readings beyond the threshold).
+ */
+export const OFF_ROUTE_MIN_DURATION_MS = 5_000;
+
 export const WRONG_WAY_MIN_SPEED_MPS = 3;
 /** Heading vs route-bearing mismatch that counts as opposite direction. */
 export const WRONG_WAY_HEADING_THRESHOLD_DEG = 120;
@@ -117,6 +126,7 @@ export function startTracking(route: ValhallaRoute): void {
   activeRouteSummaryDurationSeconds = route.summary.durationSeconds;
   trackingActive = true;
   offRouteCount = 0;
+  offRouteSinceMs = null;
   reroutingFix = false;
   latestFixWhileRerouting = null;
   wrongWayCount = 0;
@@ -137,8 +147,10 @@ export function stopTracking(): void {
   activeRouteSummaryDistanceMeters = 0;
   activeRouteSummaryDurationSeconds = 0;
   drAnchor = null;
+  previousSpeedFix = null;
   gpsSegmentIndex = 0;
   offRouteCount = 0;
+  offRouteSinceMs = null;
   reroutingFix = false;
   latestFixWhileRerouting = null;
   wrongWayCount = 0;
@@ -271,12 +283,31 @@ export function processFix(location: LocationObject, opts?: ProcessFixOptions): 
   // of whichever loop is a few metres closer. An unknown/slow course is left
   // out so the snap stays purely geometric.
   const rawSpeed = location.coords.speed ?? -1;
+  const hasMeasuredSpeed = Number.isFinite(rawSpeed) && rawSpeed >= 0;
+  const fixTime = location.timestamp;
+  const accuracy = location.coords.accuracy ?? Infinity;
+  const previous = previousSpeedFix;
+  if (Number.isFinite(fixTime) && fixTime > (previous?.time ?? 0)) {
+    previousSpeedFix = { position: gpsPos, time: fixTime, accuracy };
+  }
+  let speedMps = hasMeasuredSpeed ? rawSpeed : 0;
+  if (!hasMeasuredSpeed && previous && accuracy >= 0 && previous.accuracy >= 0) {
+    const elapsed = (fixTime - previous.time) / 1000;
+    if (elapsed >= 0.5 && elapsed <= 5 && Math.max(accuracy, previous.accuracy) <= 20) {
+      const distance = haversineMeters(previous.position, gpsPos);
+      if (distance > accuracy + previous.accuracy) speedMps = distance / elapsed;
+    }
+  }
+  // Bound dead reckoning and the displayed speed to plausible road speeds.
+  speedMps = Math.min(speedMps, 55);
   const rawHeading = location.coords.heading;
   const headingValid =
     rawHeading != null && Number.isFinite(rawHeading) && rawHeading >= 0 && rawHeading <= 360;
   const movingFast = rawSpeed >= WRONG_WAY_MIN_SPEED_MPS;
   const trustedHeading = movingFast && headingValid ? rawHeading! : undefined;
-  lastGpsSpeedMps = rawSpeed >= 0 ? rawSpeed : 0;
+  // An invalid fix (-1, common while accelerating) falls back to the
+  // position-derived estimate instead of dropping the speedometer to 0.
+  lastGpsSpeedMps = hasMeasuredSpeed ? Math.min(rawSpeed, 55) : speedMps;
   lastGpsHeading = trustedHeading ?? null;
 
   // Publish the raw fix before snapping. Street-imagery capture needs the
@@ -366,15 +397,27 @@ export function processFix(location: LocationObject, opts?: ProcessFixOptions): 
     rawAccuracy == null ||
     !Number.isFinite(rawAccuracy) ||
     rawAccuracy <= OFF_ROUTE_MAX_ACCURACY_METERS;
+  const fixTimeMs = Number.isFinite(location.timestamp) ? location.timestamp : Date.now();
   if (distFromRoute > OFF_ROUTE_THRESHOLD_METERS) {
-    if (accuracyTrustworthy) offRouteCount++;
+    if (accuracyTrustworthy) {
+      if (offRouteCount === 0) offRouteSinceMs = fixTimeMs;
+      offRouteCount++;
+    }
   } else {
     offRouteCount = 0;
+    offRouteSinceMs = null;
+    offRouteSinceMs = null;
   }
 
   const store = useNavigationStore.getState();
   const backoffElapsed = Date.now() >= nextRerouteAllowedAt;
-  const offRouteReading = isOffRoute(distFromRoute, offRouteCount);
+  // "Magnetic" route: a brief excursion (GPS drift, a lane change, cutting a
+  // bend) must also last OFF_ROUTE_MIN_DURATION_MS before it counts, so a fast
+  // 1 Hz stream does not reroute after three fixes spanning only two seconds.
+  const offRouteReading =
+    isOffRoute(distFromRoute, offRouteCount) &&
+    offRouteSinceMs !== null &&
+    fixTimeMs - offRouteSinceMs >= OFF_ROUTE_MIN_DURATION_MS;
   const wrongWayReading = wrongWayCount >= WRONG_WAY_CONSECUTIVE_COUNT;
   const needsReroute = (offRouteReading || wrongWayReading) && backoffElapsed;
 
@@ -474,6 +517,8 @@ export function processFix(location: LocationObject, opts?: ProcessFixOptions): 
           };
           gpsSegmentIndex = anchorSnap.segmentIndex;
           offRouteCount = 0;
+          offRouteSinceMs = null;
+          offRouteSinceMs = null;
           rerouteFailureCount = 0;
           nextRerouteAllowedAt = 0;
         } else if (navStore.isNavigating) {
@@ -486,6 +531,7 @@ export function processFix(location: LocationObject, opts?: ProcessFixOptions): 
           navStore.setRerouting(false);
           navStore.setDeviated(true);
           offRouteCount = Math.max(offRouteCount, OFF_ROUTE_CONSECUTIVE_COUNT);
+          offRouteSinceMs = Number.NEGATIVE_INFINITY;
           rerouteFailureCount += 1;
           nextRerouteAllowedAt =
             Date.now() +
@@ -495,6 +541,8 @@ export function processFix(location: LocationObject, opts?: ProcessFixOptions): 
             );
         } else {
           offRouteCount = 0;
+          offRouteSinceMs = null;
+          offRouteSinceMs = null;
           rerouteFailureCount = 0;
           nextRerouteAllowedAt = 0;
         }
@@ -522,17 +570,6 @@ export function processFix(location: LocationObject, opts?: ProcessFixOptions): 
     // Fall through (no early return): keep the DR anchor, ETA, and step
     // advancement live using the current fix while the reroute flies.
   }
-
-  // Prefer the GPS speed field; fall back to estimating from distance/time delta.
-  let speedMps = (location.coords.speed ?? -1) >= 0 ? location.coords.speed! : 0;
-  if (speedMps <= 0 && drAnchor) {
-    const dt = (now - drAnchor.time) / 1000;
-    if (dt > 0.1) {
-      speedMps = haversineMeters(drAnchor.pos, snapped) / dt;
-    }
-  }
-  // Clamp to reasonable road speed (0–55 m/s ≈ 200 km/h)
-  speedMps = Math.min(Math.max(speedMps, 0), 55);
 
   // Never move the marker backwards — unless the user is CONFIRMED to be
   // driving the wrong way. In that case the GPS-snapped position legitimately

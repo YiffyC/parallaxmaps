@@ -19,8 +19,6 @@ function destinationName(dest: { name?: string } | null, costing: CostingModel):
       return 'Destination';
     case 'bicycle':
       return 'Destination';
-    case 'transit':
-      return 'Destination';
     default:
       return 'Destination';
   }

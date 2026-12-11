@@ -1,0 +1,32 @@
+# Automatic versioning from Conventional Commits.
+#
+# On every push to main, release-please keeps a "chore(main): release x.y.z"
+# PR up to date: it bumps package.json + app.json (expo.version) and writes
+# CHANGELOG.md. Merging that PR tags vX.Y.Z and creates the GitHub release.
+# feat → minor, fix → patch, `feat!`/BREAKING CHANGE → major.
+#
+# The iOS marketing version (Info.plist, MARKETING_VERSION) is synced from
+# app.json by `pnpm version:sync`, which Fastlane runs before every build. The
+# build number comes from App Store Connect (scripts/next-build-number.mjs).
+#
+# Needs: Settings → Actions → General → "Allow GitHub Actions to create and
+# approve pull requests".
+
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

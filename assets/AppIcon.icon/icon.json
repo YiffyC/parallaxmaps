@@ -1,100 +1,192 @@
 {
-  "fill" : {
-    "automatic-gradient" : "display-p3:0.00000,0.00000,0.00000,1.00000"
-  },
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "display-p3:1.00000,1.00000,1.00000,1.00000",
+          "srgb:0.77255,0.84706,0.91765,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "display-p3:0.15686,0.27843,0.38431,1.00000",
+          "srgb:0.03137,0.05098,0.08627,1.00000"
+        ]
+      }
+    }
+  ],
   "groups" : [
     {
+      "hidden" : true,
       "layers" : [
         {
-          "image-name" : "06_marker_top_left.svg",
-          "name" : "06_marker_top_left",
-          "opacity-specializations" : [
-            {
-              "appearance" : "dark",
-              "value" : 1
-            }
-          ],
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
-              -76,
-              -76
-            ]
-          }
+          "image-name" : "Symbol.svg",
+          "name" : "Symbol"
         },
         {
-          "image-name" : "07_marker_top_right.svg",
-          "name" : "07_marker_top_right",
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
-              76,
-              -76
-            ]
-          }
+          "image-name" : "AppIcon.svg",
+          "name" : "AppIcon"
         },
         {
-          "image-name" : "08_marker_bottom_left.svg",
-          "name" : "08_marker_bottom_left",
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
-              -89.4765625,
-              66.890625
-            ]
-          }
-        },
-        {
-          "image-name" : "09_marker_bottom_right.svg",
-          "name" : "09_marker_bottom_right",
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
-              110.5,
-              57.421875
-            ]
-          }
-        },
-        {
-          "image-name" : "04_compass_star.svg",
-          "name" : "04_compass_star",
-          "opacity-specializations" : [
-            {
-              "appearance" : "dark",
-              "value" : 1
-            }
-          ]
-        },
-        {
-          "image-name" : "04b_compass_understar.svg",
-          "name" : "04b_compass_understar",
-          "position" : {
-            "scale" : 1.15,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
-        },
-        {
-          "image-name" : "03_compass_ring.svg",
-          "name" : "03_compass_ring",
-          "position" : {
-            "scale" : 1.1800000000000002,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
+          "image-name" : "AppIcon-1024.png",
+          "name" : "AppIcon-1024"
         }
       ],
+      "name" : "Monochrome",
       "shadow" : {
         "kind" : "neutral",
         "opacity" : 0.5
       },
       "translucency" : {
         "enabled" : true,
-        "value" : 0.5
+        "value" : 0.3
+      }
+    },
+    {
+      "hidden" : true,
+      "layers" : [
+        {
+          "image-name" : "Symbol 2.svg",
+          "name" : "Symbol 2"
+        },
+        {
+          "image-name" : "AppIcon 2.svg",
+          "name" : "AppIcon 2"
+        },
+        {
+          "image-name" : "AppIcon-1024 2.png",
+          "name" : "AppIcon-1024 2"
+        }
+      ],
+      "name" : "Light",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    },
+    {
+      "hidden" : false,
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "solid" : "srgb:0.06667,0.10588,0.16078,1.00000"
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
+          "glass" : true,
+          "hidden" : false,
+          "image-name" : "04-Central-Point.svg",
+          "name" : "04-Central-Point"
+        },
+        {
+          "blend-mode" : "normal",
+          "fill-specializations" : [
+            {
+              "value" : {
+                "solid" : "srgb:0.14118,0.41569,0.60784,1.00000"
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:0.50588,0.77255,0.93725,1.00000"
+              }
+            }
+          ],
+          "glass" : true,
+          "hidden" : false,
+          "image-name" : "03-Community.png",
+          "name" : "03-Community"
+        },
+        {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "solid" : "srgb:0.14118,0.41569,0.60784,1.00000"
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:0.50588,0.77255,0.93725,1.00000"
+              }
+            }
+          ],
+          "image-name" : "02-Triangulation.png",
+          "name" : "02-Triangulation"
+        },
+        {
+          "hidden" : true,
+          "image-name" : "01-Orbit.svg",
+          "name" : "01-Orbit"
+        },
+        {
+          "hidden" : true,
+          "image-name" : "01-Orbit 2.png",
+          "name" : "01-Orbit 2"
+        },
+        {
+          "hidden" : true,
+          "image-name" : "01-Orbit 3.png",
+          "name" : "01-Orbit 3"
+        },
+        {
+          "fill" : {
+            "solid" : "srgb:0.44314,0.52549,0.64314,1.00000"
+          },
+          "image-name" : "01-Orbit.png",
+          "name" : "01-Orbit"
+        }
+      ],
+      "name" : "Layers",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
+      }
+    },
+    {
+      "hidden" : true,
+      "layers" : [
+        {
+          "image-name" : "Symbol 3.svg",
+          "name" : "Symbol 3"
+        },
+        {
+          "image-name" : "AppIcon 3.svg",
+          "name" : "AppIcon 3"
+        },
+        {
+          "image-name" : "AppIcon-1024 3.png",
+          "name" : "AppIcon-1024 3"
+        }
+      ],
+      "name" : "Dark",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.3
       }
     }
   ],

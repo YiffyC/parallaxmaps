@@ -15,14 +15,14 @@ The places system enables users to organize saved locations into lists:
 
 ### Places (`src/services/places/`)
 
-| File                  | Description                                                                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `importService.ts`    | Parses place lists from CSV, JSON, GeoJSON, KML/KMZ, and GPX formats. Handles Google Maps Takeout exports and extracts coordinates from URLs.                       |
-| `exportService.ts`    | Serializes a list to CSV or GeoJSON (round-trips with the importer), plus a sanitized filename. Tombstoned places are omitted.                                      |
-| `placeListMerge.ts`   | Deterministic, order-independent merge of two list replicas: LWW metadata (id tie-break), LWW places, tombstone-aware (no resurrection), dedupe of concurrent adds. |
-| `listSyncService.ts`  | Gun-backed replication for SHARED lists only. Private lists write nothing. Room key per list with revoke-by-rotation; received replicas merge via the store.        |
-| `shareService.ts`     | Builds/parses shareable place links — canonical universal links (`app.polarismaps.app/p/<id>`) with a coordinate fallback and a `polaris-maps://` scheme form.      |
-| `placeDetailCache.ts` | Offline place-detail snapshot cache (SQLite, LRU-bounded, source-version precedence, canonical-key aliasing). See `deepen-search-and-places`.                       |
+| File                  | Description                                                                                                                                                          |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `importService.ts`    | Parses place lists from CSV, JSON, GeoJSON, KML/KMZ, and GPX formats. Handles Google Maps Takeout exports and extracts coordinates from URLs.                        |
+| `exportService.ts`    | Serializes a list to CSV or GeoJSON (round-trips with the importer), plus a sanitized filename. Tombstoned places are omitted.                                       |
+| `placeListMerge.ts`   | Deterministic, order-independent merge of two list replicas: LWW metadata (id tie-break), LWW places, tombstone-aware (no resurrection), dedupe of concurrent adds.  |
+| `listSyncService.ts`  | Gun-backed replication for SHARED lists only. Private lists write nothing. Room key per list with revoke-by-rotation; received replicas merge via the store.         |
+| `shareService.ts`     | Builds/parses shareable place links — canonical universal links (`parallaxmaps.voidnode.zip/p/<id>`) with a coordinate fallback and a `polaris-maps://` scheme form. |
+| `placeDetailCache.ts` | Offline place-detail snapshot cache (SQLite, LRU-bounded, source-version precedence, canonical-key aliasing). See `deepen-search-and-places`.                        |
 
 ### Favorites (`src/services/favorites/`)
 
@@ -52,5 +52,5 @@ The places system enables users to organize saved locations into lists:
 - [`src/hooks/useICloudSync.ts`](../../hooks/useICloudSync.ts) — Pull on mount, debounce-push on change, merge on iCloud update
 - [`app/(tabs)/places.tsx`](<../../../app/(tabs)/places.tsx>) — My Places tab with list management and file import
 - [`app/places/list.tsx`](../../../app/places/list.tsx) — Place list detail with sort, edit, export/share, share toggle, and navigate-to-map
-- [`app/p/[id].tsx`](../../../app/p/[id].tsx) — Inbound universal-link route resolving `app.polarismaps.app/p/<id>` to the place detail
+- [`app/p/[id].tsx`](../../../app/p/[id].tsx) — Inbound universal-link route resolving `parallaxmaps.voidnode.zip/p/<id>` to the place detail
 - [`plugins/withUniversalLinks.js`](../../../plugins/withUniversalLinks.js) — Associated-domains entitlement plugin (AASA hosted out-of-repo)

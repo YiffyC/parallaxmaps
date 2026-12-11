@@ -286,10 +286,24 @@ jobs:
           # CI-built pack failed to import on device — silently, because pack
           # import is best-effort by design. packSchemaDrift.test.ts now runs
           # this DDL alongside the app schema.
+          # French packs: commune postcodes from La Poste's official list
+          # (Licence Ouverte), so "58170" finds Poil, Luzy, Millay… offline.
+          # A failed download only costs the inferred postcodes, not the pack.
+          POSTCODES_ARG=()
+          case "${{ matrix.id }}" in
+            europe-france*|fr-*)
+              if curl -fsSL --retry 3 -m 120 -o work/laposte-hexasmal.csv \
+                https://data.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/raw; then
+                POSTCODES_ARG=(--postcodes work/laposte-hexasmal.csv)
+              else
+                echo "::warning::La Poste postcode list unavailable; postcodes inferred from addresses"
+              fi
+              ;;
+          esac
           python3 scripts/osm-to-geocoding-sqlite.py \
             "work/${{ matrix.id }}/clipped.osm.pbf" \
             "work/${{ matrix.id }}/geocoding.db" \
-            "${{ matrix.id }}"
+            "${{ matrix.id }}" "${POSTCODES_ARG[@]}"
           echo "Geocoding DB size: $(du -h work/${{ matrix.id }}/geocoding.db | cut -f1)"
 
       # No transit timetable: transit was removed from the app, and importing a

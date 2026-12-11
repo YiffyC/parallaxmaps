@@ -7,6 +7,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { spacing, typography, borderRadius } from '../../constants/theme';
 import { visibleCategories } from './categoryCatalog';
+import { t } from '@/i18n';
 
 /**
  * The settings root: categories, one row each.
@@ -86,7 +87,7 @@ export function SettingsCategories({
       style={{ flex: 1, backgroundColor: colors.background }}
       contentContainerStyle={styles.content}
     >
-      {showHeading ? <Text style={styles.heading}>Settings</Text> : null}
+      {showHeading ? <Text style={styles.heading}>{t('Settings')}</Text> : null}
       <View style={styles.group}>
         {categories.map((category, index) => (
           <View key={category.id}>
@@ -94,17 +95,17 @@ export function SettingsCategories({
             <Pressable
               onPress={() => open(category.id)}
               accessibilityRole="button"
-              accessibilityLabel={`${category.title}. ${category.subtitle}`}
-              accessibilityHint="Opens these settings"
+              accessibilityLabel={`${t(category.title)}. ${t(category.subtitle)}`}
+              accessibilityHint={t('Opens these settings')}
               style={({ pressed }) => [styles.row, { opacity: pressed ? 0.55 : 1 }]}
             >
               <View style={[styles.iconTile, { backgroundColor: category.tint }]}>
                 <Ionicons name={category.icon} size={17} color="#FFFFFF" />
               </View>
               <View style={styles.textBlock}>
-                <Text style={styles.title}>{category.title}</Text>
+                <Text style={styles.title}>{t(category.title)}</Text>
                 <Text style={styles.subtitle} numberOfLines={1}>
-                  {category.subtitle}
+                  {t(category.subtitle)}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />

@@ -2,7 +2,13 @@
  * Tests for the region catalog service.
  */
 
-import { getCatalogIds, fetchAndSeedCatalog } from '../../src/services/regions/catalogService';
+import {
+  getCatalogIds,
+  getCatalogRegionBounds,
+  getCatalogCountryGroups,
+  fetchAndSeedCatalog,
+  resetCatalogSeedState,
+} from '../../src/services/regions/catalogService';
 
 // Mock MMKV storage
 const mockStorage = new Map<string, string>();
@@ -26,12 +32,20 @@ jest.mock('../../src/constants/config', () => ({
 
 // Mock region repository
 const upsertedRegions: any[] = [];
+const storedRegions: any[] = [];
 jest.mock('../../src/services/regions/regionRepository', () => ({
   upsertRegion: async (region: any) => {
     upsertedRegions.push(region);
   },
   getRegionById: async () => null,
+  getAllRegions: async () => storedRegions,
+  // The real comparison: it decides which rows are written.
+  sameStoredRegion: (...args: unknown[]) =>
+    jest
+      .requireActual('../../src/services/regions/regionRepository')
+      .sameStoredRegion(...(args as [never, never])),
 }));
+jest.mock('../../src/services/database/init', () => ({ getDatabase: jest.fn() }));
 
 // The catalog service reports skipped/malformed entries through the diagnostics
 // log, which is MMKV-backed and flushes on a timer — unhandled in this env.
@@ -45,6 +59,8 @@ jest.mock('../../src/services/diagnostics/diagnosticsLog', () => ({
 beforeEach(() => {
   mockStorage.clear();
   upsertedRegions.length = 0;
+  storedRegions.length = 0;
+  resetCatalogSeedState();
   diagnostics.length = 0;
 });
 
@@ -170,5 +186,184 @@ describe('fetchAndSeedCatalog', () => {
     // The malformed entry is skipped, not fatal: the good one still seeds.
     expect(upsertedRegions.map((r) => r.id)).toEqual(['us-california']);
     expect(diagnostics).toContain('skipping malformed catalog region');
+  });
+});
+
+describe('fetchAndSeedCatalog — unchanged rows', () => {
+  const entry = {
+    id: 'europe-france-bourgogne',
+    name: 'Bourgogne',
+    version: '2026-12-c',
+    bounds: { minLat: 46.15, maxLat: 48.41, minLng: 2.84, maxLng: 5.52 },
+  };
+
+  it('writes nothing when every stored row already matches the catalog', async () => {
+    mockStorage.set('region_catalog_v1', JSON.stringify({ version: '1', regions: [entry] }));
+    await fetchAndSeedCatalog();
+    expect(upsertedRegions).toHaveLength(1);
+
+    // Second launch: the row is in the table exactly as seeded.
+    storedRegions.push(upsertedRegions[0]);
+    upsertedRegions.length = 0;
+    resetCatalogSeedState();
+    await fetchAndSeedCatalog();
+
+    expect(upsertedRegions).toHaveLength(0);
+    expect(diagnostics).toContain('catalog seeded');
+  });
+
+  it('rewrites a row whose catalog entry changed', async () => {
+    mockStorage.set('region_catalog_v1', JSON.stringify({ version: '1', regions: [entry] }));
+    await fetchAndSeedCatalog();
+    storedRegions.push(upsertedRegions[0]);
+    upsertedRegions.length = 0;
+
+    mockStorage.set(
+      'region_catalog_v1',
+      JSON.stringify({ version: '1', regions: [{ ...entry, version: '2026-12-d' }] }),
+    );
+    resetCatalogSeedState(); // next launch
+    await fetchAndSeedCatalog();
+
+    expect(upsertedRegions.map((r) => r.version)).toEqual(['2026-12-d']);
+  });
+
+  it('leaves an installed region alone when only a non-stored URL is present', async () => {
+    storedRegions.push({
+      ...entry,
+      downloadStatus: 'complete',
+      tilesSizeBytes: 1,
+      routingSizeBytes: null,
+      geocodingSizeBytes: null,
+      downloadedAt: 1,
+      lastUpdated: 1,
+      driveKey: null,
+      geocodingUrl: 'https://x/europe-france-bourgogne-geocoding.db',
+      placesUrl: null,
+      placesSizeBytes: null,
+      tileVersion: null,
+      assets: undefined,
+    });
+    mockStorage.set(
+      'region_catalog_v1',
+      JSON.stringify({
+        version: '1',
+        regions: [
+          {
+            ...entry,
+            geocodingUrl: 'https://x/europe-france-bourgogne-geocoding.db',
+            searchIndexUrl: 'https://x/europe-france-bourgogne-search.sqlite',
+          },
+        ],
+      }),
+    );
+
+    await fetchAndSeedCatalog();
+
+    expect(upsertedRegions).toHaveLength(0);
+  });
+});
+
+describe('fetchAndSeedCatalog — concurrent callers', () => {
+  it('shares one run between callers that overlap', async () => {
+    mockStorage.set(
+      'region_catalog_v1',
+      JSON.stringify({
+        version: '1',
+        regions: [
+          {
+            id: 'us-california',
+            name: 'California',
+            version: '1',
+            bounds: { minLat: 32.5, maxLat: 42.0, minLng: -124.4, maxLng: -114.1 },
+          },
+        ],
+      }),
+    );
+
+    const first = fetchAndSeedCatalog();
+    const second = fetchAndSeedCatalog();
+    expect(second).toBe(first);
+    await Promise.all([first, second]);
+
+    expect(upsertedRegions).toHaveLength(1);
+    expect(diagnostics.filter((m) => m === 'catalog seeded')).toHaveLength(1);
+  });
+
+  it('applies the cached catalog once per session', async () => {
+    mockStorage.set(
+      'region_catalog_v1',
+      JSON.stringify({
+        version: '1',
+        regions: [
+          {
+            id: 'us-california',
+            name: 'California',
+            version: '1',
+            bounds: { minLat: 32.5, maxLat: 42.0, minLng: -124.4, maxLng: -114.1 },
+          },
+        ],
+      }),
+    );
+    await fetchAndSeedCatalog();
+    await fetchAndSeedCatalog();
+
+    // Offline in this suite: the second run has nothing new to apply.
+    expect(diagnostics.filter((m) => m === 'catalog seeded')).toHaveLength(1);
+  });
+});
+
+describe('getCatalogRegionBounds', () => {
+  const B = { minLat: 46.15, maxLat: 48.41, minLng: 2.84, maxLng: 5.52 };
+
+  it('returns a region’s bounds from the cached catalog', () => {
+    mockStorage.set(
+      'region_catalog_v1',
+      JSON.stringify({
+        version: '1',
+        updated_at: '',
+        regions: [{ id: 'bourgogne', name: 'B', version: '1', bounds: B }],
+      }),
+    );
+    expect(getCatalogRegionBounds('bourgogne')).toEqual(B);
+    expect(getCatalogRegionBounds('elsewhere')).toBeNull();
+  });
+
+  it('follows a newer cached catalog', () => {
+    mockStorage.set('region_catalog_v1', JSON.stringify({ regions: [{ id: 'x', bounds: B }] }));
+    expect(getCatalogRegionBounds('x')).toEqual(B);
+    const wider = { ...B, minLng: 1 };
+    mockStorage.set('region_catalog_v1', JSON.stringify({ regions: [{ id: 'x', bounds: wider }] }));
+    expect(getCatalogRegionBounds('x')).toEqual(wider);
+  });
+
+  it('is null without a catalog or with a corrupt one', () => {
+    expect(getCatalogRegionBounds('x')).toBeNull();
+    mockStorage.set('region_catalog_v1', '{nope');
+    expect(getCatalogRegionBounds('x')).toBeNull();
+  });
+});
+
+describe('getCatalogCountryGroups', () => {
+  it('groups the cached catalog by country', () => {
+    const g = (p: string) => `https://download.geofabrik.de/${p}-latest.osm.pbf`;
+    const b = { minLat: 0, maxLat: 1, minLng: 0, maxLng: 1 };
+    mockStorage.set(
+      'region_catalog_v1',
+      JSON.stringify({
+        regions: [
+          { id: 'europe-france-alsace', bounds: b, geofabrik: g('europe/france/alsace') },
+          { id: 'europe-france-corse', bounds: b, geofabrik: g('europe/france/corse') },
+          { id: 'fr-paris', bounds: b, geofabrik: g('europe/france/ile-de-france') },
+        ],
+      }),
+    );
+    expect(getCatalogCountryGroups()).toEqual([
+      { country: 'france', regionIds: ['europe-france-alsace', 'europe-france-corse'] },
+    ]);
+  });
+
+  it('is empty without a catalog', () => {
+    expect(getCatalogCountryGroups()).toEqual([]);
   });
 });

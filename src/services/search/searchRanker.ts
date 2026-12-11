@@ -376,8 +376,15 @@ function baseTextMatchScore(poi: OsmPoi, parsed: ParsedSearchQuery): number {
   ).toLowerCase();
   if (!query) return 0;
 
-  // Exact name match
-  if (name === query) return 1.0;
+  // Exact name match. A generic name that just repeats the category asked for
+  // (a shop called "Boulangerie" for "boulangerie") identifies nothing: it
+  // scores as a category hit so distance still decides, not as a name hit
+  // that put such shops 20 km away above every bakery in town.
+  if (name === query) {
+    return parsed.categories?.length && poiMatchesQueryCategory(poi, parsed)
+      ? CATEGORY_TAG_MATCH
+      : 1.0;
+  }
 
   // Brand match from the manual alias list (highest confidence)
   if (parsed.brand) {
@@ -401,7 +408,14 @@ function baseTextMatchScore(poi: OsmPoi, parsed: ParsedSearchQuery): number {
   // Category-aware name match: a query like "coffee" should score a cafe
   // POI even when "coffee" isn't in its name ("Babylon Bean" is a cafe).
   // Uses subtype + cuisine + shop/amenity tags with synonym expansion.
-  const categoryTextScore = categoryTextMatchScore(poi, query);
+  // A member of the resolved category earns the tag-match signal even when the
+  // query word is not the OSM tag: "boulangerie" resolves to bakery but never
+  // appears in `shop=bakery`, so without this only shops *named* "Boulangerie…"
+  // scored and nearer bakeries sank.
+  const categoryTextScore = Math.max(
+    categoryTextMatchScore(poi, query),
+    parsed.categories?.length && poiMatchesQueryCategory(poi, parsed) ? CATEGORY_TAG_MATCH : 0,
+  );
   // Name starts with query
   if (name.startsWith(query)) return 0.85;
 
@@ -484,6 +498,9 @@ function baseTextMatchScore(poi: OsmPoi, parsed: ParsedSearchQuery): number {
   return 0;
 }
 
+/** Text signal of a full category-tag hit (see `categoryTextMatchScore`). */
+const CATEGORY_TAG_MATCH = 0.65;
+
 /** Score (0–1) for query tokens matching POI subtype/cuisine/shop tags. */
 function categoryTextMatchScore(poi: OsmPoi, query: string): number {
   const subtype = (poi.subtype ?? '').toLowerCase().replace(/_/g, ' ');
@@ -503,7 +520,7 @@ function categoryTextMatchScore(poi: OsmPoi, query: string): number {
     }
   }
   if (hits === 0) return 0;
-  return 0.65 * (hits / queryWords.length);
+  return CATEGORY_TAG_MATCH * (hits / queryWords.length);
 }
 
 /** Fraction (0–1) of query tokens that prefix-match a name word. */

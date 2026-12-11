@@ -261,4 +261,19 @@ describe('createSearchSession', () => {
       final: true,
     });
   });
+
+  it('puts pinned favorites first and drops their duplicates', async () => {
+    const onResults = jest.fn();
+    const favorite = { ...makeResult('Domicile'), score: 100, lat: 40.7, lng: -73.9 };
+    const duplicate = { ...makeResult('Rue des Écoles'), lat: 40.70001, lng: -73.90001 };
+    mockSearch.mockImplementation(async () => [duplicate, makeResult('Other')]);
+    const getPinned = jest.fn((query: string) => (query === 'maison' ? [favorite] : []));
+    const session = createSearchSession({ getContext: () => context, onResults, getPinned });
+
+    await session.submit('maison');
+
+    const [results] = onResults.mock.calls[onResults.mock.calls.length - 1];
+    expect(results.map((r: UnifiedSearchResult) => r.name)).toEqual(['Domicile', 'Other']);
+    expect(getPinned).toHaveBeenCalledWith('maison', context);
+  });
 });

@@ -18,6 +18,11 @@ RCT_EXTERN_METHOD(reroute:(NSDictionary *)currentPosition
                   resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 
+RCT_EXTERN_METHOD(speedLimitsAlong:(NSArray *)points
+                  costing:(NSString *)costing
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+
 RCT_EXTERN_METHOD(updateTrafficSpeeds:(NSDictionary *)speeds
                   resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)

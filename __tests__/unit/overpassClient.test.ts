@@ -21,6 +21,7 @@ import {
   __resetOverpassPolicyForTests,
   __setOverpassClockForTests,
   __setOverpassMinIntervalMsForTests,
+  __getOverpassCooldownsForTests,
   isOverpassEnabled,
   overpassFetch,
   setOverpassEnabled,
@@ -207,5 +208,59 @@ describe('overpass kill switch', () => {
     await expect(overpassFetch({ query: 'test', timeoutMs: 5_000 })).resolves.toEqual({
       elements: [],
     });
+  });
+});
+
+describe('broken and hung mirrors', () => {
+  it('sticks to the mirror that answered last', async () => {
+    mockFetch
+      .mockResolvedValueOnce(statusResponse(504))
+      .mockResolvedValueOnce(okResponse({ elements: [] }));
+    await overpassFetch({ query: 'a', timeoutMs: 5_000 });
+    // Primary's cooldown is over, but the working mirror is asked first.
+    now += 60 * 60_000;
+    mockFetch.mockResolvedValueOnce(okResponse({ elements: [] }));
+    await overpassFetch({ query: 'b', timeoutMs: 5_000 });
+    expect(mockFetch.mock.calls[2]![0]).toBe(SECONDARY);
+  });
+
+  it('treats a 200 HTML error page as a failure and moves on', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError('Unexpected token <');
+        },
+      })
+      .mockResolvedValueOnce(okResponse({ elements: [{ type: 'way', id: 1 }] }));
+    const result = await overpassFetch({ query: 'test', timeoutMs: 5_000 });
+    expect(result).toEqual({ elements: [{ type: 'way', id: 1 }] });
+    expect(mockFetch.mock.calls[1]![0]).toBe(SECONDARY);
+  });
+
+  it('treats a runtime-error remark as a failure, not as an empty answer', async () => {
+    mockFetch
+      .mockResolvedValueOnce(
+        okResponse({ elements: [], remark: 'runtime error: Query timed out in "query"' }),
+      )
+      .mockResolvedValueOnce(okResponse({ elements: [{ type: 'way', id: 2 }] }));
+    const result = await overpassFetch({ query: 'test', timeoutMs: 5_000 });
+    expect(result).toEqual({ elements: [{ type: 'way', id: 2 }] });
+  });
+
+  it('keeps a hung mirror out for minutes, not seconds', async () => {
+    mockFetch.mockImplementationOnce(
+      (_url: string, init: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) =>
+          init.signal.addEventListener('abort', () =>
+            reject(Object.assign(new Error('aborted'), { name: 'AbortError' })),
+          ),
+        ),
+    );
+    mockFetch.mockResolvedValueOnce(okResponse({ elements: [] }));
+    const before = now;
+    await overpassFetch({ query: 'a', timeoutMs: 5 });
+    expect(__getOverpassCooldownsForTests()[PRIMARY]).toBeGreaterThanOrEqual(before + 5 * 60_000);
   });
 });

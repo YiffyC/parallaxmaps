@@ -19,7 +19,7 @@ class PolarisCloudStore: RCTEventEmitter {
 
   /// Must match `com.apple.developer.ubiquity-container-identifiers`
   /// (see `plugins/withCloudStore.js`).
-  private let containerID = "iCloud.\(Bundle.main.bundleIdentifier ?? "com.polarismaps.app")"
+  private let containerID = "iCloud.\(Bundle.main.bundleIdentifier ?? "fr.voidnode.parallaxmaps")"
 
   /// Serial queue for the blocking iCloud / file-coordination work. Resolves
   /// promise callbacks from here; React Native marshals them back to JS.
