@@ -1696,11 +1696,11 @@ final class CarPlayTemplateManager: NSObject,
   /// (labels from `incidentWire.INCIDENT_TYPE_LABELS`). `type` is the wire value
   /// JS signs; the symbol matches the phone's `INCIDENT_TYPE_ICONS`.
   private static let reportIncidentTypes: [(type: String, title: String, symbol: String)] = [
-    ("accident", "Accident", "car.fill"),
-    ("hazard", "Hazard", "exclamationmark.triangle.fill"),
-    ("road_closure", "Road Closure", "nosign"),
-    ("construction", "Construction", "hammer.fill"),
-    ("other", "Other", "ellipsis.circle.fill"),
+    ("accident", CarPlayTemplateManager.localized("Accident", "Accident"), "car.fill"),
+    ("hazard", CarPlayTemplateManager.localized("Hazard", "Danger"), "exclamationmark.triangle.fill"),
+    ("road_closure", CarPlayTemplateManager.localized("Road Closure", "Route fermée"), "nosign"),
+    ("construction", CarPlayTemplateManager.localized("Construction", "Travaux"), "hammer.fill"),
+    ("other", CarPlayTemplateManager.localized("Other", "Autre"), "ellipsis.circle.fill"),
   ]
 
   /// Presents the CarPlay report grid. Selecting a type reports at the
@@ -1716,7 +1716,7 @@ final class CarPlayTemplateManager: NSObject,
         self?.submitIncidentReport(type: entry.type)
       }
     }
-    let grid = CPGridTemplate(title: "Report", gridButtons: buttons)
+    let grid = CPGridTemplate(title: Self.localized("Report", "Signaler"), gridButtons: buttons)
     interfaceController.pushTemplate(grid, animated: true) { success, error in
       if !success {
         NSLog(
@@ -1812,7 +1812,7 @@ final class CarPlayTemplateManager: NSObject,
           longitude: mapViewHost.currentCoordinate.longitude)
           ?? CLLocationCoordinate2D(
             latitude: payload.destinationLat, longitude: payload.destinationLng)))
-    origin.name = "Current location"
+    origin.name = Self.localized("Current location", "Position actuelle")
     let destination = MKMapItem(
       placemark: MKPlacemark(
         coordinate: CLLocationCoordinate2D(latitude: payload.destinationLat, longitude: payload.destinationLng))
@@ -2000,7 +2000,7 @@ final class CarPlayTemplateManager: NSObject,
           longitude: mapViewHost.currentCoordinate.longitude)
           ?? CLLocationCoordinate2D(
             latitude: payload.destinationLat, longitude: payload.destinationLng)))
-    origin.name = "Current location"
+    origin.name = Self.localized("Current location", "Position actuelle")
     let destinationCoordinate = CLLocationCoordinate2D(
       latitude: payload.destinationLat, longitude: payload.destinationLng)
     let destination = MKMapItem(placemark: MKPlacemark(coordinate: destinationCoordinate))
@@ -2021,7 +2021,7 @@ final class CarPlayTemplateManager: NSObject,
         // Longest first; CarPlay picks the first variant that fits.
         summaryVariants: [summary, duration],
         additionalInformationVariants: [detail],
-        selectionSummaryVariants: [index == 0 ? "Fastest" : "Alternate"]
+        selectionSummaryVariants: [index == 0 ? Self.localized("Fastest", "Le plus rapide") : Self.localized("Alternate", "Autre itinéraire")]
       )
       choice.userInfo = index
       choices.append(choice)
@@ -2039,9 +2039,9 @@ final class CarPlayTemplateManager: NSObject,
     )
 
     let text = CPTripPreviewTextConfiguration(
-      startButtonTitle: "Go",
-      additionalRoutesButtonTitle: "Routes",
-      overviewButtonTitle: "Overview"
+      startButtonTitle: Self.localized("Go", "Y aller"),
+      additionalRoutesButtonTitle: Self.localized("Routes", "Itinéraires"),
+      overviewButtonTitle: Self.localized("Overview", "Aperçu")
     )
     template.showRouteChoicesPreview(for: trip, textConfiguration: text)
     // Re-assert the whole-route fit: presenting the panel can dismiss the
@@ -2074,13 +2074,13 @@ final class CarPlayTemplateManager: NSObject,
   func showReroutingAlert() {
     guard mapTemplate != nil, activeAlert == nil else { return }
     // The SDK requires at least a primary action on navigation alerts.
-    let dismiss = CPAlertAction(title: "Dismiss", style: .cancel) { [weak self] _ in
+    let dismiss = CPAlertAction(title: Self.localized("Dismiss", "Fermer"), style: .cancel) { [weak self] _ in
       self?.hideNavigationAlert()
     }
     presentAlert(
       CPNavigationAlert(
-        titleVariants: ["Rerouting…"],
-        subtitleVariants: ["Finding the best route"],
+        titleVariants: [Self.localized("Rerouting…", "Recalcul…")],
+        subtitleVariants: [Self.localized("Finding the best route", "Recherche du meilleur itinéraire")],
         image: nil,
         primaryAction: dismiss,
         secondaryAction: nil,
@@ -2103,12 +2103,12 @@ final class CarPlayTemplateManager: NSObject,
     guard mapTemplate != nil, activeAlert == nil else { return }
     let label = data["label"] as? String ?? "Incident"
     let distanceMeters = (data["distanceMeters"] as? NSNumber)?.doubleValue ?? 0
-    let dismiss = CPAlertAction(title: "Dismiss", style: .cancel) { [weak self] _ in
+    let dismiss = CPAlertAction(title: Self.localized("Dismiss", "Fermer"), style: .cancel) { [weak self] _ in
       self?.hideNavigationAlert()
     }
     presentAlert(
       CPNavigationAlert(
-        titleVariants: ["\(label) ahead"],
+        titleVariants: [Self.localized("\(label) ahead", "\(label) plus loin")],
         subtitleVariants: [formattedDistance(distanceMeters)],
         image: nil,
         primaryAction: dismiss,
@@ -2123,18 +2123,18 @@ final class CarPlayTemplateManager: NSObject,
   func showFasterRouteAlert(with data: NSDictionary) {
     guard mapTemplate != nil, activeAlert == nil else { return }
     let savingSeconds = (data["savingSeconds"] as? NSNumber)?.doubleValue ?? 0
-    let take = CPAlertAction(title: "Take it", style: .default) { [weak self] _ in
+    let take = CPAlertAction(title: Self.localized("Take it", "Le prendre"), style: .default) { [weak self] _ in
       self?.hideNavigationAlert()
       PolarisCarPlay.emitFasterRouteAccept()
     }
-    let dismiss = CPAlertAction(title: "Dismiss", style: .cancel) { [weak self] _ in
+    let dismiss = CPAlertAction(title: Self.localized("Dismiss", "Fermer"), style: .cancel) { [weak self] _ in
       self?.hideNavigationAlert()
       PolarisCarPlay.emitFasterRouteDismiss()
     }
     presentAlert(
       CPNavigationAlert(
-        titleVariants: ["Faster route"],
-        subtitleVariants: ["Save \(durationString(savingSeconds))"],
+        titleVariants: [Self.localized("Faster route", "Itinéraire plus rapide")],
+        subtitleVariants: [Self.localized("Save \(durationString(savingSeconds))", "Gain de \(durationString(savingSeconds))")],
         image: nil,
         primaryAction: take,
         secondaryAction: dismiss,
@@ -2175,14 +2175,14 @@ final class CarPlayTemplateManager: NSObject,
   /// on both surfaces (the phone mirror stops via `carPlayArrivalDismiss`).
   func showArrival(with data: NSDictionary) {
     let name = data["destinationName"] as? String ?? "your destination"
-    let done = CPAlertAction(title: "Done", style: .default) { [weak self] _ in
+    let done = CPAlertAction(title: Self.localized("Done", "Terminé"), style: .default) { [weak self] _ in
       self?.endNavigation()
       PolarisCarPlay.emitArrivalDismiss()
     }
     // Arrival replaces any transient alert still on screen.
     replaceAlert(
       CPNavigationAlert(
-        titleVariants: ["You have arrived"],
+        titleVariants: [Self.localized("You have arrived", "Vous êtes arrivé")],
         subtitleVariants: [name],
         image: nil,
         primaryAction: done,
@@ -2379,7 +2379,7 @@ final class CarPlayTemplateManager: NSObject,
     guard !result.isEmpty else { return nil }
     let guidance = CPLaneGuidance()
     guidance.lanes = result
-    guidance.instructionVariants = ["Use the highlighted lane"]
+    guidance.instructionVariants = [Self.localized("Use the highlighted lane", "Prenez la voie indiquée")]
     return guidance
   }
 
@@ -2669,7 +2669,7 @@ final class CarPlayTemplateManager: NSObject,
         }
       }
       sections.append(
-        CPMapPanelSection(title: "Nearby", items: [CPMapPanelItem(gridButtons: buttons)]))
+        CPMapPanelSection(title: Self.localized("Nearby", "À proximité"), items: [CPMapPanelItem(gridButtons: buttons)]))
     }
     // No panel button config: search stays on the map template's search button.
     return CPMapPanel(title: nil, sections: sections, buttonConfiguration: nil)
@@ -2744,7 +2744,7 @@ final class CarPlayTemplateManager: NSObject,
 
     // An active drive keeps the choice: replace the trip or add a stop to it.
     let startItem = CPListItem(
-      text: "Start Navigation",
+      text: Self.localized("Start Navigation", "Démarrer le guidage"),
       detailText: name,
       image: UIImage(systemName: "car.fill")
     )
@@ -2755,8 +2755,8 @@ final class CarPlayTemplateManager: NSObject,
       }
     }
     let addStopItem = CPListItem(
-      text: "Add Stop",
-      detailText: "Add to your current drive",
+      text: Self.localized("Add Stop", "Ajouter une étape"),
+      detailText: Self.localized("Add to your current drive", "Ajouter au trajet en cours"),
       image: UIImage(systemName: "plus.circle.fill")
     )
     addStopItem.handler = { [weak self] _, done in
@@ -2766,7 +2766,7 @@ final class CarPlayTemplateManager: NSObject,
       }
     }
     let section = CPListSection(items: [startItem, addStopItem])
-    let detail = CPListTemplate(title: name ?? "Destination", sections: [section])
+    let detail = CPListTemplate(title: name ?? Self.localized("Destination", "Destination"), sections: [section])
     // Always pass a completion: CarPlay raises when a push fails without one
     // (`CPInterfaceController.pushTemplate`), and a push can be rejected while
     // another template transition is still running.
@@ -2900,7 +2900,7 @@ final class CarPlayTemplateManager: NSObject,
   /// Displays the results for a dictated or category query.
   private func showSearchResultsList() {
     guard let interfaceController else { return }
-    let template = CPListTemplate(title: "Results", sections: [searchResultsSection()])
+    let template = CPListTemplate(title: Self.localized("Results", "Résultats"), sections: [searchResultsSection()])
     template.emptyViewTitleVariants = [Self.localized("Searching…", "Recherche…")]
     searchResultsTemplate = template
     // Completion required: a rejected push without one raises.
@@ -3104,13 +3104,13 @@ final class CarPlayTemplateManager: NSObject,
     didRequestMultiStopCardConfigurationWithCompletion completion:
       @escaping (CPMultiStopCardConfiguration) -> Void
   ) {
-    let addStop = CPTextButton(title: "Add Stop", textStyle: .normal) { [weak self] _ in
+    let addStop = CPTextButton(title: Self.localized("Add Stop", "Ajouter une étape"), textStyle: .normal) { [weak self] _ in
       self?.presentSearchHub()
     }
-    let report = CPTextButton(title: "Report", textStyle: .normal) { [weak self] _ in
+    let report = CPTextButton(title: Self.localized("Report", "Signaler"), textStyle: .normal) { [weak self] _ in
       self?.presentReportOptions()
     }
-    completion(CPMultiStopCardConfiguration(title: "Add Stop", buttons: [addStop, report]))
+    completion(CPMultiStopCardConfiguration(title: Self.localized("Add Stop", "Ajouter une étape"), buttons: [addStop, report]))
   }
 
   /// The system dismissed a navigation alert — a duration-based incident

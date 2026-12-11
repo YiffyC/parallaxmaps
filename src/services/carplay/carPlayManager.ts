@@ -899,7 +899,7 @@ function checkIncidentsAhead(
 
   warnedIncidentIds.add(next.id);
   CarPlay.showIncidentAlert({
-    label: INCIDENT_TYPE_LABELS[next.type],
+    label: t(INCIDENT_TYPE_LABELS[next.type]),
     distanceMeters,
   });
 }

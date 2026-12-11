@@ -1700,7 +1700,7 @@ export function POIInfoCard() {
               <Modal
                 visible={showMatchSheet}
                 onClose={() => setShowMatchSheet(false)}
-                title="Match score"
+                title={tr('Match score')}
               >
                 {match.domain && match.result ? (
                   <MatchBreakdown

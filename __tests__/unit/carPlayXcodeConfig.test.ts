@@ -325,7 +325,10 @@ describe('CarPlay iOS configuration', () => {
         'for (section, items) in Self.groupedSections',
         panelStart,
       );
-      const nearbySection = nativeModule.indexOf('CPMapPanelSection(title: "Nearby"', panelStart);
+      const nearbySection = nativeModule.indexOf(
+        'CPMapPanelSection(title: Self.localized("Nearby"',
+        panelStart,
+      );
       expect(pinnedSection).toBeGreaterThan(panelStart);
       expect(nearbySection).toBeGreaterThan(pinnedSection);
       // A head-unit pick can arrive while the search/results template is still
@@ -394,11 +397,13 @@ describe('CarPlay iOS configuration', () => {
       // two actions Polaris supports.
       expect(nativeModule).toContain('mapTemplateShouldProvideMultiStopRouting');
       expect(nativeModule).toContain('didRequestMultiStopCardConfigurationWithCompletion');
-      expect(nativeModule).toContain('CPMultiStopCardConfiguration(title: "Add Stop"');
-      expect(nativeModule).toContain('CPTextButton(title: "Add Stop"');
-      expect(nativeModule).toContain('CPTextButton(title: "Report"');
+      expect(nativeModule).toContain(
+        'CPMultiStopCardConfiguration(title: Self.localized("Add Stop"',
+      );
+      expect(nativeModule).toContain('CPTextButton(title: Self.localized("Add Stop"');
+      expect(nativeModule).toContain('CPTextButton(title: Self.localized("Report"');
       // Report grid + a Report map button while navigating.
-      expect(nativeModule).toContain('CPGridTemplate(title: "Report"');
+      expect(nativeModule).toContain('CPGridTemplate(title: Self.localized("Report"');
       expect(nativeModule).toContain('exclamationmark.bubble.fill');
       expect(nativeModule).toContain('carPlayReportIncident');
     }

@@ -473,7 +473,7 @@ export function SettingsContent({
             footer="Scores a place against your own tastes using its listing data. Category by category, and per occasion for restaurants."
           >
             <SettingsRow
-              title="Match preferences"
+              title={t('Match preferences')}
               value={
                 configuredMatchDomains === 0
                   ? 'Not set up'

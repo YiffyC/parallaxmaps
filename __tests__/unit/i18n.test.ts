@@ -186,4 +186,47 @@ describe('French coverage', () => {
       expect(FR[category.subtitle]).toBeTruthy();
     }
   });
+
+  it('translates the whole place-matching catalog', () => {
+    // The catalog is English source text; it is translated once at load.
+    const { MATCH_DOMAINS, EVERYDAY_VIBE } = jest.requireActual(
+      '../../src/services/match/matchCatalog',
+    );
+    const missing: string[] = [];
+    const check = (text: string | undefined) => {
+      if (text && !/^[$★\d+ ]+$/.test(text) && !FR[text]) missing.push(text);
+    };
+    check(EVERYDAY_VIBE.label);
+    check(EVERYDAY_VIBE.tagline);
+    for (const domain of MATCH_DOMAINS) {
+      check(domain.label);
+      check(domain.description);
+      for (const vibe of domain.vibes ?? []) {
+        check(vibe.label);
+        check(vibe.tagline);
+      }
+      for (const facet of domain.facets) {
+        check(facet.label);
+        check(facet.question);
+        for (const option of facet.options) {
+          check(option.label);
+          check(option.hint);
+        }
+      }
+    }
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('shows the place-matching catalog in French on a French device', () => {
+    jest.isolateModules(() => {
+      // The isolated registry has its own i18n module, so set French there.
+      jest.requireActual('../../src/i18n').__setAppLanguageForTests('fr');
+      const { getMatchDomain } = jest.requireActual('../../src/services/match/matchCatalog');
+      const restaurant = getMatchDomain('restaurant');
+      expect(restaurant.facets.map((facet: { label: string }) => facet.label)).toContain('Cuisine');
+      expect(restaurant.description).toBe(
+        'Pour manger sur place, se faire livrer ou prendre en passant.',
+      );
+    });
+  });
 });

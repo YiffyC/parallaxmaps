@@ -16,6 +16,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { borderRadius, spacing } from '../../constants/theme';
 import { PreferenceEditor } from './PreferenceEditor';
 import { VibeSelector } from './VibeSelector';
+import { t } from '@/i18n';
 
 const RESTAURANT_VIBE_SCOPES: MatchVibeId[] = ['quick_bite', 'special_occasion', 'group_fun'];
 
@@ -43,10 +44,11 @@ export function MatchPreferencesStep({
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.title, { color: colors.text }]}>What do you usually like?</Text>
+      <Text style={[styles.title, { color: colors.text }]}>{t('What do you usually like?')}</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-        Pick the kinds of places you want matched. We compare each place’s own listing data —
-        cuisine, price range, amenities — against these answers. Nothing leaves your device.
+        {t(
+          'Pick the kinds of places you want matched. We compare each place’s own listing data — cuisine, price range, amenities — against these answers. Nothing leaves your device.',
+        )}
       </Text>
 
       <View style={styles.domainChips}>
@@ -89,7 +91,7 @@ export function MatchPreferencesStep({
 
       {orderedSelection.length === 0 ? (
         <Text style={[styles.empty, { color: colors.textSecondary }]}>
-          No categories selected — you can set this up later in Settings.
+          {t('No categories selected — you can set this up later in Settings.')}
         </Text>
       ) : null}
 
@@ -99,17 +101,18 @@ export function MatchPreferencesStep({
           {domain.id === 'restaurant' ? (
             <View style={styles.vibeBlock}>
               <Text style={[styles.vibeCaption, { color: colors.text }]}>
-                When you’re in the mood for something specific
+                {t('When you’re in the mood for something specific')}
               </Text>
               <Text style={[styles.vibeSubcaption, { color: colors.textSecondary }]}>
-                These change the score for the same place — a quick bite and a special occasion ask
-                different things of it.
+                {t(
+                  'These change the score for the same place — a quick bite and a special occasion ask different things of it.',
+                )}
               </Text>
               <VibeSelector
                 domain={getMatchDomain('restaurant')}
                 vibeId={restaurantVibe}
                 onChange={setRestaurantVibe}
-                label="Occasion"
+                label={t('Occasion')}
               />
               <PreferenceEditor
                 domainId="restaurant"

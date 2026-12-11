@@ -4,7 +4,10 @@
  * A missing entry falls back to English, so this table can grow screen by
  * screen.
  */
+import { FR_MATCH } from './frMatch';
+
 export const FR: Record<string, string> = {
+  ...FR_MATCH,
   // ── Voice guidance ──
   'Starting navigation': 'Début du guidage',
   'Starting navigation to {name}': 'Début du guidage vers {name}',
