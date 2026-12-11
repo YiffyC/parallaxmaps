@@ -329,6 +329,7 @@ class PolarisCarPlay: RCTEventEmitter {
       "carPlayToggleMute", "carPlayArrivalDismiss", "carPlayFasterRouteAccept",
       "carPlayFasterRouteDismiss", "carPlayDashboardFavorite",
       "carPlayNavigationCancelled", "carPlayLocateRequest", "carPlayReportIncident",
+      "carPlayIncidentVote",
     ]
   }
 
@@ -383,6 +384,10 @@ class PolarisCarPlay: RCTEventEmitter {
 
   @objc func showFasterRouteAlert(_ data: NSDictionary) {
     DispatchQueue.main.async { Self.mapTemplateManager.showFasterRouteAlert(with: data) }
+  }
+
+  @objc func showIncidentVoteAlert(_ data: NSDictionary) {
+    DispatchQueue.main.async { Self.mapTemplateManager.showIncidentVoteAlert(with: data) }
   }
 
   @objc func updateIncidents(_ incidents: NSArray) {
@@ -2138,6 +2143,35 @@ final class CarPlayTemplateManager: NSObject,
       ))
   }
 
+  /// "Still there?" after the car drove past a crowd-reported incident. The
+  /// answer goes back to JS (`carPlayIncidentVote`), which signs and sends the
+  /// vote; no answer is no vote, so the alert simply times out.
+  func showIncidentVoteAlert(with data: NSDictionary) {
+    guard mapTemplate != nil, activeAlert == nil,
+      let incidentId = data["id"] as? String
+    else { return }
+    let title = data["title"] as? String ?? "Still there?"
+    let stillTitle = data["stillLabel"] as? String ?? "Still there"
+    let goneTitle = data["goneLabel"] as? String ?? "Gone"
+    let still = CPAlertAction(title: stillTitle, style: .default) { [weak self] _ in
+      self?.hideNavigationAlert()
+      PolarisCarPlay.emitIncidentVote(id: incidentId, kind: "still")
+    }
+    let gone = CPAlertAction(title: goneTitle, style: .cancel) { [weak self] _ in
+      self?.hideNavigationAlert()
+      PolarisCarPlay.emitIncidentVote(id: incidentId, kind: "gone")
+    }
+    presentAlert(
+      CPNavigationAlert(
+        titleVariants: [title],
+        subtitleVariants: [],
+        image: nil,
+        primaryAction: still,
+        secondaryAction: gone,
+        duration: 15
+      ))
+  }
+
   /// Arrival card shown when the destination is reached. "Done" ends the trip
   /// on both surfaces (the phone mirror stops via `carPlayArrivalDismiss`).
   func showArrival(with data: NSDictionary) {
@@ -3231,6 +3265,11 @@ extension PolarisCarPlay {
   /// the cooldown.
   fileprivate static func emitFasterRouteDismiss() {
     emit("carPlayFasterRouteDismiss", [:])
+  }
+
+  /// The driver answered "still there?" on the head unit.
+  fileprivate static func emitIncidentVote(id: String, kind: String) {
+    emit("carPlayIncidentVote", ["id": id, "kind": kind])
   }
 
   /// Called from the dashboard scene delegate (separate file), so it must be

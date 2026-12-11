@@ -12,6 +12,7 @@ import type {
   CarPlayIncidentData,
   CarPlayIncidentMarker,
   CarPlayFasterRouteData,
+  CarPlayIncidentVoteData,
 } from './NativePolarisCarPlay';
 
 export type {
@@ -27,6 +28,7 @@ export type {
   CarPlayIncidentData,
   CarPlayIncidentMarker,
   CarPlayFasterRouteData,
+  CarPlayIncidentVoteData,
 };
 
 const NativeModule = Platform.OS === 'ios' ? NativeModules.PolarisCarPlay : null;
@@ -65,6 +67,11 @@ export function showIncidentAlert(data: CarPlayIncidentData): void {
 
 export function showFasterRouteAlert(data: CarPlayFasterRouteData): void {
   (NativeModule as any)?.showFasterRouteAlert?.(data);
+}
+
+/** Older native builds lack it: the question then only shows on the phone. */
+export function showIncidentVoteAlert(data: CarPlayIncidentVoteData): void {
+  (NativeModule as any)?.showIncidentVoteAlert?.(data);
 }
 
 export function updateIncidents(incidents: CarPlayIncidentMarker[]): void {

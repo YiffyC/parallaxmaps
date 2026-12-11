@@ -20,6 +20,7 @@ import { TrafficCoverageBadge } from '@/components/map/TrafficCoverageBadge';
 import { AddDestinationPanel } from '@/components/navigation/AddDestinationPanel';
 import { IncidentReportPanel } from '@/components/navigation/IncidentReportPanel';
 import { IncidentAheadBanner } from '@/components/navigation/IncidentAheadBanner';
+import { IncidentStillTherePrompt } from '@/components/navigation/IncidentStillTherePrompt';
 import { ControlZoneBanner } from '@/components/navigation/ControlZoneBanner';
 import type { UnifiedSearchResult } from '@/services/search/unifiedSearch';
 import { useNavigationStore, type Waypoint } from '@/stores/navigationStore';
@@ -990,6 +991,7 @@ export default function NavigationScreen() {
         )}
         <FasterRouteBanner />
         <IncidentAheadBanner />
+        <IncidentStillTherePrompt />
         <ControlZoneBanner status={controlZone} />
         {devMode ? (
           <>

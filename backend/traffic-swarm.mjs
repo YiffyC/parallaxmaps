@@ -443,7 +443,8 @@ function handleConnectionData(data, conn, connId) {
 
   // Incident envelopes must be handled before the legacy probe decoder so an
   // incident never produces a traffic probe.
-  if (msg && msg.t === 'i') {
+  // Votes on incidents ('iv') travel the same way.
+  if (msg && (msg.t === 'i' || msg.t === 'iv')) {
     notifyIncident(msg);
     return;
   }

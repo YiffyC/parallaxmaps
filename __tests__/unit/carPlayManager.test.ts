@@ -104,6 +104,8 @@ jest.mock('../../src/services/traffic/incidentAhead', () => ({
 }));
 jest.mock('../../src/services/traffic/incidentExchangeService', () => ({
   reportIncident: jest.fn(),
+  voteOnIncident: jest.fn(() => Promise.resolve(true)),
+  canVoteOn: jest.fn(() => true),
 }));
 
 import { NativeModules } from 'react-native';
@@ -134,7 +136,7 @@ import { computeRoute } from '../../src/services/routing/routingService';
 import { getFavorites } from '../../src/services/favorites/favoritesService';
 import { getSearchHistory } from '../../src/services/search/searchHistoryService';
 import { findIncidentsAhead } from '../../src/services/traffic/incidentAhead';
-import { reportIncident } from '../../src/services/traffic/incidentExchangeService';
+import { reportIncident, voteOnIncident } from '../../src/services/traffic/incidentExchangeService';
 import type { ValhallaRoute } from '../../src/models/route';
 
 // Grab a reference to the emitter created at module load time (before clearAllMocks)
@@ -289,8 +291,8 @@ describe('CarPlayManager', () => {
   it('does not initialise twice', () => {
     initCarPlay();
     initCarPlay();
-    // addListener should be called only 15 times (once per event), not 30
-    expect(carPlayEmitter.addListener).toHaveBeenCalledTimes(15);
+    // addListener should be called only 16 times (once per event), not 32
+    expect(carPlayEmitter.addListener).toHaveBeenCalledTimes(16);
   });
 
   it('tracks connected state', () => {
@@ -1504,6 +1506,16 @@ describe('CarPlayManager', () => {
     await new Promise((r) => setTimeout(r, 10));
 
     expect(reportIncident).toHaveBeenCalledWith(40.75, -73.98, 'hazard', '');
+  });
+
+  it('sends the head unit "still there?" answer as a vote, ignoring junk', () => {
+    initCarPlay();
+    fireEvent('carPlayConnected');
+    fireEvent('carPlayIncidentVote', { id: 'inc-1', kind: 'gone' });
+    fireEvent('carPlayIncidentVote', { id: 'inc-2', kind: 'maybe' });
+    fireEvent('carPlayIncidentVote', { kind: 'still' });
+    expect(voteOnIncident).toHaveBeenCalledTimes(1);
+    expect(voteOnIncident).toHaveBeenCalledWith('inc-1', 'gone');
   });
 
   it('ignores a CarPlay report with an unknown incident type', async () => {

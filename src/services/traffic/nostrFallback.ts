@@ -39,6 +39,12 @@ const INCIDENT_KIND = 20101;
  * still adds up for a spammer. It does not replace attested tokens.
  */
 export const PROBE_POW_BITS = 16;
+/**
+ * Proof of work on incident and vote events (kind 20101). Lower than probes:
+ * they are rarer, and republishing sends several at once. Two forged "gone"
+ * votes clear an incident, so they must not be free either.
+ */
+export const INCIDENT_POW_BITS = 12;
 /** Hashes between yields to the JS thread while mining (keeps the UI smooth). */
 const POW_YIELD_EVERY = 2_000;
 
@@ -238,15 +244,25 @@ export async function publishProbe(probe: TrafficProbe, geohash4: string): Promi
  * can verify it independently of the NIP-01 event signature.
  */
 export async function publishIncident(incident: TrafficIncident, geohash4: string): Promise<void> {
+  await publishIncidentWire(encodeIncidentWire(incident), geohash4, incident.expiresAt);
+}
+
+/**
+ * Publish an incident-channel envelope (an incident or a vote on one) to the
+ * relays, for the geohash4 cell, expiring at `expiresAtMs`.
+ */
+export async function publishIncidentWire(
+  content: string,
+  geohash4: string,
+  expiresAtMs: number,
+): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
-  const expiration = String(Math.floor(incident.expiresAt / 1000));
-  const content = encodeIncidentWire(incident);
   const tags: string[][] = [
     ['g', geohash4],
-    ['expiration', expiration],
+    ['expiration', String(Math.floor(expiresAtMs / 1000))],
   ];
 
-  const event = await createSignedEvent(INCIDENT_KIND, content, tags, now);
+  const event = await createMinedEvent(INCIDENT_KIND, content, tags, now, INCIDENT_POW_BITS);
 
   const msg = JSON.stringify(['EVENT', event]);
   for (const ws of sockets.values()) {
@@ -285,6 +301,7 @@ function processIncomingEvent(event: NostrEvent): void {
   if (!verifyEvent(event)) return;
   // Probes must carry the proof of work (NIP-13): cheap keys, costly events.
   if (event.kind === TRAFFIC_PROBE_KIND && !hasProofOfWork(event, PROBE_POW_BITS)) return;
+  if (event.kind === INCIDENT_KIND && !hasProofOfWork(event, INCIDENT_POW_BITS)) return;
 
   // Check expiration
   const expirationTag = event.tags.find((t) => t[0] === 'expiration');

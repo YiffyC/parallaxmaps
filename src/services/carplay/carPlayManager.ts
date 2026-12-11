@@ -55,6 +55,8 @@ import { ADD_STOP_SHORTCUTS } from '../../constants/searchCategories';
 import { useCarPlayStore } from '../../stores/carPlayStore';
 import { useOsmPoiStore } from '../../stores/osmPoiStore';
 import { findIncidentsAhead } from '../traffic/incidentAhead';
+import { PassedIncidentTracker } from '../traffic/incidentVotes';
+import { t } from '../../i18n';
 import { INCIDENT_TYPE_LABELS, isIncidentType } from '../traffic/incidentWire';
 import { noteFasterRouteDismissed } from '../traffic/rerouteCooldown';
 import { haversineMeters } from '../../utils/routeSnap';
@@ -146,6 +148,8 @@ let lastMapCenterLng = Number.NaN;
 let arrivalShown = false;
 let lastIncidentCheckAt = 0;
 let warnedIncidentIds = new Set<string>();
+/** Incidents driven past on this trip, to ask "still there?" on the head unit. */
+const passedIncidents = new PassedIncidentTracker();
 let lastIncidentSignature = '';
 /** Last GPS fix, cached so search ranking can promote nearby places. */
 let carPlayUserLocation: { lat: number; lng: number } | null = null;
@@ -295,6 +299,10 @@ export function initCarPlay(): void {
       guardCarPlay('onArrivalDismiss', onArrivalDismiss),
     ),
     CarPlay.emitter.addListener(
+      'carPlayIncidentVote',
+      guardCarPlay('onIncidentVote', onIncidentVote),
+    ),
+    CarPlay.emitter.addListener(
       'carPlayFasterRouteAccept',
       guardCarPlay('onFasterRouteAccept', onFasterRouteAccept),
     ),
@@ -387,6 +395,7 @@ export function teardownCarPlay(): void {
   arrivalShown = false;
   lastIncidentCheckAt = 0;
   warnedIncidentIds = new Set();
+  passedIncidents.reset();
   lastIncidentSignature = '';
   lastDistanceBucket = null;
   lastTrafficSignature = '';
@@ -600,6 +609,7 @@ function onDisconnected() {
   arrivalShown = false;
   lastIncidentCheckAt = 0;
   warnedIncidentIds = new Set();
+  passedIncidents.reset();
   lastIncidentSignature = '';
   lastDistanceBucket = null;
   lastTrafficSignature = '';
@@ -775,6 +785,7 @@ function applyNavigationState(state: ReturnType<typeof useNavigationStore.getSta
     arrivalShown = false;
     lastIncidentCheckAt = 0;
     warnedIncidentIds = new Set();
+    passedIncidents.reset();
     lastIncidentSignature = '';
     syncRouteTraffic();
     syncIncidents();
@@ -891,6 +902,44 @@ function checkIncidentsAhead(
     label: INCIDENT_TYPE_LABELS[next.type],
     distanceMeters,
   });
+}
+
+/**
+ * Once the car has driven past an incident someone else reported, ask on the
+ * head unit whether it is still there (mirrors IncidentStillTherePrompt).
+ */
+function askAboutPassedIncidents(
+  tracking: ReturnType<typeof useNavigationTrackingStore.getState>,
+): void {
+  if (!isValidLatLng(tracking.navPosition?.[1], tracking.navPosition?.[0])) return;
+  const candidates = passedIncidents.update(
+    tracking.navPosition as [number, number],
+    useTrafficStore.getState().incidents,
+  );
+  if (candidates.length === 0) return;
+  const { canVoteOn } = incidentExchange();
+  const passed = candidates.find((incident) => canVoteOn(incident.id));
+  if (!passed) return;
+  CarPlay.showIncidentVoteAlert({
+    id: passed.id,
+    title: t('{label} still there?', { label: t(INCIDENT_TYPE_LABELS[passed.type]) }),
+    stillLabel: t('Still there'),
+    goneLabel: t('Gone'),
+  });
+}
+
+function onIncidentVote(body: { id?: unknown; kind?: unknown }): void {
+  if (typeof body?.id !== 'string') return;
+  if (body.kind !== 'still' && body.kind !== 'gone') return;
+  void incidentExchange()
+    .voteOnIncident(body.id, body.kind)
+    .catch(() => {});
+}
+
+/** Lazy, like the report path: the P2P chain must not load with CarPlay. */
+function incidentExchange(): typeof import('../traffic/incidentExchangeService') {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require('../traffic/incidentExchangeService') as typeof import('../traffic/incidentExchangeService');
 }
 
 /** Phone EtaDisplay's overall traffic color, mapped to the CarPlay enum. */
@@ -1396,6 +1445,7 @@ function onTrackingUpdate(state: ReturnType<typeof useNavigationTrackingStore.ge
   if (!connected) return;
   const nav = useNavigationStore.getState();
   if (!nav.isNavigating || !nav.currentManeuver) return;
+  askAboutPassedIncidents(state);
   checkIncidentsAhead(state);
   const live = state.distanceToTurn ?? nav.currentManeuver.distanceMeters;
   const bucket = distanceBucket(live);
