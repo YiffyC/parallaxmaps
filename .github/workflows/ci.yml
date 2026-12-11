@@ -34,6 +34,11 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # backend/ is its own npm package; tests import its modules.
+      - name: Install backend
+        run: npm ci --no-audit --no-fund
+        working-directory: backend
+
       - name: Typecheck
         run: pnpm typecheck
 

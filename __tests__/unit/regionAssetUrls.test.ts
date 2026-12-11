@@ -33,6 +33,10 @@ import {
 
 const SCRIPT = resolve(__dirname, '../../scripts/update-region-asset-urls.mjs');
 
+// GitHub Actions sets GITHUB_REPOSITORY, which the script prefers over its
+// default, so the child processes get it cleared unless a test sets it.
+const CHILD_ENV = { ...process.env, GITHUB_REPOSITORY: '' };
+
 describe('placeholder detection', () => {
   it('flags documented placeholder hosts', () => {
     expect(isPlaceholderUrl('https://cdn.example.com/regions/catalog.json')).toBe(true);
@@ -150,7 +154,7 @@ describe('update-region-asset-urls.mjs', () => {
     execFileSync(
       process.execPath,
       [SCRIPT, '--tag', 'map-data-2026-01', '--catalog', catalogPath, '--out', outPath],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     );
 
     const catalog = JSON.parse(readFileSync(outPath, 'utf8')) as {
@@ -176,7 +180,7 @@ describe('update-region-asset-urls.mjs', () => {
     execFileSync(
       process.execPath,
       [SCRIPT, '--tag', 'map-data-2026-01', '--catalog', catalogPath, '--sizes', sizesPath],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     );
 
     const catalog = JSON.parse(readFileSync(catalogPath, 'utf8')) as {
@@ -207,7 +211,7 @@ describe('update-region-asset-urls.mjs', () => {
         '--assets',
         assetsPath,
       ],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     );
 
     const published = JSON.parse(readFileSync(join(dir, 'catalog.json'), 'utf8')) as {
@@ -220,7 +224,7 @@ describe('update-region-asset-urls.mjs', () => {
     execFileSync(
       process.execPath,
       [SCRIPT, '--tag', 'map-data-2026-01', '--catalog', catalogPath, '--out', join(dir, 'c.json')],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     );
     const published = JSON.parse(readFileSync(join(dir, 'c.json'), 'utf8')) as Record<
       string,
@@ -259,7 +263,7 @@ describe('update-region-asset-urls.mjs', () => {
         '--mirror',
         'ia=https://archive.org/download/polaris-packs',
       ],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     );
 
     const published = JSON.parse(readFileSync(join(dir, 'c-mirrors.json'), 'utf8')) as {
@@ -297,7 +301,7 @@ describe('update-region-asset-urls.mjs', () => {
         '--mirrors',
         'https://a.example.org/,https://b.example.org',
       ],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     );
     const published = JSON.parse(readFileSync(join(dir, 'c-compat.json'), 'utf8')) as {
       assetBaseUrls: string[];
@@ -323,7 +327,7 @@ describe('update-region-asset-urls.mjs', () => {
         'https://packs.community-host.net/regions/',
         '--dry-run',
       ],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     ).toString();
 
     expect(out).toContain(
@@ -357,7 +361,7 @@ describe('update-region-asset-urls.mjs', () => {
         '--no-mirror',
         noMirrorPath,
       ],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     );
 
     const published = JSON.parse(readFileSync(outPath, 'utf8')) as {
@@ -406,7 +410,7 @@ describe('per-asset sizes and availability', () => {
     execFileSync(
       process.execPath,
       [SCRIPT, '--tag', 'map-data-2026-11', '--catalog', catalogPath, '--out', out, ...extraArgs],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     );
     return JSON.parse(readFileSync(out, 'utf8')) as Record<string, unknown>;
   }
@@ -562,7 +566,7 @@ describe('integrity metadata for regions a cycle did not rebuild', () => {
         '--rebuilt',
         rebuiltPath,
       ],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     );
 
     const published = JSON.parse(readFileSync(outPath, 'utf8')) as {
@@ -590,7 +594,7 @@ describe('integrity metadata for regions a cycle did not rebuild', () => {
     execFileSync(
       process.execPath,
       [SCRIPT, '--tag', 'map-data-2026-01', '--catalog', catalogPath, '--out', outPath],
-      { stdio: 'pipe' },
+      { stdio: 'pipe', env: CHILD_ENV },
     );
 
     const published = JSON.parse(readFileSync(outPath, 'utf8')) as {
