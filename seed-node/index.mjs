@@ -27,6 +27,7 @@ import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import Hyperswarm from 'hyperswarm';
 import { ProbeAggregator } from '../backend/probe-aggregator.js';
 import { checkIncident, checkVote, geohashEncode, hardExpiry } from './envelopes.js';
+import { PEER_LIMITS, RateWindow, ReporterLimiter } from './limits.js';
 
 const TOPIC_PREFIX = 'polaris-traffic-v1-';
 const REPUBLISH_INTERVAL_MS = 5 * 60 * 1000;
@@ -96,13 +97,17 @@ const stats = {
   republishRounds: 0,
 };
 const peers = new Set();
+const connectionsByIp = new Map();
+const messagesByConn = new RateWindow(PEER_LIMITS.WINDOW_MS);
+const newIncidentsByCell = new RateWindow(PEER_LIMITS.WINDOW_MS);
+const reporters = new ReporterLimiter();
 
 function refuse(reason) {
   stats.refused[reason] = (stats.refused[reason] || 0) + 1;
 }
 
 /** Store an incident envelope; true when it is new. */
-function acceptIncident(msg, now = Date.now()) {
+function acceptIncident(msg, now = Date.now(), restoring = false) {
   if (incidents.has(msg.i)) return false;
   const reason = checkIncident(msg, now);
   if (reason) {
@@ -112,6 +117,16 @@ function acceptIncident(msg, now = Date.now()) {
   const cell = msg.g.slice(0, 4);
   if (!cells.includes(cell)) {
     refuse('incident:outside');
+    return false;
+  }
+  // Valid signatures are free to make with fresh keys: bound the rate too.
+  if (!reporters.allow(msg.pk, msg.ra)) {
+    refuse('incident:reporter-rate');
+    return false;
+  }
+  // Restored incidents were already admitted once.
+  if (!restoring && newIncidentsByCell.hit(cell, now) > PEER_LIMITS.CELL_NEW_INCIDENTS) {
+    refuse('incident:cell-rate');
     return false;
   }
   incidents.set(msg.i, { msg, votes: new Map(), cell });
@@ -126,6 +141,9 @@ function acceptIncident(msg, now = Date.now()) {
 /** Store a vote envelope; true when it is new. */
 function acceptVote(msg, now = Date.now()) {
   const record = incidents.get(msg && msg.i);
+  // Cheap duplicate check before the signature check.
+  const known = record && typeof msg.pk === 'string' ? record.votes.get(msg.pk) : undefined;
+  if (known && typeof msg.at === 'number' && known.at >= msg.at) return false;
   const reason = checkVote(msg, record && record.msg, now);
   if (reason) {
     refuse(`vote:${reason}`);
@@ -164,7 +182,7 @@ function load() {
   }
   if (!Array.isArray(data)) return;
   for (const entry of data) {
-    if (!entry || !acceptIncident(entry.msg)) continue;
+    if (!entry || !acceptIncident(entry.msg, Date.now(), true)) continue;
     for (const vote of entry.votes || []) acceptVote(vote);
   }
   log(`restored ${incidents.size} incidents from ${dataFile}`);
@@ -204,7 +222,25 @@ function forward(msg, except) {
   for (const conn of peers) if (conn !== except) send(conn, msg);
 }
 
+function disconnect(conn) {
+  try {
+    conn.destroy();
+  } catch {
+    // Already closed.
+  }
+}
+
 function onPeerData(conn, data) {
+  if (data.length > PEER_LIMITS.MAX_MESSAGE_BYTES) {
+    refuse('peer:oversize');
+    disconnect(conn);
+    return;
+  }
+  if (messagesByConn.hit(conn.__seedId, Date.now()) > PEER_LIMITS.MESSAGE_BUDGET) {
+    refuse('peer:flood');
+    disconnect(conn);
+    return;
+  }
   let msg;
   try {
     msg = JSON.parse(data.toString());
@@ -245,12 +281,39 @@ const bootstrap = env.SEED_BOOTSTRAP
 const swarm = new Hyperswarm({ port: dhtPort, maxPeers: 256, bootstrap });
 let nextConnId = 1;
 
+/** Remote IP of a Hyperswarm connection (its UDX stream), or null. */
+function remoteIp(conn) {
+  try {
+    return (conn.rawStream && conn.rawStream.remoteHost) || null;
+  } catch {
+    return null;
+  }
+}
+
 swarm.on('connection', (conn) => {
+  const ip = remoteIp(conn);
+  if (ip && (connectionsByIp.get(ip) || 0) >= PEER_LIMITS.MAX_CONNECTIONS_PER_IP) {
+    refuse('peer:ip-connections');
+    disconnect(conn);
+    return;
+  }
+  if (ip) connectionsByIp.set(ip, (connectionsByIp.get(ip) || 0) + 1);
   conn.__seedId = nextConnId++;
   stats.connectionsTotal++;
   peers.add(conn);
   conn.on('data', (data) => onPeerData(conn, data));
-  const drop = () => peers.delete(conn);
+  let dropped = false;
+  const drop = () => {
+    if (dropped) return;
+    dropped = true;
+    peers.delete(conn);
+    messagesByConn.delete(conn.__seedId);
+    if (ip) {
+      const left = (connectionsByIp.get(ip) || 1) - 1;
+      if (left > 0) connectionsByIp.set(ip, left);
+      else connectionsByIp.delete(ip);
+    }
+  };
   conn.on('close', drop);
   conn.on('error', drop);
   sendHeld(conn, GREETING_INCIDENTS);
@@ -273,6 +336,10 @@ function watchRelay(url, attempt = 0) {
     );
   });
   ws.addEventListener('message', (event) => {
+    if (String(event.data).length > PEER_LIMITS.MAX_RELAY_FRAME_BYTES) {
+      refuse('relay:oversize');
+      return;
+    }
     let frame;
     try {
       frame = JSON.parse(String(event.data));
@@ -314,6 +381,7 @@ function status() {
     uptimeS: Math.round((Date.now() - stats.startedAt) / 1000),
     cells,
     peers: peers.size,
+    distinctIps: connectionsByIp.size,
     incidents: incidents.size,
     votes: [...incidents.values()].reduce((n, r) => n + r.votes.size, 0),
     segmentsConfirmed: aggregator.all().length,
@@ -336,6 +404,7 @@ for (const url of relays) watchRelay(url);
 
 setInterval(() => {
   sweep();
+  newIncidentsByCell.prune(Date.now());
   save();
 }, SWEEP_INTERVAL_MS).unref();
 

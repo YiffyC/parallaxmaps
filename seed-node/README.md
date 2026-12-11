@@ -58,6 +58,28 @@ To find your cells: geohash4 cells are about 39 × 20 km. Either list them
 (`SEED_CELLS=u0dt,u0dw`) or give a box (`SEED_BBOX=minLon,minLat,maxLon,maxLat`,
 200 cells at most).
 
+## Security
+
+- **Firewall** (`firewall-proxmox-lxc.sh <ctid>`, run by the create script):
+  inbound only UDP 49737; outbound DNS to the container's resolvers, nothing
+  to private networks (your LAN, the Proxmox host, the router's admin page),
+  the internet allowed. The Proxmox firewall must be enabled at datacenter
+  level for it to apply: the script says so when it is off, and checks from
+  inside the container that the host is unreachable when it is on.
+- **Container**: unprivileged, the node runs as the `parallax` user under
+  systemd sandboxing (read-only system, writes only `/var/lib/parallax-seed`),
+  Debian security updates applied daily.
+- **Inputs** (`limits.js`): messages over 16 KB, more than 600 messages per
+  connection in 5 min, or more than 8 connections per IP get the connection
+  dropped; one report per key per minute and 30 new incidents per cell per
+  5 min; every incident and vote signature is verified before it is stored or
+  forwarded. The smoke test covers these.
+- **Exposure**: the node's public IP is announced on the DHT with its cells.
+  Anyone can link that IP to the project and the area. A small VPS avoids
+  exposing a home connection.
+
+For an existing container: `bash firewall-proxmox-lxc.sh <ctid>`.
+
 ## Privacy
 
 The node sees the IP address of every phone that connects to it, and which

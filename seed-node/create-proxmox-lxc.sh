@@ -96,20 +96,29 @@ rm -f "/tmp/parallax-seed-$CTID.env"
 
 echo "==> Installing the seed node"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" 2>/dev/null && pwd || echo .)"
-if [ -f "$SCRIPT_DIR/install-lxc.sh" ]; then
-  pct push "$CTID" "$SCRIPT_DIR/install-lxc.sh" /root/install-lxc.sh --perms 755
-else
-  # Piped from curl: fetch the installer from the same branch.
-  RAW="${PARALLAX_REPO%.git}"
-  RAW="${RAW/github.com/raw.githubusercontent.com}/${PARALLAX_BRANCH}/seed-node/install-lxc.sh"
-  curl -fsSL "$RAW" -o "/tmp/install-lxc-$CTID.sh"
-  pct push "$CTID" "/tmp/install-lxc-$CTID.sh" /root/install-lxc.sh --perms 755
-  rm -f "/tmp/install-lxc-$CTID.sh"
-fi
+# A sibling script, or (piped from curl) the same branch's copy on GitHub.
+fetch_script() {
+  local name="$1" out="$2"
+  if [ -f "$SCRIPT_DIR/$name" ]; then
+    cp "$SCRIPT_DIR/$name" "$out"
+  else
+    local raw="${PARALLAX_REPO%.git}"
+    raw="${raw/github.com/raw.githubusercontent.com}/${PARALLAX_BRANCH}/seed-node/${name}"
+    curl -fsSL "$raw" -o "$out"
+  fi
+}
+fetch_script install-lxc.sh "/tmp/install-lxc-$CTID.sh"
+pct push "$CTID" "/tmp/install-lxc-$CTID.sh" /root/install-lxc.sh --perms 755
+rm -f "/tmp/install-lxc-$CTID.sh"
 pct exec "$CTID" -- env PARALLAX_REPO="$PARALLAX_REPO" PARALLAX_BRANCH="$PARALLAX_BRANCH" \
   bash /root/install-lxc.sh
 
 IP="$(pct exec "$CTID" -- hostname -I | awk '{print $1}')"
+
+echo "==> Firewall"
+fetch_script firewall-proxmox-lxc.sh "/tmp/firewall-lxc-$CTID.sh"
+bash "/tmp/firewall-lxc-$CTID.sh" "$CTID"
+rm -f "/tmp/firewall-lxc-$CTID.sh"
 echo
 echo "Done: container $CTID ($CT_HOSTNAME) at ${IP:-?}"
 echo "  Status:  pct exec $CTID -- curl -s http://127.0.0.1:8787"

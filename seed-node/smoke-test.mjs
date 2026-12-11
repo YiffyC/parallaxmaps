@@ -31,12 +31,12 @@ function signPayload(fields, key) {
   return hex(schnorr.sign(sha256(encoder.encode(fields.map(String).join('\0'))), key));
 }
 
-function incident(key) {
+function incident(key, reportedAt = Date.now()) {
   const pk = hex(schnorr.getPublicKey(key));
   const la = 47.0;
   const ln = 3.7;
   const g = geohashEncode(la, ln, 6);
-  const ra = Date.now();
+  const ra = reportedAt;
   const msg = {
     t: 'i',
     i: `${pk.slice(0, 8)}-${ra.toString(36)}`,
@@ -151,6 +151,8 @@ try {
   phones.push(b);
   await waitFor(() => b.received.some((m) => m.i === reported.i), 'B greeted with the incident');
   expect(true, 'a phone connecting later receives the held incident');
+  const s1b = await status();
+  expect(s1b.peers === 2 && s1b.distinctIps === 1, 'connections are counted per remote IP');
   expect(!b.received.some((m) => m.i === forged.i), 'the forged incident is never forwarded');
 
   const gone1 = vote(reported.i, 'gone');
@@ -163,12 +165,37 @@ try {
   );
   expect(true, 'votes are forwarded to other phones');
 
+  // Abuse: same key reporting twice within a minute, an oversized message,
+  // and a connection flooding past its budget.
+  const spammerKey = schnorr.utils.randomPrivateKey();
+  a.send(incident(spammerKey));
+  a.send(incident(spammerKey, Date.now() + 1_000));
+  await waitFor(
+    async () => (await status()).refused['incident:reporter-rate'] === 1,
+    'reporter rate limit',
+  );
+  expect(true, 'a second report from one key within a minute is refused');
+
+  const big = await phone(testnet.bootstrap, 'big');
+  phones.push(big);
+  big.send({ t: 'i', d: 'x'.repeat(20_000) });
+  await waitFor(async () => (await status()).refused['peer:oversize'] === 1, 'oversize refused');
+  expect(true, 'an oversized message is refused and its connection dropped');
+
+  const flood = await phone(testnet.bootstrap, 'flood');
+  phones.push(flood);
+  for (let i = 0; i < 650; i++) flood.send({ t: 'x', n: i });
+  await waitFor(async () => (await status()).refused['peer:flood'] >= 1, 'flood cut');
+  expect(true, 'a connection past its message budget is dropped');
+  const before = (await status()).incidents;
+  expect(before === 2, 'abuse did not add or remove incidents');
+
   seed.kill('SIGTERM');
   await new Promise((r) => seed.once('exit', r));
   seed = startSeed(bootstrapStr, dataFile);
-  await waitFor(async () => (await status().catch(() => null))?.incidents === 1, 'restored');
+  await waitFor(async () => (await status().catch(() => null))?.incidents === 2, 'restored');
   const s2 = await status();
-  expect(s2.incidents === 1 && s2.votes === 2, 'restart keeps the incident and its votes');
+  expect(s2.incidents === 2 && s2.votes === 2, 'restart keeps the incidents and their votes');
 } catch (error) {
   console.log(`FAIL ${error.message}`);
   failures++;

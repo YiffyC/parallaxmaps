@@ -15,7 +15,10 @@ ENV_FILE=/etc/parallax-seed.env
 
 echo "==> Packages"
 apt-get update -qq
-apt-get install -y -qq ca-certificates curl git >/dev/null
+apt-get install -y -qq ca-certificates curl git unattended-upgrades >/dev/null
+# Debian security updates, applied daily.
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' \
+  >/etc/apt/apt.conf.d/20auto-upgrades
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
   echo "==> Node.js 22"
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
