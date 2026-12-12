@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { colors, spacing } from '../../constants/theme';
+import { t } from '@/i18n';
 
 interface RatingWidgetProps {
   value?: number;
@@ -22,7 +23,7 @@ export function RatingWidget({
     <View
       style={styles.container}
       accessibilityRole="adjustable"
-      accessibilityLabel={`Rating: ${value} of 5`}
+      accessibilityLabel={t('Rating: {value} of 5', { value })}
     >
       {[1, 2, 3, 4, 5].map((star) => (
         <Pressable

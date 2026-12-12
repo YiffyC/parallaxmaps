@@ -197,7 +197,9 @@ export const RegionCard = memo(function RegionCard({
                     ]}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: active }}
-                    accessibilityLabel={`Download from ${SOURCE_LABELS[choice]}`}
+                    accessibilityLabel={t('Download from {source}', {
+                      source: SOURCE_LABELS[choice],
+                    })}
                   >
                     <Text style={[styles.sourceText, active && styles.sourceTextActive]}>
                       {SOURCE_LABELS[choice]}
@@ -215,7 +217,7 @@ export const RegionCard = memo(function RegionCard({
             )}
             {sourceChoice === 'p2p' && (
               <Text style={styles.sourceHint}>
-                {relayHint ?? 'Searches the mesh for a peer or relay seeding this pack.'} No
+                {relayHint ?? t('Searches the mesh for a peer or relay seeding this pack.')} No
                 fallback to GitHub or Archive — if nothing is seeding, it fails visibly.
               </Text>
             )}

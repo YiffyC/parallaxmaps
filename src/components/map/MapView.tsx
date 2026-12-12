@@ -1523,7 +1523,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
       <Text style={styles.srSummary} accessibilityRole="text">
         {navigationMode
           ? tr('Map view. Navigating.')
-          : `Map view. ${poiCount} nearby places visible.`}
+          : tr('Map view. {count} nearby places visible.', { count: poiCount })}
       </Text>
     </View>
   );

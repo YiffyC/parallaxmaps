@@ -5,6 +5,7 @@ import { POICard } from './POICard';
 import { LoadingSpinner } from '../common';
 import { colors, spacing, typography } from '../../constants/theme';
 import type { Place } from '../../models/poi';
+import { t } from '@/i18n';
 
 interface POIListProps {
   places: Place[];
@@ -25,7 +26,7 @@ export function POIList({ places, loading, emptyMessage, onPlacePress }: POIList
   if (places.length === 0) {
     return (
       <View style={styles.center}>
-        <Text style={styles.emptyText}>{emptyMessage ?? 'No places found'}</Text>
+        <Text style={styles.emptyText}>{emptyMessage ?? t('No places found')}</Text>
       </View>
     );
   }

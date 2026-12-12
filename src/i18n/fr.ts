@@ -5,9 +5,11 @@
  * screen.
  */
 import { FR_MATCH } from './frMatch';
+import { FR_UI } from './frUi';
 
 export const FR: Record<string, string> = {
   ...FR_MATCH,
+  ...FR_UI,
   // ── Voice guidance ──
   'Starting navigation': 'Début du guidage',
   'Starting navigation to {name}': 'Début du guidage vers {name}',
@@ -503,6 +505,12 @@ export const FR: Record<string, string> = {
   'Place matching': 'Affinité des lieux',
   'Match score preferences': 'Préférences du score d’affinité',
   'Skip for now': 'Passer pour l’instant',
+  'Send test crash report': 'Envoyer un rapport de plantage test',
+  'Checks that crash reports reach Sentry.':
+    'Vérifie que les rapports de plantage arrivent dans Sentry.',
+  'Crash reporting is off in this build.':
+    'Les rapports de plantage sont désactivés dans cette version.',
+  'Sent: {message}': 'Envoyé : {message}',
   '{label} still there?': '{label} toujours là ?',
   'Still there': 'Toujours là',
   Gone: 'Plus là',
@@ -806,6 +814,7 @@ export const FR: Record<string, string> = {
   'Nothing pinned. Open the map catalog on the Mac to pick a region.':
     "Rien d'épinglé. Ouvrez le catalogue de cartes sur le Mac pour choisir une région.",
   Off: 'Désactivé',
+  On: 'Activé',
   'Off route — rerouting…': 'Hors itinéraire — recalcul…',
   'Off route, rerouting': 'Hors itinéraire, recalcul',
   Offline: 'Hors ligne',

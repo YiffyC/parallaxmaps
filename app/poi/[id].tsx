@@ -243,7 +243,7 @@ export default function POIDetailScreen() {
         setSeedStatus('idle');
         Alert.alert(
           t('Submission Failed'),
-          `Could not add this place to OpenStreetMap: ${result.error}`,
+          t('Could not add this place to OpenStreetMap: {error}', { error: result.error ?? '' }),
         );
       } else {
         setSeedStatus('idle');
@@ -342,8 +342,9 @@ export default function POIDetailScreen() {
         <Ionicons name="location-outline" size={44} color={colors.textSecondary} />
         <Text style={styles.missingTitle}>{t('Place not available')}</Text>
         <Text style={styles.missingBody}>
-          This place isn’t stored on this device, so its details can’t be shown. It may have been
-          removed or saved on another device.
+          {t(
+            'This place isn’t stored on this device, so its details can’t be shown. It may have been removed or saved on another device.',
+          )}
         </Text>
         <View style={styles.missingActions}>
           <Button
@@ -388,7 +389,7 @@ export default function POIDetailScreen() {
                 vibeId={match.vibeId}
                 onChange={(vibe) => setDomainVibe(match.domain!.id, vibe)}
                 hideCaption
-                label="Occasion"
+                label={t('Occasion')}
               />
             ) : null}
           </View>
@@ -513,7 +514,7 @@ export default function POIDetailScreen() {
             <Text
               style={[styles.sectionBody, { marginTop: spacing.xs, color: colors.textSecondary }]}
             >
-              {`Connectors: ${chargingData.connectorCount}`}
+              {t('Connectors: {count}', { count: chargingData.connectorCount })}
               {chargingData.isOperational === null
                 ? ''
                 : ` · ${chargingData.isOperational ? t('Operational') : t('Out of service')}`}
@@ -594,8 +595,9 @@ export default function POIDetailScreen() {
           )}
         </ScrollView>
         <Text style={styles.attestHint}>
-          Verify I&apos;m Here proves you were within 100 m without revealing your exact position.
-          Signed with your device key.
+          {t(
+            'Verify I’m Here proves you were within 100 m without revealing your exact position. Signed with your device key.',
+          )}
         </Text>
 
         <Modal

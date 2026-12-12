@@ -230,3 +230,49 @@ describe('French coverage', () => {
     });
   });
 });
+
+describe('French coverage of app code', () => {
+  // Every literal passed to t() (or `t as tr`) in app/ and src/ must have a
+  // French entry with the same {placeholders}; a missing one shows English.
+  const fs = jest.requireActual('node:fs') as typeof import('node:fs');
+  const path = jest.requireActual('node:path') as typeof import('node:path');
+  const root = path.join(__dirname, '..', '..');
+
+  function sourceFiles(dir: string): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return entry.name === 'i18n' ? [] : sourceFiles(full);
+      return /\.tsx?$/.test(entry.name) ? [full] : [];
+    });
+  }
+
+  const keys = new Map<string, string>();
+  for (const file of [
+    ...sourceFiles(path.join(root, 'app')),
+    ...sourceFiles(path.join(root, 'src')),
+  ]) {
+    const text = fs.readFileSync(file, 'utf8');
+    const literal = /\b(?:t|tr)\(\s*(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")/g;
+    for (const match of text.matchAll(literal)) {
+      const key = (match[1] ?? match[2]).replace(/\\(['"])/g, '$1').replace(/\\n/g, '\n');
+      if (/[a-z]/.test(key) && !keys.has(key)) keys.set(key, path.relative(root, file));
+    }
+  }
+
+  it('finds the keys it checks', () => {
+    expect(keys.size).toBeGreaterThan(500);
+  });
+
+  it('has a French entry for every t() key', () => {
+    const missing = [...keys].filter(([key]) => !FR[key]).map(([key, file]) => `${file}: ${key}`);
+    expect(missing).toEqual([]);
+  });
+
+  it('keeps the same placeholders in every French entry', () => {
+    const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort().join(',');
+    const mismatched = Object.entries(FR as Record<string, string>)
+      .filter(([english, french]) => placeholders(english) !== placeholders(french))
+      .map(([english]) => english);
+    expect(mismatched).toEqual([]);
+  });
+});

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { formatSpeed, mphToKmh } from '../../utils/units';
+import { t } from '@/i18n';
 
 interface SpeedLimitSignProps {
   /** Speed limit in mph */
@@ -21,7 +22,9 @@ export function SpeedLimitSign({ speedLimitMph }: SpeedLimitSignProps) {
   return (
     <View
       style={styles.container}
-      accessibilityLabel={`Speed limit ${formatSpeed(speedLimitMph, useMetric)}`}
+      accessibilityLabel={t('Speed limit {speed}', {
+        speed: formatSpeed(speedLimitMph, useMetric),
+      })}
       accessibilityRole="text"
     >
       <Text style={styles.label}>SPEED</Text>

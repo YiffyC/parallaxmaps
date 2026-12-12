@@ -175,7 +175,7 @@ function CombinedRatingBlock({
               key={summary.provider}
               onPress={onPress}
               accessibilityRole="link"
-              accessibilityLabel={`Open ${label} listing`}
+              accessibilityLabel={t('Open {name} listing', { name: label })}
               hitSlop={6}
               style={({ pressed }) => [
                 styles.pill,

@@ -136,7 +136,10 @@ export default function OsmEditScreen() {
         setEditedTags(initial);
       })
       .catch((e) => {
-        Alert.alert(t('Error'), `Could not load place data: ${(e as Error).message}`);
+        Alert.alert(
+          t('Error'),
+          t('Could not load place data: {error}', { error: (e as Error).message }),
+        );
       })
       .finally(() => setLoading(false));
   }, [hydrated, isCreateMode, nodeId, paramInitialTags, createLat, createLng]);
@@ -196,7 +199,8 @@ export default function OsmEditScreen() {
         );
         Alert.alert(
           t('Place Added to OSM'),
-          `Your new place has been submitted to OpenStreetMap.\n\n` +
+          t('Your new place has been submitted to OpenStreetMap.') +
+            '\n\n' +
             `Node #${result.nodeId}\nChangeset #${result.changesetId}`,
           [{ text: 'OK', onPress: () => router.back() }],
         );
@@ -204,7 +208,8 @@ export default function OsmEditScreen() {
         const result = await submitOsmNodeEdit(accessToken, node.id, changedTags, comment);
         Alert.alert(
           t('Edit Submitted'),
-          `Your changes have been submitted to OpenStreetMap.\n\nChangeset #${result.changesetId}`,
+          t('Your changes have been submitted to OpenStreetMap.') +
+            `\n\nChangeset #${result.changesetId}`,
           [{ text: 'OK', onPress: () => router.back() }],
         );
       }
@@ -325,7 +330,9 @@ export default function OsmEditScreen() {
             value={editedTags[field.key] ?? ''}
             onChangeText={(text) => setTag(field.key, text)}
             placeholder={
-              ('hint' in field ? field.hint : `Enter ${field.label.toLowerCase()}`) ?? ''
+              ('hint' in field
+                ? field.hint
+                : t('Enter {field}', { field: field.label.toLowerCase() })) ?? ''
             }
             placeholderTextColor={colors.textSecondary}
             autoCapitalize="none"
@@ -333,7 +340,9 @@ export default function OsmEditScreen() {
           />
           {!isCreateMode && editedTags[field.key] !== (node.tags[field.key] ?? '') && (
             <Text style={styles.changedLabel}>
-              {node.tags[field.key] ? `Was: ${node.tags[field.key]}` : t('New value')}
+              {node.tags[field.key]
+                ? t('Was: {value}', { value: node.tags[field.key] })
+                : t('New value')}
             </Text>
           )}
           {isCreateMode && editedTags[field.key] !== '' && (
@@ -378,7 +387,12 @@ export default function OsmEditScreen() {
             <Text style={styles.submitButtonText}>
               {isCreateMode
                 ? t('Add Place to OpenStreetMap')
-                : `Submit ${Object.keys(changedTags).length} ${Object.keys(changedTags).length === 1 ? 'change' : 'changes'} to OSM`}
+                : t(
+                    Object.keys(changedTags).length === 1
+                      ? 'Submit {count} change to OSM'
+                      : 'Submit {count} changes to OSM',
+                    { count: Object.keys(changedTags).length },
+                  )}
             </Text>
           </>
         )}

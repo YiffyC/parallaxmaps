@@ -365,7 +365,7 @@ export function CaptureHost() {
               { opacity: pressed ? 0.75 : 1 },
             ]}
             accessibilityRole="button"
-            accessibilityLabel={`Set camera zoom to ${preset} times`}
+            accessibilityLabel={t('Set camera zoom to {zoom} times', { zoom: preset })}
             accessibilityState={{ selected: active }}
           >
             <Text style={[styles.zoomChipText, active && styles.zoomChipTextActive]}>
@@ -381,7 +381,7 @@ export function CaptureHost() {
       onPress={() => setCaptureZoom(nextCaptureZoom(zoom))}
       style={({ pressed }) => [styles.zoomCycleChip, { opacity: pressed ? 0.75 : 1 }]}
       accessibilityRole="button"
-      accessibilityLabel={`Camera zoom ${zoom} times`}
+      accessibilityLabel={t('Camera zoom {zoom} times', { zoom })}
       accessibilityHint={t('Cycles through 1, 1.5, 2 and 3 times zoom')}
     >
       <Text style={styles.zoomCycleText}>{zoomLabel}</Text>
@@ -1062,7 +1062,8 @@ export function CaptureHost() {
             setMountError(error.message);
             Alert.alert(
               t('Camera unavailable'),
-              error.message || 'The camera could not start. Stop other camera apps and try again.',
+              error.message ||
+                t('The camera could not start. Stop other camera apps and try again.'),
             );
             const store = useStreetViewCaptureStore.getState();
             useDashCamStore.getState().stop();

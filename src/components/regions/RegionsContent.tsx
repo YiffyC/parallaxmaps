@@ -46,7 +46,7 @@ import { t } from '@/i18n';
 function describeRelaySeeds(labels: string[] | undefined): string | undefined {
   if (!labels || labels.length === 0) return t('No relay has announced this pack yet.');
   return labels.length === 1
-    ? `Relay ${labels[0]} has announced it — searching the swarm…`
+    ? t('Relay {name} has announced it — searching the swarm…', { name: labels[0] })
     : `${labels.length} relays have announced it — searching the swarm…`;
 }
 
@@ -263,7 +263,9 @@ export function RegionsContent() {
     (region: Region) => {
       Alert.alert(
         t('Delete Region'),
-        `Delete all offline data for ${region.name}? You'll need to re-download to use it offline.`,
+        t("Delete all offline data for {name}? You'll need to re-download to use it offline.", {
+          name: region.name,
+        }),
         [
           { text: t('Cancel'), style: 'cancel' },
           {
@@ -397,7 +399,7 @@ export function RegionsContent() {
       ListEmptyComponent={
         <Text style={styles.emptyText}>
           {packQuery.trim()
-            ? `No pack matches “${packQuery.trim()}”.`
+            ? t('No pack matches “{query}”.', { query: packQuery.trim() })
             : t('No offline packs available yet.')}
         </Text>
       }

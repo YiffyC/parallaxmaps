@@ -146,7 +146,7 @@ export function DriveUploadSheet() {
 
       try {
         const auth = await getValidMapillaryAuth();
-        setStage('Uploading to Mapillary…');
+        setStage(t('Uploading to Mapillary…'));
         const result = await uploadDriveToMapillary(summary, auth, {
           wifiOnly,
           onProgress: (progress) =>
@@ -262,15 +262,17 @@ export function DriveUploadSheet() {
                 </View>
                 {!hasMapillaryAuth ? (
                   <Text style={styles.hint}>
-                    Connect Mapillary in Settings to upload. You can still keep or delete this
-                    drive.
+                    {t(
+                      'Connect Mapillary in Settings to upload. You can still keep or delete this drive.',
+                    )}
                   </Text>
                 ) : null}
               </>
             ) : (
               <Text style={styles.hint}>
-                Mapillary upload is not configured in this build. You can still keep or delete this
-                drive.
+                {t(
+                  'Mapillary upload is not configured in this build. You can still keep or delete this drive.',
+                )}
               </Text>
             )}
           </View>
@@ -279,8 +281,9 @@ export function DriveUploadSheet() {
             <View style={styles.progressBox}>
               <ActivityIndicator color={colors.primary} />
               <Text style={styles.progressText}>
-                {stage ?? `${upload.uploaded} of ${upload.total} uploaded`}
-                {upload.failed > 0 ? ` · ${upload.failed} failed` : ''}
+                {stage ??
+                  t('{done} of {total} uploaded', { done: upload.uploaded, total: upload.total })}
+                {upload.failed > 0 ? ` · ${t('{count} failed', { count: upload.failed })}` : ''}
               </Text>
             </View>
           ) : null}
@@ -304,8 +307,9 @@ export function DriveUploadSheet() {
             <Button title={t('Not now')} variant="outline" onPress={close} disabled={uploading} />
           </View>
           <Text style={styles.footer}>
-            Photos stay on this device until you upload or delete them. Mapillary blurs faces and
-            plates on its servers.
+            {t(
+              'Photos stay on this device until you upload or delete them. Mapillary blurs faces and plates on its servers.',
+            )}
           </Text>
           <Text style={styles.delete} onPress={uploading ? undefined : handleDelete}>
             {t('Delete all')}

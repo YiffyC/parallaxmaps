@@ -124,6 +124,8 @@ jobs:
             echo "EXPO_PUBLIC_GEONAMES_DB_URL=$EXPO_PUBLIC_GEONAMES_DB_URL"
             echo "EXPO_PUBLIC_OVERTURE_PLACES_PM_TILES_URL=$EXPO_PUBLIC_OVERTURE_PLACES_PM_TILES_URL"
             echo "EXPO_PUBLIC_REGION_CATALOG_URL=$EXPO_PUBLIC_REGION_CATALOG_URL"
+            # Crash reports stay off when this secret is unset.
+            echo "EXPO_PUBLIC_SENTRY_DSN=$(trim "$EXPO_PUBLIC_SENTRY_DSN")"
           } > .env
           # The MapKit embed was removed from the app; its secrets are
           # optional. Export them when present so any residual references
@@ -151,6 +153,7 @@ jobs:
           EXPO_PUBLIC_GEONAMES_DB_URL: ${{ secrets.EXPO_PUBLIC_GEONAMES_DB_URL }}
           EXPO_PUBLIC_OVERTURE_PLACES_PM_TILES_URL: ${{ secrets.EXPO_PUBLIC_OVERTURE_PLACES_PM_TILES_URL }}
           EXPO_PUBLIC_REGION_CATALOG_URL: ${{ secrets.EXPO_PUBLIC_REGION_CATALOG_URL }}
+          EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.EXPO_PUBLIC_SENTRY_DSN }}
           POLARIS_REGION_CATALOG_URL: ${{ secrets.EXPO_PUBLIC_REGION_CATALOG_URL }}
           POLARIS_REMOTE_CONFIG_URL: ${{ secrets.EXPO_PUBLIC_REMOTE_CONFIG_URL }}
           POLARIS_REQUIRE_PACK_ORIGINS: ${{ vars.POLARIS_REQUIRE_PACK_ORIGINS }}

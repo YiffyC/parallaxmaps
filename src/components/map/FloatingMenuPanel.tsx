@@ -182,7 +182,9 @@ export function FloatingMenuPanel({
                   <Ionicons name="chevron-back" size={20} color={colors.text} />
                 </TouchableOpacity>
               ) : null}
-              <Text style={[styles.layerTitle, { color: colors.text }]}>{LAYER_TITLES[layer]}</Text>
+              <Text style={[styles.layerTitle, { color: colors.text }]}>
+                {t(LAYER_TITLES[layer])}
+              </Text>
             </View>
             <TouchableOpacity
               onPress={close}

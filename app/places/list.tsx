@@ -158,7 +158,7 @@ export default function PlaceListDetailScreen() {
   const handleRemovePlace = useCallback(
     (place: SavedPlace) => {
       if (!list) return;
-      Alert.alert(t('Remove Place'), `Remove "${place.name}" from this list?`, [
+      Alert.alert(t('Remove Place'), t('Remove "{name}" from this list?', { name: place.name }), [
         { text: t('Cancel'), style: 'cancel' },
         {
           text: t('Remove'),
@@ -557,7 +557,7 @@ export default function PlaceListDetailScreen() {
                         [item.thoroughfare, item.locality, item.administrativeArea]
                           .filter(Boolean)
                           .join(', ')) ||
-                        'Address not available'}
+                        t('Address not available')}
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -603,7 +603,7 @@ export default function PlaceListDetailScreen() {
                       [item.thoroughfare, item.locality, item.administrativeArea]
                         .filter(Boolean)
                         .join(', ')) ||
-                      'Address not available'}
+                      t('Address not available')}
                   </Text>
                 </TouchableOpacity>
               )}

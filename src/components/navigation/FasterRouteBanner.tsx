@@ -38,7 +38,7 @@ export function FasterRouteBanner() {
     <View
       style={styles.banner}
       accessibilityRole="alert"
-      accessibilityLabel={`Faster route available, saves ${saved}`}
+      accessibilityLabel={t('Faster route available, saves {time}', { time: saved })}
     >
       <Ionicons name="trending-up" size={16} color={nav.accent} />
       <Text style={styles.text} numberOfLines={1}>

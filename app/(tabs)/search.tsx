@@ -231,7 +231,11 @@ export default function SearchScreen() {
             style={styles.filterBtn}
             onPress={() => setShowFilters(true)}
             accessibilityRole="button"
-            accessibilityLabel={`Filters and sort${activeFilterCount > 0 ? `, ${activeFilterCount} active` : ''}`}
+            accessibilityLabel={
+              activeFilterCount > 0
+                ? t('Filters and sort, {count} active', { count: activeFilterCount })
+                : t('Filters and sort')
+            }
           >
             <Ionicons name="options-outline" size={16} color={colors.textSecondary} />
             <Text style={[styles.filterText, { color: colors.textSecondary }]}>

@@ -143,7 +143,7 @@ export function NavigationHud({
             disabled={isFirst}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel={`Move ${stop.name} earlier`}
+            accessibilityLabel={t('Move {name} earlier', { name: stop.name })}
             accessibilityState={{ disabled: isFirst }}
           >
             <Ionicons
@@ -158,7 +158,7 @@ export function NavigationHud({
             disabled={isLast}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel={`Move ${stop.name} later`}
+            accessibilityLabel={t('Move {name} later', { name: stop.name })}
             accessibilityState={{ disabled: isLast }}
           >
             <Ionicons
@@ -172,7 +172,7 @@ export function NavigationHud({
             onPress={() => onRemoveStop(stop.waypointIndex)}
             activeOpacity={0.7}
             accessibilityRole="button"
-            accessibilityLabel={`Remove ${stop.name}`}
+            accessibilityLabel={t('Remove {name}', { name: stop.name })}
           >
             <Ionicons name="remove-circle" size={22} color={nav.danger} />
           </TouchableOpacity>

@@ -118,7 +118,7 @@ export function PlaceMediaCarousel({
     if (!pageUrl) return undefined;
     try {
       const host = new URL(pageUrl).hostname.replace(/^www\./, '');
-      return host ? `From the web · ${host}` : t('From the web');
+      return host ? `${t('From the web')} · ${host}` : t('From the web');
     } catch {
       return t('From the web');
     }
@@ -296,7 +296,7 @@ export function PlaceMediaCarousel({
             <Pressable
               testID={`place-media-thumb-${index}`}
               accessibilityRole="button"
-              accessibilityLabel={`Open photo ${index + 1}, ${caption}`}
+              accessibilityLabel={t('Open photo {n}, {caption}', { n: index + 1, caption })}
               onPress={() => setViewerIndex(index)}
               style={styles.thumbWrap}
             >

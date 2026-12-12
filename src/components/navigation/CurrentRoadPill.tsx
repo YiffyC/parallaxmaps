@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { nav } from '../../constants/theme';
 import { MAX_FONT_SCALE_DENSE } from '../../constants/a11y';
+import { t } from '@/i18n';
 
 interface CurrentRoadPillProps {
   /** Road being travelled, or null when unnamed/unknown. */
@@ -23,7 +24,11 @@ export function CurrentRoadPill({ roadName }: CurrentRoadPillProps) {
   if (!roadName) return null;
 
   return (
-    <View style={styles.pill} accessibilityRole="text" accessibilityLabel={`On ${roadName}`}>
+    <View
+      style={styles.pill}
+      accessibilityRole="text"
+      accessibilityLabel={t('On {road}', { road: roadName })}
+    >
       <Text
         style={styles.label}
         numberOfLines={1}

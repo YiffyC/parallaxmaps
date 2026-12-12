@@ -26,7 +26,7 @@ export function EmojiPicker({
   visible,
   onClose,
   onSelect,
-  title = 'Choose Icon',
+  title = t('Choose Icon'),
   suggestions = [],
   current,
 }: EmojiPickerProps) {

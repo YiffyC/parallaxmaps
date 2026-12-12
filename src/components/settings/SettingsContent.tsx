@@ -40,6 +40,7 @@ import { SettingsSectionNav, type SettingsSection } from './SettingsSectionNav';
 import { spacing, typography, iosListGroup } from '../../constants/theme';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../../constants/config';
 import { useTheme } from '../../contexts/ThemeContext';
+import { isCrashReportingEnabled, sendTestError } from '../../services/diagnostics/crashReporting';
 import { t } from '@/i18n';
 import { setOfflineSpeedCamerasEnabled } from '../../services/speedCameras/offlineCameraSync';
 import { confirmDisableOfflineSpeedCameras } from '../regions/OfflineSpeedCameraSection';
@@ -468,15 +469,17 @@ export function SettingsContent({
 
         <View onLayout={handleSectionLayout('match')} style={groupStyle('match')}>
           <SettingsGroup
-            header="Place matching"
+            header={t('Place matching')}
             icon={rowIcon('sparkles-outline')}
-            footer="Scores a place against your own tastes using its listing data. Category by category, and per occasion for restaurants."
+            footer={t(
+              'Scores a place against your own tastes using its listing data. Category by category, and per occasion for restaurants.',
+            )}
           >
             <SettingsRow
               title={t('Match preferences')}
               value={
                 configuredMatchDomains === 0
-                  ? 'Not set up'
+                  ? t('Not set up')
                   : `${configuredMatchDomains} of ${MATCH_DOMAINS.length} categories`
               }
               onPress={() => router.push('/settings/match-preferences')}
@@ -594,9 +597,9 @@ export function SettingsContent({
                     returnKeyType="done"
                   />
                   <Text style={styles.devFieldHint}>
-                    Used by the Source picker on Download More Maps, so a mirror can be tested
-                    before every client is pointed at it. Autofilled from the newest published item;
-                    clear it to fall back to this month.
+                    {t(
+                      'Used by the Source picker on Download More Maps, so a mirror can be tested before every client is pointed at it. Autofilled from the newest published item; clear it to fall back to this month.',
+                    )}
                   </Text>
                 </View>
                 <SettingsRow
@@ -656,7 +659,7 @@ export function SettingsContent({
                 <SettingsRow title={t('Traffic Segments')} value={String(swarmSegmentCount)} />
                 <SettingsRow
                   title={t('Traffic Sources')}
-                  value={trafficSourceSummary || 'No resolution yet'}
+                  value={trafficSourceSummary || t('No resolution yet')}
                 />
                 <SettingsRow
                   title={t('On-device History Rows')}
@@ -799,6 +802,19 @@ export function SettingsContent({
                   ATTRIBUTIONS.map((line) => t(line)).join('\n\n'),
                 )
               }
+            />
+            <SettingsRow
+              title={t('Send test crash report')}
+              value={isCrashReportingEnabled() ? t('On') : t('Off')}
+              onPress={() => {
+                const message = sendTestError();
+                Alert.alert(
+                  t('Send test crash report'),
+                  message
+                    ? t('Sent: {message}', { message })
+                    : t('Crash reporting is off in this build.'),
+                );
+              }}
             />
             <SettingsRow
               title={t('Privacy Policy')}

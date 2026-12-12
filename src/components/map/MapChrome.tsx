@@ -66,7 +66,7 @@ export function MapChrome({
       <View
         style={styles.scale}
         accessibilityRole="image"
-        accessibilityLabel={`Map scale ${formatDistance(bar.metres)}`}
+        accessibilityLabel={t('Map scale {distance}', { distance: formatDistance(bar.metres) })}
       >
         <Text style={styles.scaleText} maxFontSizeMultiplier={MAX_FONT_SCALE_CHROME}>
           {formatDistance(bar.metres)}

@@ -51,8 +51,9 @@ export function NodeDashboard({ node, activePeers, syncingFeeds, isOnline }: Nod
       </View>
 
       <Text style={[styles.explainer, { color: colors.textSecondary }]}>
-        Every phone is a node, not just a client — you seed map tiles, traffic probes, places, and
-        imagery to nearby peers over an encrypted P2P mesh.
+        {t(
+          'Every phone is a node, not just a client — you seed map tiles, traffic probes, places, and imagery to nearby peers over an encrypted P2P mesh.',
+        )}
       </Text>
     </GlassView>
   );

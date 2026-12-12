@@ -112,8 +112,9 @@ export function RegionGate({ checking, userLat, userLng, onDismiss }: RegionGate
       <View style={styles.content}>
         <Text style={[styles.title, { color: c.text }]}>{t('Download your map')}</Text>
         <Text style={[styles.body, { color: c.textSecondary }]}>
-          One download gives you offline maps, routing and local search for your area. You can add
-          more areas later in Settings → Download Regions.
+          {t(
+            'One download gives you offline maps, routing and local search for your area. You can add more areas later in Settings → Download Regions.',
+          )}
         </Text>
 
         {suggestedPack ? (

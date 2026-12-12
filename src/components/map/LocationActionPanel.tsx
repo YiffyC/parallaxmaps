@@ -114,7 +114,7 @@ export function LocationActionPanel() {
         });
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
-        setRouteError(msg || 'Could not compute route');
+        setRouteError(msg || t('Could not compute route'));
       } finally {
         setIsRouting(false);
       }

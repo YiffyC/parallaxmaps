@@ -8,6 +8,7 @@ import {
   TRAFFIC_COVERAGE_LABELS,
   type TrafficCoverage,
 } from '../../services/traffic/trafficCoverage';
+import { t } from '@/i18n';
 
 const COVERAGE_COLORS: Record<TrafficCoverage, string> = {
   p2p: '#34C759',
@@ -47,7 +48,9 @@ export function TrafficCoverageBadge() {
       style={styles.badge}
       accessibilityRole="text"
       accessibilityLabel={
-        summary ? `Traffic coverage: ${label}. Sources: ${summary}` : `Traffic coverage: ${label}`
+        summary
+          ? t('Traffic coverage: {label}. Sources: {sources}', { label, sources: summary })
+          : t('Traffic coverage: {label}', { label })
       }
     >
       <View style={styles.row}>

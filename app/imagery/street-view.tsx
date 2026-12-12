@@ -162,7 +162,10 @@ export default function StreetViewScreen() {
               <Pressable
                 accessible
                 accessibilityRole="button"
-                accessibilityLabel={`Capture date ${formatCaptureDate(current.capturedAt)}, ${SOURCE_LABELS[current.source]}. Open capture timeline`}
+                accessibilityLabel={t('Capture date {date}, {source}. Open capture timeline', {
+                  date: formatCaptureDate(current.capturedAt),
+                  source: SOURCE_LABELS[current.source],
+                })}
                 accessibilityState={{ expanded: timelineOpen }}
                 testID="street-view-capture-selector"
                 onPress={() => setTimelineOpen((open) => !open)}

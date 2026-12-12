@@ -37,7 +37,7 @@ export function downloadStageLabel(progress: DownloadProgress): string {
     case 'complete':
       return t('Download complete');
     case 'error':
-      return progress.error ? `Error: ${progress.error}` : t('Download failed');
+      return progress.error ? t('Error: {error}', { error: progress.error }) : t('Download failed');
   }
 }
 

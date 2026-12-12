@@ -563,7 +563,9 @@ export function AddDestinationPanel({
                   onPress={() => handleShortcut(shortcut.searchQuery)}
                   activeOpacity={0.7}
                   accessibilityRole="button"
-                  accessibilityLabel={`Find ${shortcut.label.toLowerCase()} along the route`}
+                  accessibilityLabel={t('Find {category} along the route', {
+                    category: t(shortcut.label).toLowerCase(),
+                  })}
                 >
                   <Ionicons name={shortcut.icon} size={15} color={nav.accent} />
                   <Text style={styles.shortcutLabel}>{shortcut.label}</Text>
@@ -627,7 +629,9 @@ export function AddDestinationPanel({
               accessibilityLabel={showAll ? t('Show fewer options') : t('Show all options')}
             >
               <Text style={styles.showAllText}>
-                {showAll ? t('Show fewer') : `Show all ${orderedResults.length}`}
+                {showAll
+                  ? t('Show fewer')
+                  : t('Show all {count}', { count: orderedResults.length })}
               </Text>
               <Ionicons
                 name={showAll ? 'chevron-up' : 'chevron-down'}

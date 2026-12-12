@@ -7,7 +7,9 @@ jest.mock('@sentry/react-native', () => ({
 import * as Sentry from '@sentry/react-native';
 import type { ErrorEvent } from '@sentry/react-native';
 import {
+  isCrashReportingEnabled,
   reportError,
+  sendTestError,
   scrubBreadcrumb,
   scrubEvent,
   scrubText,
@@ -69,5 +71,38 @@ describe('reportError', () => {
   it('does nothing before init (no DSN)', () => {
     reportError(new Error('x'), true);
     expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+});
+
+describe('sendTestError', () => {
+  it('does nothing when reporting is off (no DSN in the build)', () => {
+    expect(isCrashReportingEnabled()).toBe(false);
+    expect(sendTestError(1)).toBeNull();
+  });
+
+  it('rejects an unhandled promise with a searchable message once started', () => {
+    jest.isolateModules(() => {
+      process.env.EXPO_PUBLIC_SENTRY_DSN = 'https://key@o1.ingest.sentry.io/1';
+      const mod = jest.requireActual('../../src/services/diagnostics/crashReporting');
+      expect(mod.initCrashReporting()).toBe(true);
+      expect(mod.isCrashReportingEnabled()).toBe(true);
+
+      jest.useFakeTimers();
+      const rejected: unknown[] = [];
+      const realReject = Promise.reject.bind(Promise);
+      const spy = jest.spyOn(Promise, 'reject').mockImplementation((reason?: unknown) => {
+        rejected.push(reason);
+        return realReject(reason).catch(() => undefined) as Promise<never>;
+      });
+      try {
+        expect(mod.sendTestError(1730000000)).toBe('Sentry test error 1730000000');
+        jest.runAllTimers();
+        expect((rejected[0] as Error).message).toBe('Sentry test error 1730000000');
+      } finally {
+        spy.mockRestore();
+        jest.useRealTimers();
+        delete process.env.EXPO_PUBLIC_SENTRY_DSN;
+      }
+    });
   });
 });

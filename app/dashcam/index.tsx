@@ -82,7 +82,7 @@ export default function DashCamScreen() {
       await Sharing.shareAsync(selected.localUri, {
         mimeType: 'video/mp4',
         UTI: 'public.mpeg-4',
-        dialogTitle: 'Share dash cam clip',
+        dialogTitle: t('Share dash cam clip'),
       });
     } catch (error) {
       Alert.alert(
@@ -213,7 +213,9 @@ export default function DashCamScreen() {
                   ]}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={`Play clip from ${formatClipDate(item.startedAt)}`}
+                  accessibilityLabel={t('Play clip from {date}', {
+                    date: formatClipDate(item.startedAt),
+                  })}
                 >
                   <Ionicons
                     name={active ? 'play-circle' : 'videocam-outline'}
