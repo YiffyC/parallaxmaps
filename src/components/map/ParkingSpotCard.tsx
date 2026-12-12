@@ -11,10 +11,12 @@ import { t } from '@/i18n';
 
 function formatParkedDuration(savedAt: number): string {
   const mins = Math.max(1, Math.round((Date.now() - savedAt) / 60000));
-  if (mins < 60) return `Parked ${mins}m ago`;
+  if (mins < 60) return t('Parked {mins} min ago', { mins });
   const hours = Math.floor(mins / 60);
   const rem = mins % 60;
-  return rem === 0 ? `Parked ${hours}h ago` : `Parked ${hours}h ${rem}m ago`;
+  return rem === 0
+    ? t('Parked {hours} h ago', { hours })
+    : t('Parked {hours} h {mins} min ago', { hours, mins: rem });
 }
 
 /** Floating card shown when a parking spot is saved. */
@@ -48,7 +50,7 @@ export function ParkingSpotCard(): React.ReactElement | null {
           activeOpacity={0.7}
           onPress={() => {
             locateTo(spot.lat, spot.lng, 17);
-            setPendingDirectionsTarget({ lat: spot.lat, lng: spot.lng, name: 'My parked car' });
+            setPendingDirectionsTarget({ lat: spot.lat, lng: spot.lng, name: t('My parked car') });
           }}
         >
           <Ionicons name="navigate" size={16} color="#fff" />

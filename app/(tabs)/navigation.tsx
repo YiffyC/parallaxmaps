@@ -716,10 +716,7 @@ export default function NavigationScreen() {
     return (
       <View style={[styles.empty, { paddingTop: insets.top }]}>
         <Text style={styles.emptyText}>{tr('No active navigation')}</Text>
-        <Text style={styles.emptyHint}>
-          Search for a destination and start a route. Driving routes can combine with transit via
-          park-and-ride.
-        </Text>
+        <Text style={styles.emptyHint}>{tr('Search for a destination and start a route.')}</Text>
       </View>
     );
   }

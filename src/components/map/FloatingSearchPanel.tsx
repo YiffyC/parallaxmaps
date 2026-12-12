@@ -1459,7 +1459,7 @@ export function FloatingSearchPanel({
       if (mode === 'setting-pin') {
         // Prompt user for a label name
         Alert.prompt(
-          'Name this place',
+          t('Name this place'),
           result.entry.text,
           [
             { text: t('Cancel'), style: 'cancel' },
@@ -1598,7 +1598,7 @@ export function FloatingSearchPanel({
         }
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
-        setRouteError(msg || 'Could not compute route');
+        setRouteError(msg || t('Could not compute route'));
       } finally {
         setIsRouting(false);
       }
@@ -1694,7 +1694,7 @@ export function FloatingSearchPanel({
         fetchRouteTrafficImmediate(routeCoords);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
-        setRouteError(msg || 'Could not compute route');
+        setRouteError(msg || t('Could not compute route'));
       } finally {
         setIsRouting(false);
       }
@@ -2089,7 +2089,7 @@ export function FloatingSearchPanel({
                   <Ionicons name="location" size={16} color={colors.primary} />
                 </View>
                 <Text style={[styles.waypointName, { color: textColor }]} numberOfLines={1}>
-                  {wp.name ?? `Stop ${i + 1}`}
+                  {wp.name ?? t('Stop {n}', { n: i + 1 })}
                 </Text>
                 <View style={styles.waypointActions}>
                   {i > 0 && (
@@ -2341,7 +2341,7 @@ export function FloatingSearchPanel({
                 </View>
                 <View style={styles.waypointLabel}>
                   <Text style={[styles.waypointName, { color: textColor }]} numberOfLines={1}>
-                    {wp.name ?? `Stop ${i + 1}`}
+                    {wp.name ?? t('Stop {n}', { n: i + 1 })}
                   </Text>
                   {wp.subtitle ? (
                     <Text style={[styles.waypointSubtitle, { color: subColor }]} numberOfLines={1}>
@@ -2571,7 +2571,7 @@ export function FloatingSearchPanel({
             setMode('location');
           }}
           onLongPress={() => {
-            Alert.alert(t('Remove Place'), `Remove "${fav.label}"?`, [
+            Alert.alert(t('Remove Place'), t('Remove "{name}"?', { name: fav.label }), [
               { text: t('Cancel'), style: 'cancel' },
               {
                 text: t('Remove'),
@@ -2580,7 +2580,7 @@ export function FloatingSearchPanel({
                   removeFavorite(fav.id);
                   setFavorites(getFavorites());
                   showToast({
-                    message: `Removed "${fav.label}"`,
+                    message: t('Removed "{name}"', { name: fav.label }),
                     actionLabel: 'Undo',
                     onAction: () => {
                       setFavorite(fav);

@@ -45,7 +45,7 @@ export const PlaceListCard = memo(function PlaceListCard({
         <Pressable
           onPress={onIconPress}
           accessibilityRole="button"
-          accessibilityLabel={`Change icon for ${list.name}`}
+          accessibilityLabel={t('Change icon for {name}', { name: list.name })}
           style={({ pressed }) => [
             styles.iconContainer,
             styles.iconEditable,
@@ -74,7 +74,7 @@ export const PlaceListCard = memo(function PlaceListCard({
           onPress={onDelete}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel={`Delete ${list.name}`}
+          accessibilityLabel={t('Delete {name}', { name: list.name })}
           style={({ pressed }) => [styles.deleteButton, pressed && styles.pressed]}
         >
           <Ionicons name="remove-circle" size={24} color={colors.error} />

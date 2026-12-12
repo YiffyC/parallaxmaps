@@ -213,7 +213,7 @@ function parsePayment(tags: Record<string, string>): string | null {
     'payment:google_pay': 'Google Pay',
   };
   for (const [key, label] of Object.entries(map)) {
-    if (tags[key] === 'yes') methods.push(label);
+    if (tags[key] === 'yes') methods.push(tr(label));
   }
   return methods.length ? methods.join(' · ') : null;
 }
@@ -229,7 +229,7 @@ function parseDiet(tags: Record<string, string>): string | null {
   if (tags['diet:halal'] === 'yes') options.push('Halal');
   if (tags['diet:kosher'] === 'yes') options.push('Kosher');
   if (tags['diet:lactose_free'] === 'yes') options.push('Lactose-Free');
-  return options.length ? options.join(' · ') : null;
+  return options.length ? options.map((option) => tr(option)).join(' · ') : null;
 }
 
 /** Star rating for hotels etc */
@@ -311,11 +311,11 @@ function parsePoi(poi: OsmPoi): ParsedPoi {
           : t['smoking'] === 'outside'
             ? tr('Smoking outside only')
             : null,
-    fee: t['fee'] === 'yes' ? (t['charge'] ?? 'Fee applies') : null,
-    capacity: t['capacity'] ? `Capacity: ${t['capacity']}` : null,
+    fee: t['fee'] === 'yes' ? (t['charge'] ?? tr('Fee applies')) : null,
+    capacity: t['capacity'] ? tr('Capacity: {count}', { count: t['capacity'] }) : null,
     operator: t['operator'] ?? null,
     brand: t['brand'] ?? null,
-    level: t['level'] ? `Floor ${t['level']}` : null,
+    level: t['level'] ? tr('Floor {level}', { level: t['level'] }) : null,
     stars: parseStars(t),
     payment: parsePayment(t),
     diet: parseDiet(t),
@@ -561,7 +561,9 @@ function ChargingSection({ data }: { data: ChargingStation }) {
       <View style={[styles.chargeFooter, { borderTopColor: borderColor }]}>
         <Ionicons name="layers-outline" size={14} color={subtextColor} />
         <Text style={[styles.chargeFooterText, { color: subtextColor }]}>
-          {`Connector${connectorCount === 1 ? '' : 's'}: ${connectorCount}`}
+          {tr(connectorCount === 1 ? 'Connector: {count}' : 'Connectors: {count}', {
+            count: connectorCount,
+          })}
         </Text>
         {groups.length === 1 && groups[0].amps !== null && (
           <Text style={[styles.chargeFooterText, { color: subtextColor }]}>{groups[0].amps} A</Text>
@@ -946,7 +948,10 @@ export function POIInfoCard() {
   const openActionUrl = useCallback((url: string, label: string) => {
     void openInAppBrowser(url).then((opened) => {
       if (!opened) {
-        Alert.alert(`${label} unavailable`, `We couldn't open that link for this place.`);
+        Alert.alert(
+          tr('{label} unavailable', { label }),
+          tr("We couldn't open that link for this place."),
+        );
       }
     });
   }, []);
@@ -990,7 +995,8 @@ export function POIInfoCard() {
     if (!menuUrl) return;
     const url = menuUrl.startsWith('http') ? menuUrl : `https://${menuUrl}`;
     void openInAppBrowser(url).then((opened) => {
-      if (!opened) Alert.alert(tr('Menu unavailable'), "We couldn't open the menu for this place.");
+      if (!opened)
+        Alert.alert(tr('Menu unavailable'), tr("We couldn't open the menu for this place."));
     });
   }, [parsed?.menuUrl]);
 
@@ -1165,7 +1171,9 @@ export function POIInfoCard() {
       if (action.kind === 'mapped-as-other') {
         Alert.alert(
           tr('Already on OpenStreetMap'),
-          `This place is mapped as an OSM ${action.type}, which can't be edited here.`,
+          tr("This place is mapped as an OSM {type}, which can't be edited here.", {
+            type: action.type,
+          }),
           [
             { text: tr('Not Now'), style: 'cancel' },
             {
@@ -1177,7 +1185,7 @@ export function POIInfoCard() {
         );
         return;
       }
-      Alert.alert(tr('Not on OpenStreetMap'), "This place isn't mapped in OpenStreetMap yet.");
+      Alert.alert(tr('Not on OpenStreetMap'), tr("This place isn't mapped in OpenStreetMap yet."));
     } catch {
       Alert.alert(
         tr('OpenStreetMap Unavailable'),
@@ -1374,7 +1382,7 @@ export function POIInfoCard() {
         },
         chargingData?.operator && {
           icon: 'business-outline' as const,
-          label: `Operator: ${chargingData.operator}`,
+          label: tr('Operator: {name}', { name: chargingData.operator }),
         },
       ]
     : [];
@@ -1424,7 +1432,7 @@ export function POIInfoCard() {
         key: 'book-parking',
         icon: 'calendar-outline',
         label: tr('Book'),
-        onPress: () => openActionUrl(bookParkingUrl, 'Book Parking'),
+        onPress: () => openActionUrl(bookParkingUrl, tr('Book Parking')),
       });
     }
 
@@ -1486,7 +1494,7 @@ export function POIInfoCard() {
       icon: 'star-outline',
       label:
         detailsTarget && detailsTarget.reviewCount > 0
-          ? `Reviews (${detailsTarget.reviewCount})`
+          ? tr('Reviews ({count})', { count: detailsTarget.reviewCount })
           : tr('Reviews'),
       onPress: () => {
         void handleOpenDetails();
@@ -1561,7 +1569,10 @@ export function POIInfoCard() {
                         ]}
                         accessible
                         accessibilityRole="text"
-                        accessibilityLabel={`Cuisine from ${origin.countryName}, according to the restaurant's website`}
+                        accessibilityLabel={tr(
+                          "Cuisine from {country}, according to the restaurant's website",
+                          { country: origin.countryName },
+                        )}
                       >
                         <Text style={[styles.cuisinePillText, { color: textColor }]}>
                           {origin.flag} Cuisine: {origin.countryName}

@@ -40,7 +40,9 @@ export default function OfflineRegionsScreen() {
     (region: Region) => {
       Alert.alert(
         t('Delete Region'),
-        `Delete all offline data for ${region.name}? You'll need to re-download to use it offline.`,
+        t("Delete all offline data for {name}? You'll need to re-download to use it offline.", {
+          name: region.name,
+        }),
         [
           { text: t('Cancel'), style: 'cancel' },
           {

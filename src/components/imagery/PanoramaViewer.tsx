@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { buildPanoramaHtml, DEFAULT_FOV_DEG } from './panoramaHtml';
+import { t } from '@/i18n';
 
 export interface PanoramaViewerProps {
   /** Equirectangular (2:1) image URL. */
@@ -38,7 +39,7 @@ export function PanoramaViewer({
         scrollEnabled={false}
         javaScriptEnabled
         allowsInlineMediaPlayback
-        onError={() => onError?.('Failed to load panorama')}
+        onError={() => onError?.(t('Failed to load panorama'))}
         onMessage={(event) => {
           try {
             const data = JSON.parse(event.nativeEvent.data) as { type?: string };

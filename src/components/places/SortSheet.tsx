@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Modal } from '../common';
 import { spacing, typography } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
+import { t } from '@/i18n';
 
 export interface SortOption<T extends string> {
   key: T;
@@ -25,7 +26,7 @@ interface SortSheetProps<T extends string> {
  */
 export function SortSheet<T extends string>({
   visible,
-  title = 'Sort by',
+  title = t('Sort by'),
   options,
   value,
   onSelect,

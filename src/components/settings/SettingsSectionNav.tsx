@@ -44,7 +44,7 @@ export function SettingsSectionNav({ sections, activeId, onSelect }: SettingsSec
             onPress={() => onSelect(section.id)}
             hitSlop={6}
             accessibilityRole="tab"
-            accessibilityLabel={`Jump to ${section.label} settings`}
+            accessibilityLabel={t('Jump to {section} settings', { section: section.label })}
             accessibilityState={{ selected: active }}
             style={({ pressed }) => [
               styles.chip,

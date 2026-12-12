@@ -469,15 +469,17 @@ export function SettingsContent({
 
         <View onLayout={handleSectionLayout('match')} style={groupStyle('match')}>
           <SettingsGroup
-            header="Place matching"
+            header={t('Place matching')}
             icon={rowIcon('sparkles-outline')}
-            footer="Scores a place against your own tastes using its listing data. Category by category, and per occasion for restaurants."
+            footer={t(
+              'Scores a place against your own tastes using its listing data. Category by category, and per occasion for restaurants.',
+            )}
           >
             <SettingsRow
               title={t('Match preferences')}
               value={
                 configuredMatchDomains === 0
-                  ? 'Not set up'
+                  ? t('Not set up')
                   : `${configuredMatchDomains} of ${MATCH_DOMAINS.length} categories`
               }
               onPress={() => router.push('/settings/match-preferences')}
@@ -595,9 +597,9 @@ export function SettingsContent({
                     returnKeyType="done"
                   />
                   <Text style={styles.devFieldHint}>
-                    Used by the Source picker on Download More Maps, so a mirror can be tested
-                    before every client is pointed at it. Autofilled from the newest published item;
-                    clear it to fall back to this month.
+                    {t(
+                      'Used by the Source picker on Download More Maps, so a mirror can be tested before every client is pointed at it. Autofilled from the newest published item; clear it to fall back to this month.',
+                    )}
                   </Text>
                 </View>
                 <SettingsRow
@@ -657,7 +659,7 @@ export function SettingsContent({
                 <SettingsRow title={t('Traffic Segments')} value={String(swarmSegmentCount)} />
                 <SettingsRow
                   title={t('Traffic Sources')}
-                  value={trafficSourceSummary || 'No resolution yet'}
+                  value={trafficSourceSummary || t('No resolution yet')}
                 />
                 <SettingsRow
                   title={t('On-device History Rows')}

@@ -119,7 +119,7 @@ export const SavedPlaceRow = memo(function SavedPlaceRow({
             onPress={onSaveToList}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={`Save ${place.name} to another list`}
+            accessibilityLabel={t('Save {name} to another list', { name: place.name })}
             style={({ pressed }) => [styles.bookmark, pressed && styles.pressed]}
           >
             <Ionicons name="bookmark-outline" size={20} color={colors.textSecondary} />

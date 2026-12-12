@@ -69,7 +69,7 @@ export default function MyPlacesScreen() {
 
   const handleDeleteList = useCallback(
     (list: PlaceList) => {
-      Alert.alert(t('Delete List'), `Delete "${list.name}" and all its places?`, [
+      Alert.alert(t('Delete List'), t('Delete "{name}" and all its places?', { name: list.name }), [
         { text: t('Cancel'), style: 'cancel' },
         {
           text: t('Delete'),
@@ -137,7 +137,7 @@ export default function MyPlacesScreen() {
         `"${imported.name}" with ${imported.places.length} places imported.`,
       );
     } catch (e) {
-      Alert.alert(t('Import Error'), (e as Error).message || 'Could not read file');
+      Alert.alert(t('Import Error'), (e as Error).message || t('Could not read file'));
     }
   }, []);
 
@@ -178,7 +178,7 @@ export default function MyPlacesScreen() {
         Alert.alert(t('Import Complete'), summary);
       }
     } catch (e) {
-      Alert.alert(t('Import Error'), (e as Error).message || 'Could not read files');
+      Alert.alert(t('Import Error'), (e as Error).message || t('Could not read files'));
     }
   }, []);
 
@@ -195,7 +195,7 @@ export default function MyPlacesScreen() {
       setImportText('');
       setShowImport(false);
     } catch (e) {
-      Alert.alert(t('Import Error'), (e as Error).message ?? 'Could not parse data');
+      Alert.alert(t('Import Error'), (e as Error).message ?? t('Could not parse data'));
     }
   }, [importText]);
 
@@ -308,8 +308,9 @@ export default function MyPlacesScreen() {
               {t('Your Google Takeout is probably ready 📦')}
             </Text>
             <Text style={styles.reminderBody}>
-              It has been 24 hours — Google has likely emailed your export link. Download and unzip
-              it, then import your saved places and reviews.
+              {t(
+                'It has been 24 hours — Google has likely emailed your export link. Download and unzip it, then import your saved places and reviews.',
+              )}
             </Text>
             <View style={styles.reminderActions}>
               <Button title={t('Import places')} onPress={() => setShowImport(true)} size="sm" />
@@ -381,10 +382,11 @@ export default function MyPlacesScreen() {
             onPress={handlePickMultipleFiles}
             variant="outline"
           />
-          <Text style={styles.importDivider}>— or paste content —</Text>
+          <Text style={styles.importDivider}>{t('— or paste content —')}</Text>
           <Text style={styles.importHint}>
-            CSV, JSON, GeoJSON, KML, or GPX from a Google Maps export (Google Takeout → Maps → Saved
-            places → export, then pick the file above):
+            {t(
+              'CSV, JSON, GeoJSON, KML, or GPX from a Google Maps export (Google Takeout → Maps → Saved places → export, then pick the file above):',
+            )}
           </Text>
           <ScrollView style={styles.importScrollWrap}>
             <GlassView material="regular" style={styles.importInputWrapper}>

@@ -75,7 +75,7 @@ export function SaveToListSheet({
   );
 
   const handleCreateAndAdd = useCallback(() => {
-    const name = newListName.trim() || 'New List';
+    const name = newListName.trim() || t('New List');
     const list = createList(name);
     addPlace(list.id, { name: placeName, lat, lng, address, category, website, phone, poiUuid });
     setNewListName('');

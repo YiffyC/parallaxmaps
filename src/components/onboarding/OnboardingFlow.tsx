@@ -97,7 +97,7 @@ function StepProgress({ step }: { step: number }) {
     <View
       style={styles.progressRow}
       accessibilityRole="progressbar"
-      accessibilityLabel={`Step ${step + 1} of ${FIRST_RUN_STEPS}`}
+      accessibilityLabel={t('Step {step} of {total}', { step: step + 1, total: FIRST_RUN_STEPS })}
       accessibilityValue={{ min: 1, max: FIRST_RUN_STEPS, now: step + 1 }}
     >
       {Array.from({ length: FIRST_RUN_STEPS }, (_, index) => (
@@ -222,8 +222,9 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
             </View>
             <Text style={styles.title}>{t("You're in control")}</Text>
             <Text style={styles.lead}>
-              These are on to give you the full experience. Turn off anything you'd rather keep
-              private.
+              {t(
+                "These are on to give you the full experience. Turn off anything you'd rather keep private.",
+              )}
             </Text>
             <View style={styles.toggleList}>
               <ConsentToggle
@@ -271,8 +272,9 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
               {t('Download your area once, then navigate and search without a signal.')}
             </Text>
             <Text style={styles.body}>
-              Map tiles, routing, and local search — ready before you lose signal. Download a region
-              anytime from Profile → Manage Regions.
+              {t(
+                'Map tiles, routing, and local search — ready before you lose signal. Download a region anytime from Profile → Manage Regions.',
+              )}
             </Text>
             {locationGranted && (
               <Text style={styles.hint}>

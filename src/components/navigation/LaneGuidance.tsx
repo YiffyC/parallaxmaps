@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { nav } from '../../constants/theme';
 import { laneGlyph } from './maneuverGlyphs';
 import type { LaneGuidance as LaneGuidanceType } from '../../models/route';
+import { t } from '@/i18n';
 
 interface LaneGuidanceProps {
   laneGuidance: LaneGuidanceType;
@@ -22,7 +23,10 @@ export function LaneGuidance({ laneGuidance }: LaneGuidanceProps) {
   return (
     <View
       style={styles.container}
-      accessibilityLabel={`Use ${activeLanes.length} of ${laneCount} lanes`}
+      accessibilityLabel={t('Use {active} of {total} lanes', {
+        active: activeLanes.length,
+        total: laneCount,
+      })}
     >
       <View style={styles.lanesRow}>
         {laneDirections.map((direction, index) => {

@@ -62,12 +62,14 @@ export function ScanPairingCode({
   const redeem = useCallback(
     async (pairing: PairingCode) => {
       setBusy(true);
-      setStatus('Pairing with the Mac…');
+      setStatus(t('Pairing with the Mac…'));
       try {
         const { ack } = await pairRelayDevice(pairing);
         if (!ack) {
           setStatus(
-            'The Mac did not answer. The code is still valid for two minutes — try scanning again.',
+            t(
+              'The Mac did not answer. The code is still valid for two minutes — try scanning again.',
+            ),
           );
           setBusy(false);
           setCode(null);
@@ -83,7 +85,7 @@ export function ScanPairingCode({
         // canonical keys for the packs it seeds, and that is what lets the phone
         // download from it peer-to-peer instead of the pack CDN.
         addPairedRelay(pairing.relayPubkey);
-        setStatus('Linked. This phone can now control the relay and trust its pack manifests.');
+        setStatus(t('Linked. This phone can now control the relay and trust its pack manifests.'));
         onPaired(pairing.relayPubkey);
       } catch (err) {
         setStatus(err instanceof Error ? err.message : String(err));

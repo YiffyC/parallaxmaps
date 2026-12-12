@@ -51,7 +51,7 @@ export function GoogleReviewsImport() {
       }
       setPending(parsed);
     } catch (e) {
-      Alert.alert(t('Import Error'), (e as Error).message || 'Could not read file');
+      Alert.alert(t('Import Error'), (e as Error).message || t('Could not read file'));
     }
   }, [setPending]);
 
@@ -97,7 +97,9 @@ export function GoogleReviewsImport() {
             can leave this screen — unmatched places are skipped and reported at the end.
           </Text>
           <Button
-            title={starting ? t('Starting…') : `Import ${pending.length} reviews`}
+            title={
+              starting ? t('Starting…') : t('Import {count} reviews', { count: pending.length })
+            }
             onPress={handleStart}
             disabled={starting}
           />

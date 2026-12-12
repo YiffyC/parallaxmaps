@@ -5,9 +5,11 @@
  * screen.
  */
 import { FR_MATCH } from './frMatch';
+import { FR_UI } from './frUi';
 
 export const FR: Record<string, string> = {
   ...FR_MATCH,
+  ...FR_UI,
   // ── Voice guidance ──
   'Starting navigation': 'Début du guidage',
   'Starting navigation to {name}': 'Début du guidage vers {name}',

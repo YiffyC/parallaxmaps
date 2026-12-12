@@ -151,7 +151,7 @@ export default function RelayScreen() {
         Alert.alert(
           t('No canonical key'),
           `“${region.name}” has no signed manifest yet, so a relay cannot seed it. ` +
-            'Pin it from the Mac app once one is published.',
+            t('Pin it from the Mac app once one is published.'),
         );
         return;
       }
@@ -202,7 +202,7 @@ export default function RelayScreen() {
           <SettingsGroup
             header={t('Relay')}
             footer={
-              `Status from ${ageLabel(selected.updatedAt)}` +
+              t('Status from {age}', { age: ageLabel(selected.updatedAt) }) +
               (status ? ` · up ${Math.round(status.uptimeSec / 60)} min` : '')
             }
           >
@@ -233,12 +233,15 @@ export default function RelayScreen() {
           <View style={styles.notice}>
             <Text style={[typography.h3, { color: colors.text }]}>{t('No relay heard yet')}</Text>
             <Text style={[styles.body, { marginTop: spacing.sm }]}>
-              The Mac keeps seeding whether or not this screen can reach it — controls travel over
-              the Gun relay, so if that is unreachable the relay is invisible here.
+              {t(
+                'The Mac keeps seeding whether or not this screen can reach it — controls travel over the Gun relay, so if that is unreachable the relay is invisible here.',
+              )}
             </Text>
             <Text style={[styles.body, { marginTop: spacing.sm }]}>
-              Check the Mac: the antenna icon says whether it is serving. If it has never been
-              installed, run{'\n'}
+              {t(
+                'Check the Mac: the antenna icon says whether it is serving. If it has never been installed, run',
+              )}
+              {'\n'}
               <Text style={styles.mono}>relay/launchd/install.sh</Text>
             </Text>
             <View style={styles.action}>
@@ -271,8 +274,9 @@ export default function RelayScreen() {
               {t('This phone cannot control the relay')}
             </Text>
             <Text style={[styles.body, { marginTop: spacing.sm }]}>
-              Controls are signed and the Mac only obeys devices you authorize. Run this once on the
-              Mac — or use the Mac app, which needs no authorization:
+              {t(
+                'Controls are signed and the Mac only obeys devices you authorize. Run this once on the Mac — or use the Mac app, which needs no authorization:',
+              )}
             </Text>
             <Text style={[styles.mono, { marginTop: spacing.sm }]}>
               polaris-relay authorize {devicePubkey ? `${devicePubkey.slice(0, 16)}…` : '<key>'}

@@ -39,7 +39,9 @@ export function NextTurnBanner({
   // Interchange exit info (number + name/branch) so the exact exit is unambiguous.
   const exitName = maneuver.exitName ?? maneuver.exitBranch;
   const hasExitSign = Boolean(maneuver.exitNumber || exitName || maneuver.exitToward);
-  const exitSpoken = maneuver.exitNumber ? `Exit ${maneuver.exitNumber}` : exitName;
+  const exitSpoken = maneuver.exitNumber
+    ? t('Exit {number}', { number: maneuver.exitNumber })
+    : exitName;
 
   return (
     <GlassView
@@ -47,7 +49,10 @@ export function NextTurnBanner({
       colorScheme="dark"
       style={styles.container}
       accessibilityRole="summary"
-      accessibilityLabel={`Next turn: ${exitSpoken ? `${exitSpoken}, ` : ''}${instruction}, in ${distance.value} ${distance.unit}`}
+      accessibilityLabel={t('Next turn: {instruction}, in {distance}', {
+        instruction: exitSpoken ? `${exitSpoken}, ${instruction}` : instruction,
+        distance: `${distance.value} ${distance.unit}`,
+      })}
     >
       {/* Main turn row */}
       <View style={styles.mainRow}>

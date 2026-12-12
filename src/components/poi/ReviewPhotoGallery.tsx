@@ -84,7 +84,10 @@ export const ReviewPhotoGallery = memo(function ReviewPhotoGallery({
           key={item.hash}
           testID={`review-photo-thumb-${item.hash}`}
           accessibilityRole="button"
-          accessibilityLabel={`Review photo ${index + 1} of ${resolved.length}`}
+          accessibilityLabel={t('Review photo {n} of {total}', {
+            n: index + 1,
+            total: resolved.length,
+          })}
           onPress={() => setViewerIndex(index)}
           style={styles.thumbWrap}
         >

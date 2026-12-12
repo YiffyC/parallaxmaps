@@ -13,7 +13,10 @@ interface SearchBarProps {
   placeholder?: string;
 }
 
-export function SearchBar({ onSearch, placeholder = 'Search for an address...' }: SearchBarProps) {
+export function SearchBar({
+  onSearch,
+  placeholder = t('Search for an address...'),
+}: SearchBarProps) {
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [query, setQuery] = useState('');

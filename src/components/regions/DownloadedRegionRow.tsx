@@ -43,14 +43,17 @@ export function DownloadedRegionRow({ region, onDelete }: DownloadedRegionRowPro
           {region.name}
         </Text>
         <Text style={styles.subtitle} numberOfLines={1}>
-          {subtitle || 'Stored offline'}
+          {subtitle || t('Stored offline')}
         </Text>
       </View>
       <Pressable
         style={({ pressed }) => [styles.deleteBtn, pressed && styles.pressed]}
         onPress={() => onDelete(region)}
         accessibilityRole="button"
-        accessibilityLabel={`Delete ${region.name}, ${packScopeDescription(region)}`}
+        accessibilityLabel={t('Delete {name}, {scope}', {
+          name: region.name,
+          scope: packScopeDescription(region),
+        })}
         hitSlop={8}
       >
         <Ionicons name="trash-outline" size={15} color={colors.error} />

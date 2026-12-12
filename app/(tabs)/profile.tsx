@@ -67,8 +67,9 @@ export default function ProfileScreen() {
           {localNode ? localNode.pubkey : pubkeyShort}
         </Text>
         <Text style={styles.identityHint}>
-          No accounts — this secp256k1 key in your secure enclave is your identity. Actions are
-          Schnorr-signed; reputation builds from contributions.
+          {t(
+            'No accounts — this secp256k1 key in your secure enclave is your identity. Actions are Schnorr-signed; reputation builds from contributions.',
+          )}
         </Text>
 
         <NodeDashboard
