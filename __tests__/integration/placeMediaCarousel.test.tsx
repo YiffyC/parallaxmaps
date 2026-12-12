@@ -123,7 +123,9 @@ describe('PlaceMediaCarousel', () => {
     fireEvent.press(screen.getByTestId('place-media-license-link'));
     expect(openURL).toHaveBeenCalledWith('https://commons.example/file-a');
     openURL.mockRestore();
-  });
+    // The file's first render compiles the whole component tree; slow CI
+    // runners have taken over 5 s for it.
+  }, 20_000);
 
   it('serves cached media metadata when offline', async () => {
     mockGetConnectivity.mockReturnValue({ isConnected: false, quality: 'none', type: null });
