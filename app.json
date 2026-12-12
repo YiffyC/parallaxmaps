@@ -2,7 +2,7 @@
   "expo": {
     "name": "Parallax Maps",
     "slug": "polaris-maps",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "scheme": "polaris-maps",
@@ -13,8 +13,14 @@
       "appleTeamId": "KCPG52YBJB",
       "icon": "./assets/AppIcon.icon",
       "infoPlist": {
-        "CFBundleLocalizations": ["en", "fr"],
-        "UIBackgroundModes": ["location", "audio"],
+        "CFBundleLocalizations": [
+          "en",
+          "fr"
+        ],
+        "UIBackgroundModes": [
+          "location",
+          "audio"
+        ],
         "NSLocationWhenInUseUsageDescription": "Parallax Maps needs your location to show your position on the map and provide turn-by-turn navigation directions.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Parallax Maps uses your location in the background to keep turn-by-turn guidance running while the app is closed or your screen is locked, and to contribute anonymous traffic data to the P2P network.",
         "NSCameraUsageDescription": "Parallax Maps uses the camera to voluntarily capture street-level imagery during navigation for upload to Panoramax or Mapillary.",
