@@ -71,6 +71,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     icon: 'camera-outline',
     tint: '#FF9F0A',
     sections: ['street-imagery', 'dash-cam'],
+    developerOnly: true,
   },
   {
     id: 'accounts',
@@ -79,6 +80,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     icon: 'person-circle-outline',
     tint: '#BF5AF2',
     sections: ['accounts'],
+    developerOnly: true,
   },
   {
     id: 'places',
@@ -87,6 +89,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     icon: 'sparkles-outline',
     tint: '#5E5CE6',
     sections: ['match'],
+    developerOnly: true,
   },
   {
     id: 'privacy',

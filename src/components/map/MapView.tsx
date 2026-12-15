@@ -919,6 +919,8 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
   // Offline network mode counts as no connection: the downloaded-pack style
   // takes over and nothing remote is mounted.
   const networkMode = useSettingsStore((s) => s.networkMode);
+  // Street imagery is experimental: developer mode only.
+  const devMode = useSettingsStore((s) => s.devMode);
   useEffect(() => {
     if (networkMode === 'offline') {
       setConnectionQuality('none');
@@ -1463,7 +1465,7 @@ export const MapView = forwardRef<MapViewHandle, MapViewProps>(function MapView(
 
         {/* Street-view coverage overlay — tapping a covered area opens the 3D
             viewer. Hidden while navigating, like the POI pills. */}
-        {!navigationMode && <StreetViewCoverageLayer />}
+        {devMode && !navigationMode && <StreetViewCoverageLayer />}
 
         <IncidentLayer />
       </MapLibreGL.MapView>

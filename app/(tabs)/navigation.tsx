@@ -1078,45 +1078,47 @@ export default function NavigationScreen() {
           expanded. Re-center appears below Report when the camera is unfollowed. */}
       {!hudExpanded && (
         <View style={[styles.rightActions, { bottom: overlayBottom }]} pointerEvents="box-none">
-          <Pressable
-            style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
-            onPress={() => {
-              if (streetViewSession) {
-                void endStreetViewSession().catch((error) =>
-                  Alert.alert(
-                    tr('Could not stop capture'),
-                    error instanceof Error ? error.message : String(error),
-                  ),
-                );
-              } else {
-                void requestStreetViewStart('manual').catch((error) =>
-                  Alert.alert(
-                    tr('Could not start capture'),
-                    error instanceof Error ? error.message : String(error),
-                  ),
-                );
+          {devMode ? (
+            <Pressable
+              style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
+              onPress={() => {
+                if (streetViewSession) {
+                  void endStreetViewSession().catch((error) =>
+                    Alert.alert(
+                      tr('Could not stop capture'),
+                      error instanceof Error ? error.message : String(error),
+                    ),
+                  );
+                } else {
+                  void requestStreetViewStart('manual').catch((error) =>
+                    Alert.alert(
+                      tr('Could not start capture'),
+                      error instanceof Error ? error.message : String(error),
+                    ),
+                  );
+                }
+              }}
+              accessibilityLabel={
+                streetViewSession ? tr('Stop street imagery capture') : tr('Capture street imagery')
               }
-            }}
-            accessibilityLabel={
-              streetViewSession ? tr('Stop street imagery capture') : tr('Capture street imagery')
-            }
-            accessibilityHint={
-              streetViewSession
-                ? tr('Stops capture and opens the upload summary')
-                : tr('Captures street-level photos while you navigate')
-            }
-            accessibilityRole="button"
-          >
-            <GlassView material="regular" isInteractive style={styles.actionFabInner}>
-              <MaterialCommunityIcons
-                name="camera-marker"
-                size={22}
-                color={streetViewSession ? '#FF453A' : '#fff'}
-              />
-            </GlassView>
-            {streetViewSession ? <View style={styles.fabActiveDot} /> : null}
-          </Pressable>
-          {dashCamEnabled ? (
+              accessibilityHint={
+                streetViewSession
+                  ? tr('Stops capture and opens the upload summary')
+                  : tr('Captures street-level photos while you navigate')
+              }
+              accessibilityRole="button"
+            >
+              <GlassView material="regular" isInteractive style={styles.actionFabInner}>
+                <MaterialCommunityIcons
+                  name="camera-marker"
+                  size={22}
+                  color={streetViewSession ? '#FF453A' : '#fff'}
+                />
+              </GlassView>
+              {streetViewSession ? <View style={styles.fabActiveDot} /> : null}
+            </Pressable>
+          ) : null}
+          {devMode && dashCamEnabled ? (
             <Pressable
               style={({ pressed }) => [styles.actionFab, { opacity: pressed ? 0.85 : 1 }]}
               onPress={() => {

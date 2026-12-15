@@ -104,6 +104,8 @@ export default function POIDetailScreen() {
   const accessToken = useOsmAuthStore((s) => s.accessToken);
   const login = useOsmAuthStore((s) => s.login);
   const contributionsEnabled = useSettingsStore((s) => s.permissions.poiContributionsEnabled);
+  /** Experimental features (imagery, OSM editing, place matching) only show in developer mode. */
+  const devMode = useSettingsStore((st) => st.devMode);
   // Auto-seed runs whenever the user has an OSM session and contributions are
   // enabled; otherwise we keep the manual "Add to OpenStreetMap" button.
   const canAutoSeed = !!accessToken && contributionsEnabled;
@@ -374,7 +376,7 @@ export default function POIDetailScreen() {
           </Text>
         </View>
 
-        {match.hasScore && match.result ? (
+        {devMode && match.hasScore && match.result ? (
           <View style={styles.matchRow}>
             <MatchScoreBadge
               domain={match.domain}
@@ -570,21 +572,25 @@ export default function POIDetailScreen() {
             }
             variant="primary"
           />
-          <Button
-            title={t('Suggest Edit')}
-            onPress={() =>
-              router.push({ pathname: '/poi/edit', params: { id: selectedPlace.uuid } })
-            }
-            variant="outline"
-          />
-          <Button title={t("Verify I'm Here")} onPress={handleAttest} variant="outline" />
+          {devMode ? (
+            <Button
+              title={t('Suggest Edit')}
+              onPress={() =>
+                router.push({ pathname: '/poi/edit', params: { id: selectedPlace.uuid } })
+              }
+              variant="outline"
+            />
+          ) : null}
+          {devMode ? (
+            <Button title={t("Verify I'm Here")} onPress={handleAttest} variant="outline" />
+          ) : null}
           <Button
             title={t('Save to List')}
             onPress={() => setShowSaveSheet(true)}
             variant="outline"
           />
 
-          {selectedPlace.source === 'overture' && !canAutoSeed && (
+          {devMode && selectedPlace.source === 'overture' && !canAutoSeed && (
             <Pressable
               style={({ pressed }) => [styles.osmAddButton, pressed && styles.osmAddButtonPressed]}
               onPress={handleAddToOsm}
@@ -594,11 +600,13 @@ export default function POIDetailScreen() {
             </Pressable>
           )}
         </ScrollView>
-        <Text style={styles.attestHint}>
-          {t(
-            'Verify I’m Here proves you were within 100 m without revealing your exact position. Signed with your device key.',
-          )}
-        </Text>
+        {devMode ? (
+          <Text style={styles.attestHint}>
+            {t(
+              'Verify I’m Here proves you were within 100 m without revealing your exact position. Signed with your device key.',
+            )}
+          </Text>
+        ) : null}
 
         <Modal
           visible={showMatchSheet}
@@ -661,7 +669,7 @@ export default function POIDetailScreen() {
           </View>
         )}
 
-        {nearbyImages.length > 0 && (
+        {devMode && nearbyImages.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>{t('Photos')}</Text>

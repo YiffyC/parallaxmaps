@@ -227,7 +227,7 @@ export default function MapScreen() {
             </View>
           ) : null}
 
-          <StreetViewThumbOverlay bottom={streetViewBottom} left={contentLeft} />
+          {devMode ? <StreetViewThumbOverlay bottom={streetViewBottom} left={contentLeft} /> : null}
 
           {/* Bottom-anchored drawers and cards live in the content area beside
               the search panel, so they size to the available width instead of
@@ -288,7 +288,7 @@ export default function MapScreen() {
             />
           </View>
         ) : null}
-        <StreetViewThumbOverlay bottom={streetViewBottom} left={spacing.md} />
+        {devMode ? <StreetViewThumbOverlay bottom={streetViewBottom} left={spacing.md} /> : null}
         <POIInfoCard />
         <ParkingSpotCard />
       </View>

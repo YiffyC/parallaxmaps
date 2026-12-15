@@ -37,6 +37,11 @@ jest.mock('../../src/contexts/ThemeContext', () => ({
   }),
 }));
 
+const mockShowToast = jest.fn();
+jest.mock('../../src/contexts/ToastContext', () => ({
+  useToast: () => ({ showToast: mockShowToast }),
+}));
+
 jest.mock('../../src/services/places/placeDetailCache', () => ({
   clearPlaceDetailCache: jest.fn().mockResolvedValue(undefined),
   countPlaceDetailCache: jest.fn().mockResolvedValue(0),
@@ -78,7 +83,10 @@ jest.mock('../../src/components/common', () => {
         children,
         footer ? mockReact.createElement(Text, null, footer) : null,
       ),
-    SettingsRow: () => null,
+    SettingsRow: ({ title, onPress }: { title: string; onPress?: () => void }) =>
+      onPress
+        ? mockReact.createElement(Pressable, { onPress, accessibilityLabel: title }, null)
+        : null,
     SettingsChoiceRow: ({
       title,
       options,
@@ -136,5 +144,29 @@ describe('Settings → Network mode', () => {
 
     fireEvent.press(screen.getByLabelText('Mode: Normal'));
     expect(useSettingsStore.getState().networkMode).toBe('full');
+  });
+});
+
+describe('Settings → About → Version', () => {
+  beforeEach(() => {
+    useSettingsStore.getState().setDevMode(false);
+    mockShowToast.mockClear();
+  });
+
+  it('turns developer mode on after seven quick taps, counting down the last three', () => {
+    const screen = render(<SettingsContent only={['about']} />);
+    const version = screen.getByLabelText('Version');
+
+    for (let i = 0; i < 6; i++) fireEvent.press(version);
+    expect(useSettingsStore.getState().devMode).toBe(false);
+    expect(mockShowToast.mock.calls.map(([options]) => options.message)).toEqual([
+      '3 more taps to turn on developer mode.',
+      '2 more taps to turn on developer mode.',
+      '1 more tap to turn on developer mode.',
+    ]);
+
+    fireEvent.press(version);
+    expect(useSettingsStore.getState().devMode).toBe(true);
+    expect(mockShowToast).toHaveBeenLastCalledWith({ message: 'Developer mode is on.' });
   });
 });

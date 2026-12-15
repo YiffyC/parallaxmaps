@@ -193,4 +193,10 @@ export const FR_UI: Record<string, string> = {
   'Every phone is a node, not just a client — you seed map tiles, traffic probes, places, and imagery to nearby peers over an encrypted P2P mesh.':
     'Chaque téléphone est un nœud, pas un simple client : vous partagez cartes, données de trafic, lieux et images avec les appareils proches, sur un réseau pair-à-pair chiffré.',
   'Parallax Maps': 'Parallax Maps',
+  Version: 'Version',
+  'Developer mode is already on.': 'Le mode développeur est déjà activé.',
+  'Developer mode is on.': 'Mode développeur activé.',
+  '1 more tap to turn on developer mode.': 'Encore 1 appui pour activer le mode développeur.',
+  '{count} more taps to turn on developer mode.':
+    'Encore {count} appuis pour activer le mode développeur.',
 };

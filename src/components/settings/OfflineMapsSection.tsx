@@ -62,6 +62,8 @@ export function OfflineMapsSection({ onOpenRegions, icon }: OfflineMapsSectionPr
   // show a stale set of maps while the user is looking at it.
   const activeDownloadCount = useRegionDownloadStore((s) => s.activeIds.length);
   const deviceSeeding = useSettingsStore((s) => s.deviceSeeding);
+  // The Mac relay is experimental: developer mode only.
+  const devMode = useSettingsStore((s) => s.devMode);
   const setDeviceSeeding = useSettingsStore((s) => s.setDeviceSeeding);
 
   const load = useCallback(() => {
@@ -129,17 +131,19 @@ export function OfflineMapsSection({ onOpenRegions, icon }: OfflineMapsSectionPr
       ) : (
         <SettingsRow title={loaded ? t('No maps downloaded') : t('Loading…')} />
       )}
-      <SettingsRow
-        title={t('Desktop relay')}
-        value={
-          relayCount === 0
-            ? t('Not running')
-            : relayCoveredRegion
-              ? t('Serving your maps')
-              : `${relayCount} found`
-        }
-        onPress={() => router.push('/relay')}
-      />
+      {devMode ? (
+        <SettingsRow
+          title={t('Desktop relay')}
+          value={
+            relayCount === 0
+              ? t('Not running')
+              : relayCoveredRegion
+                ? t('Serving your maps')
+                : `${relayCount} found`
+          }
+          onPress={() => router.push('/relay')}
+        />
+      ) : null}
       <SettingsChoiceRow
         title={t('Seed maps to other devices')}
         options={SEEDING_OPTIONS}
