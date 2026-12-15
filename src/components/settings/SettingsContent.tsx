@@ -42,6 +42,9 @@ import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../../constants/config
 import { useTheme } from '../../contexts/ThemeContext';
 import { isCrashReportingEnabled, sendTestError } from '../../services/diagnostics/crashReporting';
 import { t } from '@/i18n';
+import Constants from 'expo-constants';
+import { useToast } from '../../contexts/ToastContext';
+import { DEV_MODE_HINT_FROM, TapUnlock, formatAppVersion } from '../../services/devMode/tapUnlock';
 import { setOfflineSpeedCamerasEnabled } from '../../services/speedCameras/offlineCameraSync';
 import { confirmDisableOfflineSpeedCameras } from '../regions/OfflineSpeedCameraSection';
 
@@ -88,6 +91,15 @@ const NAV_SECTIONS: SettingsSection[] = [
   { id: 'about', label: t('About') },
 ];
 
+/** Sections of experimental features, shown only in developer mode. */
+const DEVELOPER_ONLY_SECTIONS = new Set([
+  'street-imagery',
+  'dash-cam',
+  'accounts',
+  'match',
+  'developer',
+]);
+
 /** Every data source the app shows or ships, with its licence (ODbL, Etalab…). */
 const ATTRIBUTIONS = [
   'Map data © OpenStreetMap contributors (ODbL).',
@@ -123,9 +135,42 @@ export function SettingsContent({
   onOpenRegions,
   onOpenNodeDashboard,
 }: SettingsContentProps) {
-  /** Style that hides a group outside the current category. */
+  const devMode = useSettingsStore((s) => s.devMode);
+  const setDevMode = useSettingsStore((s) => s.setDevMode);
+  const { showToast } = useToast();
+  const versionTaps = useRef(new TapUnlock()).current;
+  const versionLabel = formatAppVersion(
+    Constants.expoConfig?.version,
+    Constants.platform?.ios?.buildNumber ?? Constants.expoConfig?.ios?.buildNumber,
+  );
+  const onVersionPress = useCallback(() => {
+    if (devMode) {
+      showToast({ message: t('Developer mode is already on.') });
+      return;
+    }
+    const { remaining, unlocked } = versionTaps.tap(Date.now());
+    if (unlocked) {
+      setDevMode(true);
+      showToast({ message: t('Developer mode is on.') });
+    } else if (remaining <= DEV_MODE_HINT_FROM) {
+      showToast({
+        message:
+          remaining === 1
+            ? t('1 more tap to turn on developer mode.')
+            : t('{count} more taps to turn on developer mode.', { count: remaining }),
+        durationMs: 1200,
+      });
+    }
+  }, [devMode, setDevMode, showToast, versionTaps]);
+  const navSections = useMemo(
+    () => NAV_SECTIONS.filter((section) => devMode || !DEVELOPER_ONLY_SECTIONS.has(section.id)),
+    [devMode],
+  );
+  /** Style that hides a group outside the current category, or experimental outside dev mode. */
   const groupStyle = (id: string) =>
-    only == null || only.includes(id) ? undefined : styles.hidden;
+    (only == null || only.includes(id)) && (devMode || !DEVELOPER_ONLY_SECTIONS.has(id))
+      ? undefined
+      : styles.hidden;
   const permissions = useSettingsStore((s) => s.permissions);
   const themeMode = useSettingsStore((s) => s.themeMode);
   const networkMode = useSettingsStore((s) => s.networkMode);
@@ -143,8 +188,6 @@ export function SettingsContent({
   const setSpeedCheckZonesEnabled = useSettingsStore((s) => s.setSpeedCheckZonesEnabled);
   const showOnboardingOnLaunch = useSettingsStore((s) => s.showOnboardingOnLaunch);
   const setShowOnboardingOnLaunch = useSettingsStore((s) => s.setShowOnboardingOnLaunch);
-  const devMode = useSettingsStore((s) => s.devMode);
-  const setDevMode = useSettingsStore((s) => s.setDevMode);
   const devPackMirrorBase = useSettingsStore((s) => s.devPackMirrorBase);
   const setDevPackMirrorBase = useSettingsStore((s) => s.setDevPackMirrorBase);
   const clearPackSourcePreferences = useSettingsStore((s) => s.clearPackSourcePreferences);
@@ -270,7 +313,7 @@ export function SettingsContent({
       )}
       {only != null ? null : (
         <SettingsSectionNav
-          sections={NAV_SECTIONS}
+          sections={navSections}
           activeId={activeSection}
           onSelect={jumpToSection}
         />
@@ -816,6 +859,7 @@ export function SettingsContent({
                 );
               }}
             />
+            <SettingsRow title={t('Version')} value={versionLabel} onPress={onVersionPress} />
             <SettingsRow
               title={t('Privacy Policy')}
               rightAdornment={

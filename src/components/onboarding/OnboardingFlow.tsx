@@ -10,6 +10,7 @@ import { useMapStore } from '@/stores/mapStore';
 import { useReviewImportStore } from '@/stores/reviewImportStore';
 import { useMatchPreferenceStore } from '@/stores/matchPreferenceStore';
 import { MatchPreferencesStep } from '@/components/match/MatchPreferencesStep';
+import { useSettingsStore } from '@/stores/settingsStore';
 import { TAKEOUT_ONBOARDING_STEPS } from '@/components/reviews/takeoutCopy';
 import {
   applyConsentChoices,
@@ -88,7 +89,11 @@ function FeatureRow({ icon, title, description }: FeatureRowProps) {
   );
 }
 
-const FIRST_RUN_STEPS = 5;
+/**
+ * Welcome, consent, region, Google data. The place-matching step (4) only runs
+ * in developer mode, which is never on during a first run.
+ */
+const FIRST_RUN_STEPS = 4;
 
 function StepProgress({ step }: { step: number }) {
   const { colors } = useTheme();
@@ -121,6 +126,7 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
   const snoozeTakeoutReminder = useReviewImportStore((s) => s.snoozeTakeoutReminder);
   const markMatchOnboarded = useMatchPreferenceStore((s) => s.markOnboarded);
   const router = useRouter();
+  const devMode = useSettingsStore((s) => s.devMode);
   /** First-run starts at the welcome step; re-consent entries start later. */
   const isFirstRun = initialStep === 0;
 
@@ -138,7 +144,8 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
   }, [onComplete, router]);
 
   const submitConsent = useCallback(async () => {
-    let choices = consent;
+    // Street imagery is experimental: its toggle is hidden, so it stays off.
+    let choices = devMode ? consent : { ...consent, imagerySharingEnabled: false };
 
     if (choices.locationEnabled) {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -163,7 +170,7 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
 
     if (isFirstRun) setStep(2);
     else completeOnboarding();
-  }, [consent, isFirstRun, completeOnboarding, setViewport]);
+  }, [consent, devMode, isFirstRun, completeOnboarding, setViewport]);
 
   /** Region step leads into the Google-data step on first run; re-consent exits directly. */
   const afterRegions = useCallback(() => {
@@ -173,9 +180,9 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
 
   const remindMeLater = useCallback(() => {
     snoozeTakeoutReminder();
-    if (isFirstRun) setStep(4);
+    if (isFirstRun && devMode) setStep(4);
     else completeOnboarding();
-  }, [snoozeTakeoutReminder, completeOnboarding, isFirstRun]);
+  }, [snoozeTakeoutReminder, completeOnboarding, isFirstRun, devMode]);
 
   const finishMatchStep = useCallback(() => {
     markMatchOnboarded();
@@ -248,13 +255,15 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
                 value={consent.poiContributionsEnabled}
                 onToggle={(v) => updateConsent('poiContributionsEnabled', v)}
               />
-              <ConsentToggle
-                icon="camera-outline"
-                label={t('Street Imagery')}
-                description={t('Share photos with faces and plates blurred.')}
-                value={consent.imagerySharingEnabled}
-                onToggle={(v) => updateConsent('imagerySharingEnabled', v)}
-              />
+              {devMode ? (
+                <ConsentToggle
+                  icon="camera-outline"
+                  label={t('Street Imagery')}
+                  description={t('Share photos with faces and plates blurred.')}
+                  value={consent.imagerySharingEnabled}
+                  onToggle={(v) => updateConsent('imagerySharingEnabled', v)}
+                />
+              ) : null}
             </View>
             <Button title={t('Continue')} onPress={submitConsent} />
             <Text style={styles.hint}>{t('Change any of these anytime in Settings.')}</Text>
@@ -319,7 +328,6 @@ export function OnboardingFlow({ initialStep = 0, onComplete }: OnboardingFlowPr
 
         {step === 4 && (
           <GlassView material="regular" style={styles.card}>
-            {isFirstRun && <StepProgress step={step} />}
             <MatchPreferencesStep />
             <View style={styles.matchActions}>
               <Button title={t('Done')} onPress={finishMatchStep} />

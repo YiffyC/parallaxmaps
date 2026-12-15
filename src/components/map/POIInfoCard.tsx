@@ -608,6 +608,8 @@ export function POIInfoCard() {
   const osmAccessToken = useOsmAuthStore((s) => s.accessToken);
   const osmLogin = useOsmAuthStore((s) => s.login);
   const contributionsEnabled = useSettingsStore((s) => s.permissions.poiContributionsEnabled);
+  /** Experimental features (imagery, OSM editing, place matching) only show in developer mode. */
+  const devMode = useSettingsStore((st) => st.devMode);
   // Auto-seed whenever the user has an OSM session and contributions are on;
   // otherwise we keep the manual "Add to OpenStreetMap" button.
   const canAutoSeedOsm = !!osmAccessToken && contributionsEnabled;
@@ -1475,7 +1477,7 @@ export function POIInfoCard() {
 
     // Only surface Street View when imagery actually exists. A pinned thumbnail
     // is the entry when a preview is available; otherwise the pill is.
-    if (streetViewFound && !streetViewThumb) {
+    if (devMode && streetViewFound && !streetViewThumb) {
       items.push({
         key: 'streetview',
         icon: 'camera-outline',
@@ -1509,6 +1511,7 @@ export function POIInfoCard() {
     websiteActions,
     streetViewThumb,
     streetViewFound,
+    devMode,
     handleDirections,
     handlePhone,
     handleWebsite,
@@ -1663,7 +1666,7 @@ export function POIInfoCard() {
               </ScrollView>
 
               {/* ── Match score: how well this place fits the user's tastes ── */}
-              {match.hasScore && match.result ? (
+              {devMode && match.hasScore && match.result ? (
                 <View style={styles.matchBlock}>
                   <View style={styles.matchBadgeRow}>
                     <MatchScoreBadge
@@ -1845,7 +1848,7 @@ export function POIInfoCard() {
                 Shown for every place: an OSM node edits directly, while an
                 Overture/saved/geocode place has its OSM element resolved on
                 tap (and is offered for creation when it isn't mapped). */}
-              {selectedPoi && (
+              {devMode && selectedPoi && (
                 <TouchableOpacity
                   activeOpacity={0.7}
                   disabled={resolvingOsm}
@@ -1869,7 +1872,8 @@ export function POIInfoCard() {
               {/* ── Add to OpenStreetMap (Overture POI) ─────────────────
                 Hidden when auto-seeding is active (signed in + contributions
                 enabled); shown otherwise as the manual/login fallback. */}
-              {selectedPoi &&
+              {devMode &&
+                selectedPoi &&
                 selectedPoi.id <= 0 &&
                 selectedPoi.tags['polaris:source'] === 'overture' &&
                 !canAutoSeedOsm && (

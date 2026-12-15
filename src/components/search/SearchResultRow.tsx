@@ -13,6 +13,7 @@ import { MatchScoreBadge } from '../match/MatchScoreBadge';
 import { attributesFromOsmPoi } from '../../services/match/placeMatchAttributes';
 import type { UnifiedSearchResult } from '../../services/search/unifiedSearch';
 import { t } from '@/i18n';
+import { useSettingsStore } from '../../stores/settingsStore';
 
 interface SearchResultRowProps {
   result: UnifiedSearchResult;
@@ -54,6 +55,8 @@ export const SearchResultRow = memo(function SearchResultRow({
     [result.poi],
   );
   const match = usePlaceMatch(matchAttributes);
+  // Place matching is experimental: only scored in developer mode.
+  const devMode = useSettingsStore((s) => s.devMode);
 
   return (
     <Pressable
@@ -125,7 +128,7 @@ export const SearchResultRow = memo(function SearchResultRow({
           {result.priceLevel != null ? (
             <Text style={styles.metaText}>{priceLabel(result.priceLevel)}</Text>
           ) : null}
-          {match.hasScore && match.result ? (
+          {devMode && match.hasScore && match.result ? (
             <MatchScoreBadge
               domain={match.domain}
               vibeId={match.vibeId}

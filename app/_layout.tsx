@@ -66,6 +66,7 @@ import { t } from '@/i18n';
 preventAutoHideAsync().catch(() => {});
 
 function RootLayoutInner() {
+  const devMode = useSettingsStore((s) => s.devMode);
   const { isDark, colors } = useTheme();
 
   // Sync place lists + favorites with iCloud for the whole app lifetime.
@@ -327,7 +328,8 @@ function RootLayoutInner() {
         <Stack.Screen name="settings/index" options={{ title: '' }} />
         <Stack.Screen name="places/list" options={{ headerShown: false }} />
       </Stack>
-      <StreetViewContribution />
+      {/* Dash cam and street imagery are experimental: developer mode only. */}
+      {devMode ? <StreetViewContribution /> : null}
     </>
   );
 }

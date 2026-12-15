@@ -97,9 +97,18 @@ describe('extractTarWith', () => {
   );
 
   it('rejects a truncated archive', async () => {
-    const archive = buildGraphLikeTar('ustar');
+    // One large file, cut inside its data. (Cutting a multi-entry archive at a
+    // fixed offset depends on the entry order, which differs between bsdtar on
+    // macOS and GNU tar on Linux: the cut can land cleanly between entries.)
+    const src = join(work, 'single');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'big.gph'), Buffer.alloc(1024 * 1024, 0xcd));
+    const archive = join(work, 'single.tar');
+    execFileSync('tar', ['--format', 'ustar', '-cf', archive, '-C', src, 'big.gph'], {
+      env: { ...process.env, COPYFILE_DISABLE: '1' },
+    });
     const cut = join(work, 'cut.tar');
-    writeFileSync(cut, readFileSync(archive).subarray(0, 4096));
+    writeFileSync(cut, readFileSync(archive).subarray(0, 512 + 100 * 1024));
     await expect(extractTarWith(nodeFs, cut, join(work, 'out'))).rejects.toThrow(/truncated/);
   });
 
